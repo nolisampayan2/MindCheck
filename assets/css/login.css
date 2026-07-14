@@ -1,13 +1,11 @@
 /* ==========================
    GOOGLE FONT
 ========================== */
-
 @import url("https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap");
 
 /* ==========================
    RESET
 ========================== */
-
 * {
   margin: 0;
   padding: 0;
@@ -16,8 +14,12 @@
 
 body {
   font-family: "Poppins", sans-serif;
-  background: #f7f1e8;
+  background: #f7f3ec;
   color: #3e3028;
+}
+
+a {
+  text-decoration: none;
 }
 
 /* ==========================
@@ -26,16 +28,7 @@ body {
 
 .login-page {
   min-height: 100vh;
-
   display: flex;
-
-  align-items: center;
-
-  justify-content: center;
-
-  padding: 60px;
-
-  gap: 70px;
 }
 
 /* ==========================
@@ -43,27 +36,254 @@ body {
 ========================== */
 
 .login-container {
-  width: 460px;
+  width: 50%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 70px;
+  background: #f7f3ec;
 }
 
 .logo {
   font-size: 2rem;
-
   font-weight: 700;
-
-  margin-bottom: 35px;
+  color: #3e3028;
+  margin-bottom: 45px;
 }
 
 .login-header h1 {
-  font-size: 2.7rem;
-
-  margin-bottom: 12px;
+  font-size: 3rem;
+  margin-bottom: 15px;
 }
 
 .login-header p {
+  color: #6e6e6e;
+  line-height: 1.8;
+  margin-bottom: 45px;
+}
+
+/* ==========================
+   FORM
+========================== */
+
+.login-form {
+  max-width: 420px;
+}
+
+.input-group {
+  margin-bottom: 22px;
+}
+
+.input-group label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 600;
+  color: #3e3028;
+}
+
+.input-group input {
+  width: 100%;
+  padding: 16px 18px;
+  border: 2px solid #e6e2da;
+  border-radius: 14px;
+  font-size: 15px;
+  font-family: "Poppins", sans-serif;
+  transition: 0.3s;
+  outline: none;
+  background: #fff;
+}
+
+.input-group input:focus {
+  border-color: #0b5d36;
+  box-shadow: 0 0 0 4px rgba(11, 93, 54, 0.12);
+}
+
+/* ==========================
+   PASSWORD
+========================== */
+
+.password-box {
+  position: relative;
+}
+
+.toggle-password {
+  position: absolute;
+
+  top: 50%;
+  right: 18px;
+
+  transform: translateY(-50%);
+
+  border: none;
+  background: none;
+
+  cursor: pointer;
+
+  font-size: 18px;
+}
+
+/* ==========================
+   OPTIONS
+========================== */
+
+.login-options {
+  display: flex;
+
+  justify-content: space-between;
+
+  align-items: center;
+
+  margin-bottom: 30px;
+
+  font-size: 14px;
+}
+
+.login-options a {
+  color: #0b5d36;
+
+  font-weight: 600;
+}
+
+.remember-me {
+  display: flex;
+
+  align-items: center;
+
+  gap: 8px;
+}
+
+/* ==========================
+   BUTTON
+========================== */
+
+.login-btn {
+  width: 100%;
+
+  padding: 16px;
+
+  border: none;
+
+  border-radius: 14px;
+
+  background: #0b5d36;
+
+  color: white;
+
+  font-size: 16px;
+
+  font-weight: 600;
+
+  cursor: pointer;
+
+  transition: 0.3s;
+}
+
+.login-btn:hover {
+  background: #094a2c;
+
+  transform: translateY(-3px);
+}
+
+/* ==========================
+   LINKS
+========================== */
+
+.register-link {
+  margin-top: 25px;
+  text-align: center;
   color: #666;
+}
+
+.register-link a {
+  color: #0b5d36;
+  font-weight: 600;
+}
+
+.register-link a:hover {
+  text-decoration: underline;
+}
+
+.back-home {
+  display: inline-block;
+  margin-top: 25px;
+  color: #0b5d36;
+  font-weight: 600;
+  transition: 0.3s;
+}
+
+.back-home:hover {
+  transform: translateX(-5px);
+  color: #094a2c;
+}
+
+/* ==========================
+   RIGHT SIDE
+========================== */
+
+.login-image {
+  width: 50%;
+
+  display: flex;
+
+  flex-direction: column;
+
+  justify-content: center;
+
+  align-items: center;
+
+  background: #0b5d36;
+
+  padding: 60px;
+
+  overflow: hidden;
+}
+
+.login-illustration {
+  width: 100%;
+
+  max-width: 520px;
+
+  animation: float 5s ease-in-out infinite;
+}
+
+.illustration-text {
+  margin-top: 40px;
+
+  text-align: center;
+
+  color: white;
+
+  max-width: 500px;
+}
+
+.illustration-text h2 {
+  font-size: 36px;
+
+  margin-bottom: 18px;
+}
+
+.illustration-text p {
+  font-size: 17px;
 
   line-height: 1.8;
 
-  margin-bottom: 40px;
+  opacity: 0.95;
+}
+
+/* ==========================
+   FLOAT ANIMATION
+========================== */
+
+@keyframes float {
+  0% {
+    transform: translateY(0px);
+  }
+
+  50% {
+    transform: translateY(-12px);
+  }
+
+  100% {
+    transform: translateY(0px);
+  }
 }

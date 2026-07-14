@@ -7,101 +7,130 @@
 
 <body>
 
-   <main class="login-page">
+    <main class="login-page">
 
-    <!-- Left Side -->
-    <div class="login-container">
+        <!-- Left Side -->
+        <div class="login-container">
 
-        <!-- Logo -->
-        <div class="logo">
-            🌿 MindCheck
-        </div>
+            <div class="login-card">
 
-        <!-- Welcome Text -->
-        <div class="login-header">
-            <h1>Welcome Back!</h1>
-            <p>
-                Continue your guided journaling journey and
-                take another step toward better well-being.
-            </p>
-        </div>
+                <!-- Logo -->
+                <div class="logo">
+                    🌿 MindCheck
+                </div>
 
-        <!-- Login Form -->
-     <form class="login-form">
+                <!-- Welcome Text -->
+                <div class="login-header">
+                    <h1>Welcome Back!</h1>
+                    <p>
+                        Continue your guided journaling journey and
+                        take another step toward better well-being.
+                    </p>
+                </div>
 
-    <!-- Email -->
-    <div class="input-group">
-        <label for="email">Email Address</label>
-        <input
-            type="email"
-            id="email"
-            placeholder="Enter your email"
-            required>
+                <!-- Login Form -->
+                <form class="login-form">
+
+                    <!-- Email -->
+                    <div class="input-group">
+                        <label for="email">Email Address</label>
+
+                        <input
+                            type="email"
+                            id="email"
+                            placeholder="Enter your email"
+                            required>
+                    </div>
+
+                    <!-- Password -->
+                    <div class="input-group">
+
+                        <label for="password">Password</label>
+
+                        <div class="password-box">
+
+                            <input
+                                type="password"
+                                id="password"
+                                placeholder="Enter your password"
+                                required>
+
+                            <button
+                                type="button"
+                                class="toggle-password">
+                                👁
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                    <!-- Options -->
+                    <div class="login-options">
+
+                        <label class="remember-me">
+                            <input type="checkbox">
+                            Remember Me
+                        </label>
+
+                        <a href="forgot-password.php">
+                            Forgot Password?
+                        </a>
+
+                    </div>
+
+                    <!-- Login Button -->
+                    <button type="submit" class="login-btn">
+                        Login
+                    </button>
+
+                    <!-- Register -->
+                    <p class="register-link">
+                        Don't have an account?
+                        <a href="register.php">
+                            Register
+                        </a>
+                    </p>
+
+                    <!-- Back Home -->
+                    <a href="../index.html" class="back-home">
+                        ← Back to Home
+                    </a>
+
+                </form>
+
+            </div> <!-- login-card -->
+
+        </div> <!-- login-container -->
+
+        <!-- Right Side -->
+       <!-- ==========================
+     RIGHT SIDE
+========================== -->
+
+<div class="login-image">
+
+    <img
+        src="../assets/images/login-bg.svg"
+        alt="MindCheck Illustration"
+        class="login-illustration">
+
+    <div class="illustration-text">
+
+        <h2>Your Journey Starts Here 🌿</h2>
+
+        <p>
+            Every journal entry is another step toward
+            understanding yourself, managing emotions,
+            and building a healthier mind.
+        </p>
+
     </div>
 
-    <!-- Password -->
-    <div class="input-group">
-        <label for="password">Password</label>
+</div>
+    </main>
 
-        <div class="password-box">
-            <input
-                type="password"
-                id="password"
-                placeholder="Enter your password"
-                required>
+    <script src="../assets/js/login.js"></script>
 
-            <button type="button" class="toggle-password">
-                👁
-            </button>
-        </div>
-    </div>
-
-    <!-- Options -->
-    <div class="login-options">
-
-        <label class="remember-me">
-            <input type="checkbox">
-            Remember Me
-        </label>
-
-        <a href="forgot-password.php">
-            Forgot Password?
-        </a>
-
-    </div>
-
-    <!-- Login Button -->
-    <button type="submit" class="login-btn">
-        Login
-    </button>
-
-    <!-- Register -->
-    <p class="register-link">
-        Don't have an account?
-
-        <a href="register.php">
-            Register
-        </a>
-    </p>
-
-    <!-- Back -->
-    <a href="../index.html" class="back-home">
-        ← Back to Home
-    </a>
-
-</form>
-
-    </div>
-
-    <!-- Right Side -->
-    <div class="login-image">
-
-    </div>
-
-</main>
-
-
-  <script src="../assets/js/login.js"></script>
 </body>
-
 </html>
