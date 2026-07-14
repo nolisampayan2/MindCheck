@@ -2,7 +2,6 @@
 <html lang="en">
 
 <head>
-    ...
     <link rel="stylesheet" href="../assets/css/login.css">
 </head>
 
@@ -102,7 +101,7 @@
 </main>
 
 
-    <script src="../assets/js/login.js"></script>
+  <script src="../assets/js/login.js"></script>
 </body>
 
 </html>
