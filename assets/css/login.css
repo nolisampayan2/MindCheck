@@ -1,0 +1,69 @@
+/* ==========================
+   GOOGLE FONT
+========================== */
+
+@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap");
+
+/* ==========================
+   RESET
+========================== */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: "Poppins", sans-serif;
+  background: #f7f1e8;
+  color: #3e3028;
+}
+
+/* ==========================
+   LOGIN PAGE
+========================== */
+
+.login-page {
+  min-height: 100vh;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  padding: 60px;
+
+  gap: 70px;
+}
+
+/* ==========================
+   LEFT SIDE
+========================== */
+
+.login-container {
+  width: 460px;
+}
+
+.logo {
+  font-size: 2rem;
+
+  font-weight: 700;
+
+  margin-bottom: 35px;
+}
+
+.login-header h1 {
+  font-size: 2.7rem;
+
+  margin-bottom: 12px;
+}
+
+.login-header p {
+  color: #666;
+
+  line-height: 1.8;
+
+  margin-bottom: 40px;
+}
