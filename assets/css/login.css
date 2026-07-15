@@ -1,25 +1,27 @@
 /* ==========================
    GOOGLE FONT
 ========================== */
+
 @import url("https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap");
 
 /* ==========================
    RESET
 ========================== */
+
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
 }
 
+/* ==========================
+   BODY
+========================== */
+
 body {
   font-family: "Poppins", sans-serif;
-  background: #f7f3ec;
+  background: #f7f1e8;
   color: #3e3028;
-}
-
-a {
-  text-decoration: none;
 }
 
 /* ==========================
@@ -28,7 +30,10 @@ a {
 
 .login-page {
   min-height: 100vh;
+
   display: flex;
+
+  overflow: hidden;
 }
 
 /* ==========================
@@ -37,65 +42,108 @@ a {
 
 .login-container {
   width: 50%;
+  min-height: 100vh;
+
+  padding: 40px 70px;
+
+  background: #f7f1e8;
+
   display: flex;
-  flex-direction: column;
+  align-items: center;
   justify-content: center;
-  padding: 70px;
-  background: #f7f3ec;
-}
-
-.logo {
-  font-size: 2rem;
-  font-weight: 700;
-  color: #3e3028;
-  margin-bottom: 45px;
-}
-
-.login-header h1 {
-  font-size: 3rem;
-  margin-bottom: 15px;
-}
-
-.login-header p {
-  color: #6e6e6e;
-  line-height: 1.8;
-  margin-bottom: 45px;
 }
 
 /* ==========================
-   FORM
+   LOGIN CARD
 ========================== */
 
-.login-form {
-  max-width: 420px;
+.login-card {
+  width: 100%;
+  max-width: 560px;
 }
 
-.input-group {
+/* ==========================
+   LOGO
+========================== */
+
+.logo {
+  font-size: 1.7rem;
+
+  font-weight: 700;
+
   margin-bottom: 22px;
+
+  color: #3e3028;
+}
+
+/* ==========================
+   HEADER
+========================== */
+
+.login-header h1 {
+  font-size: 2.3rem;
+
+  margin-bottom: 10px;
+
+  color: #3e3028;
+}
+
+.login-header p {
+  color: #6f625a;
+
+  font-size: 0.95rem;
+
+  line-height: 1.6;
+
+  margin-bottom: 15px;
+}
+
+/* ==========================
+   INPUT GROUP
+========================== */
+
+.input-group {
+  margin-bottom: 18px;
 }
 
 .input-group label {
   display: block;
-  margin-bottom: 8px;
+
+  font-size: 0.95rem;
+
   font-weight: 600;
+
+  margin-bottom: 7px;
+
   color: #3e3028;
 }
 
 .input-group input {
   width: 100%;
-  padding: 16px 18px;
-  border: 2px solid #e6e2da;
+
+  padding: 12px 20px;
+
+  border: 2px solid #e4ddd5;
+
   border-radius: 14px;
-  font-size: 15px;
+
+  background: #fffdf9;
+
   font-family: "Poppins", sans-serif;
-  transition: 0.3s;
+
+  font-size: 0.95rem;
+
+  color: #3e3028;
+
   outline: none;
-  background: #fff;
+
+  transition: 0.3s;
 }
 
 .input-group input:focus {
-  border-color: #0b5d36;
-  box-shadow: 0 0 0 4px rgba(11, 93, 54, 0.12);
+  border-color: #c58b55;
+
+  box-shadow: 0 0 0 4px rgba(197, 139, 85, 0.15);
 }
 
 /* ==========================
@@ -106,42 +154,40 @@ a {
   position: relative;
 }
 
+.password-box input {
+  padding-right: 55px;
+}
+
 .toggle-password {
   position: absolute;
 
-  top: 50%;
   right: 18px;
+  top: 50%;
 
   transform: translateY(-50%);
 
   border: none;
-  background: none;
+
+  background: transparent;
 
   cursor: pointer;
 
-  font-size: 18px;
+  font-size: 1rem;
 }
 
 /* ==========================
-   OPTIONS
+   LOGIN OPTIONS
 ========================== */
 
 .login-options {
   display: flex;
 
   justify-content: space-between;
-
   align-items: center;
 
-  margin-bottom: 30px;
+  margin-bottom: 20px;
 
-  font-size: 14px;
-}
-
-.login-options a {
-  color: #0b5d36;
-
-  font-weight: 600;
+  font-size: 0.85rem;
 }
 
 .remember-me {
@@ -149,27 +195,37 @@ a {
 
   align-items: center;
 
-  gap: 8px;
+  gap: 7px;
+}
+
+.login-options a {
+  color: #a96f3f;
+
+  font-weight: 600;
+
+  text-decoration: none;
 }
 
 /* ==========================
-   BUTTON
+   LOGIN BUTTON
 ========================== */
 
 .login-btn {
   width: 100%;
 
-  padding: 16px;
+  padding: 14px;
 
   border: none;
 
   border-radius: 14px;
 
-  background: #0b5d36;
+  background: #c58b55;
 
   color: white;
 
-  font-size: 16px;
+  font-family: "Poppins", sans-serif;
+
+  font-size: 0.95rem;
 
   font-weight: 600;
 
@@ -179,41 +235,49 @@ a {
 }
 
 .login-btn:hover {
-  background: #094a2c;
+  background: #b87945;
 
-  transform: translateY(-3px);
+  transform: translateY(-2px);
 }
 
 /* ==========================
-   LINKS
+   REGISTER
 ========================== */
 
 .register-link {
-  margin-top: 25px;
   text-align: center;
-  color: #666;
+
+  margin-top: 12px;
+
+  font-size: 0.9rem;
+
+  color: #6f625a;
 }
 
 .register-link a {
-  color: #0b5d36;
+  color: #a96f3f;
+
   font-weight: 600;
+
+  text-decoration: none;
 }
 
-.register-link a:hover {
-  text-decoration: underline;
-}
+/* ==========================
+   BACK HOME
+========================== */
 
 .back-home {
   display: inline-block;
-  margin-top: 25px;
-  color: #0b5d36;
-  font-weight: 600;
-  transition: 0.3s;
-}
 
-.back-home:hover {
-  transform: translateX(-5px);
-  color: #094a2c;
+  margin-top: 10px;
+
+  font-size: 0.85rem;
+
+  color: #a96f3f;
+
+  font-weight: 600;
+
+  text-decoration: none;
 }
 
 /* ==========================
@@ -222,68 +286,78 @@ a {
 
 .login-image {
   width: 50%;
+  min-height: 100vh;
+
+  background: #3e3028;
 
   display: flex;
 
   flex-direction: column;
 
-  justify-content: center;
-
   align-items: center;
 
-  background: #0b5d36;
+  justify-content: center;
 
-  padding: 60px;
-
-  overflow: hidden;
-}
-
-.login-illustration {
-  width: 100%;
-
-  max-width: 520px;
-
-  animation: float 5s ease-in-out infinite;
-}
-
-.illustration-text {
-  margin-top: 40px;
-
-  text-align: center;
-
-  color: white;
-
-  max-width: 500px;
-}
-
-.illustration-text h2 {
-  font-size: 36px;
-
-  margin-bottom: 18px;
-}
-
-.illustration-text p {
-  font-size: 17px;
-
-  line-height: 1.8;
-
-  opacity: 0.95;
+  padding: 35px;
 }
 
 /* ==========================
-   FLOAT ANIMATION
+   ILLUSTRATION
 ========================== */
 
-@keyframes float {
-  0% {
-    transform: translateY(0px);
+.login-illustration {
+  width: 78%;
+
+  max-width: 520px;
+
+  margin-bottom: 14px;
+}
+
+/* ==========================
+   ILLUSTRATION TEXT
+========================== */
+
+.illustration-text {
+  text-align: center;
+
+  max-width: 520px;
+
+  color: white;
+}
+
+.illustration-text h2 {
+  font-size: 1.9rem;
+
+  margin-bottom: 12px;
+}
+
+.illustration-text p {
+  font-size: 0.9rem;
+
+  line-height: 1.6;
+}
+
+/* ==========================
+   RESPONSIVE
+========================== */
+
+@media (max-width: 900px) {
+  .login-page {
+    flex-direction: column;
+
+    overflow: visible;
   }
 
-  50% {
-    transform: translateY(-12px);
+  .login-container,
+  .login-image {
+    width: 100%;
   }
 
-  100% {
-    transform: translateY(0px);
+  .login-container {
+    padding: 25px 70px;
+  }
+
+  .login-image {
+    min-height: 600px;
   }
 }
