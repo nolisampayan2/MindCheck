@@ -346,3 +346,30 @@ body {
 
   pointer-events: none;
 }
+
+/* ==========================
+   FORM MESSAGE
+========================== */
+
+.form-message {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+
+  margin-bottom: 24px;
+  padding: 16px 18px;
+
+  background: #f6e5d8;
+
+  border-radius: 14px;
+
+  color: #9b6338;
+
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.message-icon {
+  font-size: 18px;
+  flex-shrink: 0;
+}

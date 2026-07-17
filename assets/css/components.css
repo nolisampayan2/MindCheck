@@ -225,13 +225,19 @@
 }
 
 .section-title span {
-  color: var(--primary);
+  display: inline-block;
+
+  padding: 10px 22px;
+
+  border-radius: 50px;
+
+  background: #f8e6d7;
+
+  color: #c58a55;
 
   font-weight: 600;
 
-  display: inline-block;
-
-  margin-bottom: 15px;
+  margin-bottom: 20px;
 }
 
 .section-title h2 {

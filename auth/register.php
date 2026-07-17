@@ -10,10 +10,15 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $full_name = trim($_POST["full_name"]);
     $student_id = trim($_POST["student_id"]);
     $email = trim($_POST["email"]);
-$password = $_POST["password"];
-$confirm_password = $_POST["confirm_password"];
-$security_question = trim($_POST["security_question"]);
-$security_answer = trim($_POST["security_answer"]);
+    $password = $_POST["password"];
+    $confirm_password = $_POST["confirm_password"];
+    $security_question = trim($_POST["security_question"]);
+    $security_answer = trim($_POST["security_answer"]);
+
+
+    /* ==========================
+       CHECK PASSWORD
+    ========================== */
 
     if ($password !== $confirm_password) {
 
@@ -21,44 +26,121 @@ $security_answer = trim($_POST["security_answer"]);
 
     } else {
 
-        $hashed_password = password_hash(
-    $password,
-    PASSWORD_DEFAULT
-);
 
-$hashed_security_answer = password_hash(
-    strtolower($security_answer),
-    PASSWORD_DEFAULT
-);
-        
+        /* ==========================
+           CHECK STUDENT ID AND EMAIL
+        ========================== */
 
-        $sql = "INSERT INTO users
-        (full_name, student_id, email, password, security_question, security_answer)
-        VALUES (?, ?, ?, ?, ?, ?)";
+        $check_user = $conn->prepare(
+            "SELECT student_id, email
+             FROM users
+             WHERE student_id = ? OR email = ?"
+        );
 
-        $stmt = $conn->prepare($sql);
+        $check_user->bind_param(
+            "ss",
+            $student_id,
+            $email
+        );
 
-        $stmt->bind_param(
-    "ssssss",
-    $full_name,
-    $student_id,
-    $email,
-    $hashed_password,
-    $security_question,
-    $hashed_security_answer
-);
+        $check_user->execute();
 
-        if ($stmt->execute()) {
+        $result = $check_user->get_result();
 
-            $registration_success = true;
+        $student_id_exists = false;
+        $email_exists = false;
+
+
+        while ($user = $result->fetch_assoc()) {
+
+            if ($user["student_id"] === $student_id) {
+
+                $student_id_exists = true;
+
+            }
+
+            if ($user["email"] === $email) {
+
+                $email_exists = true;
+
+            }
+
+        }
+
+
+        /* ==========================
+           SMART VALIDATION MESSAGE
+        ========================== */
+
+        if ($student_id_exists && $email_exists) {
+
+            $message = "This Student ID and email are already linked to a MindCheck account.";
+
+        } elseif ($student_id_exists) {
+
+            $message = "This Student ID is already registered. Please check your Student ID or log in to your existing account.";
+
+        } elseif ($email_exists) {
+
+            $message = "This email is already linked to a MindCheck account. Please use another email or log in to your existing account.";
 
         } else {
 
-            $message = "Error: " . $stmt->error;
+
+            /* ==========================
+               HASH PASSWORDS
+            ========================== */
+
+            $hashed_password = password_hash(
+                $password,
+                PASSWORD_DEFAULT
+            );
+
+            $hashed_security_answer = password_hash(
+                strtolower($security_answer),
+                PASSWORD_DEFAULT
+            );
+
+
+            /* ==========================
+               INSERT USER
+            ========================== */
+
+            $sql = "INSERT INTO users
+            (full_name, student_id, email, password, security_question, security_answer)
+            VALUES (?, ?, ?, ?, ?, ?)";
+
+            $stmt = $conn->prepare($sql);
+
+            $stmt->bind_param(
+                "ssssss",
+                $full_name,
+                $student_id,
+                $email,
+                $hashed_password,
+                $security_question,
+                $hashed_security_answer
+            );
+
+
+            if ($stmt->execute()) {
+
+                $registration_success = true;
+
+            } else {
+
+                $message = "Something went wrong while creating your account. Please try again.";
+
+            }
+
+            $stmt->close();
+
         }
 
-        $stmt->close();
+        $check_user->close();
+
     }
+
 }
 
 ?>
@@ -136,11 +218,11 @@ $hashed_security_answer = password_hash(
                 <!-- Message -->
                 <?php if (!empty($message)): ?>
 
-                    <p style="margin-bottom: 20px;">
-                        <?= htmlspecialchars($message) ?>
-                    </p>
+    <div class="form-message">
+        <?= htmlspecialchars($message) ?>
+    </div>
 
-                <?php endif; ?>
+<?php endif; ?>
 
                 <!-- Register Form -->
                 <form

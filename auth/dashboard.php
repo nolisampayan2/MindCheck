@@ -1,0 +1,444 @@
+<?php
+
+session_start();
+
+require_once "../database/connection.php";
+
+
+/* ==========================
+   REMEMBER ME LOGIN
+========================== */
+
+if (!isset($_SESSION["user_id"]) && isset($_COOKIE["remember_token"])) {
+
+    $token = $_COOKIE["remember_token"];
+
+    $token_hash = hash(
+        "sha256",
+        $token
+    );
+
+
+    $sql = "
+        SELECT
+            remember_tokens.user_id,
+            remember_tokens.expires_at,
+            users.full_name,
+            users.email
+
+        FROM remember_tokens
+
+        INNER JOIN users
+            ON remember_tokens.user_id = users.user_id
+
+        WHERE remember_tokens.token_hash = ?
+    ";
+
+    $stmt = $conn->prepare($sql);
+
+    $stmt->bind_param(
+        "s",
+        $token_hash
+    );
+
+    $stmt->execute();
+
+    $result = $stmt->get_result();
+
+
+    if ($result->num_rows === 1) {
+
+        $user = $result->fetch_assoc();
+
+
+        if (strtotime($user["expires_at"]) > time()) {
+
+            $_SESSION["user_id"] = $user["user_id"];
+            $_SESSION["full_name"] = $user["full_name"];
+            $_SESSION["email"] = $user["email"];
+
+        } else {
+
+            setcookie(
+                "remember_token",
+                "",
+                time() - 3600,
+                "/"
+            );
+
+        }
+
+    }
+
+    $stmt->close();
+}
+
+
+/* ==========================
+   PROTECT DASHBOARD
+========================== */
+
+if (!isset($_SESSION["user_id"])) {
+
+    header("Location: ../auth/login.php");
+
+    exit;
+
+}
+
+
+/* ==========================
+   TIME-BASED GREETING
+========================== */
+
+date_default_timezone_set("Asia/Manila");
+
+$currentHour = date("H");
+
+
+if ($currentHour < 12) {
+
+    $greeting = "Good morning";
+
+} elseif ($currentHour < 18) {
+
+    $greeting = "Good afternoon";
+
+} else {
+
+    $greeting = "Good evening";
+
+}
+
+?>
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Dashboard | MindCheck</title>
+
+    <link rel="stylesheet" href="../assets/css/dashboard.css">
+
+</head>
+
+<body>
+
+    <!-- ==========================
+         NAVBAR
+    ========================== -->
+
+    <header class="dashboard-navbar">
+
+        <div class="brand">
+
+            <span class="brand-icon">🌿</span>
+
+            <span>MindCheck</span>
+
+        </div>
+
+
+        <nav class="dashboard-nav">
+
+            <a href="dashboard.php" class="active">
+                Dashboard
+            </a>
+
+            <a href="#">
+                Journal
+            </a>
+
+            <a href="#">
+                History
+            </a>
+
+            <a href="#">
+                Profile
+            </a>
+
+        </nav>
+
+
+        <a href="../auth/login.php" class="logout-btn">
+            Log Out
+        </a>
+
+    </header>
+
+
+    <!-- ==========================
+         MAIN DASHBOARD
+    ========================== -->
+
+    <main class="dashboard-container">
+
+
+        <!-- WELCOME SECTION -->
+
+        <section class="welcome-section">
+
+            <div>
+
+                <p class="welcome-label">
+                    🌱 Your personal wellness space
+                </p>
+
+                <h1>
+    <?= $greeting ?>,
+    <?= htmlspecialchars($_SESSION["full_name"]) ?> 👋
+</h1>
+
+                <p class="welcome-text">
+                    Take a moment to check in with yourself today.
+                </p>
+
+            </div>
+
+
+            <div class="welcome-icon">
+                🌿
+            </div>
+
+        </section>
+
+
+        <!-- ==========================
+             TOP CARDS
+        ========================== -->
+
+        <section class="top-cards">
+
+
+            <!-- JOURNAL CARD -->
+
+            <div class="journal-card">
+
+                <div class="card-icon">
+                    📝
+                </div>
+
+                <h2>
+                    Today's Reflection
+                </h2>
+
+                <p>
+                    How are you feeling today?
+                    Take a moment to express your thoughts.
+                </p>
+
+                <a href="#" class="primary-btn">
+                    Start Journaling →
+                </a>
+
+            </div>
+
+
+            <!-- MOOD CARD -->
+
+            <div class="mood-card">
+
+                <div class="card-icon">
+                    🌱
+                </div>
+
+                <h2>
+                    Your Current Mood
+                </h2>
+
+                <div class="mood-display">
+                    😊
+                </div>
+
+                <h3>
+                    Feeling Good
+                </h3>
+
+                <p>
+                    Based on your recent journal entries
+                </p>
+
+            </div>
+
+
+        </section>
+
+
+        <!-- ==========================
+             STATISTICS
+        ========================== -->
+
+        <section class="statistics-section">
+
+            <div class="section-heading">
+
+                <p class="section-tag">
+                    🌿 Your Progress
+                </p>
+
+                <h2>
+                    Your Wellness Overview
+                </h2>
+
+            </div>
+
+
+            <div class="statistics-grid">
+
+
+                <div class="stat-card">
+
+                    <span class="stat-icon">
+                        📔
+                    </span>
+
+                    <div>
+
+                        <h3>
+                            12
+                        </h3>
+
+                        <p>
+                            Journal Entries
+                        </p>
+
+                    </div>
+
+                </div>
+
+
+                <div class="stat-card">
+
+                    <span class="stat-icon">
+                        🌱
+                    </span>
+
+                    <div>
+
+                        <h3>
+                            5
+                        </h3>
+
+                        <p>
+                            This Month
+                        </p>
+
+                    </div>
+
+                </div>
+
+
+                <div class="stat-card">
+
+                    <span class="stat-icon">
+                        ✨
+                    </span>
+
+                    <div>
+
+                        <h3>
+                            3
+                        </h3>
+
+                        <p>
+                            Reflections
+                        </p>
+
+                    </div>
+
+                </div>
+
+
+            </div>
+
+        </section>
+
+
+        <!-- ==========================
+             BOTTOM CONTENT
+        ========================== -->
+
+        <section class="bottom-section">
+
+
+            <!-- EMOTIONAL TREND -->
+
+            <div class="trend-card">
+
+                <div class="card-header">
+
+                    <div>
+
+                        <p class="section-tag">
+                            📊 Emotional Overview
+                        </p>
+
+                        <h2>
+                            Your Emotional Trend
+                        </h2>
+
+                    </div>
+
+                    <span>
+                        This Week
+                    </span>
+
+                </div>
+
+
+                <div class="fake-chart">
+
+                    <div class="chart-line"></div>
+
+                    <div class="chart-labels">
+
+                        <span>Mon</span>
+                        <span>Tue</span>
+                        <span>Wed</span>
+                        <span>Thu</span>
+                        <span>Fri</span>
+                        <span>Sat</span>
+                        <span>Sun</span>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- THOUGHT CARD -->
+
+            <div class="thought-card">
+
+                <span class="thought-icon">
+                    💬
+                </span>
+
+                <p class="section-tag">
+                    🌿 MindCheck Thought
+                </p>
+
+                <h2>
+                    Every feeling is worth understanding.
+                </h2>
+
+                <p>
+                    Taking a moment to reflect is already a step forward.
+                </p>
+
+            </div>
+
+
+        </section>
+
+
+    </main>
+
+</body>
+
+</html>

@@ -361,3 +361,33 @@ body {
     min-height: 600px;
   }
 }
+
+/* ==========================
+   LOGIN MESSAGE
+========================== */
+
+/* ==========================
+   LOGIN FORM MESSAGE
+========================== */
+
+.login-message {
+  display: flex;
+
+  align-items: flex-start;
+
+  gap: 10px;
+
+  margin-bottom: 24px;
+
+  padding: 16px 18px;
+
+  background: #f3e2d5;
+
+  border-radius: 14px;
+
+  color: #9b663b;
+
+  font-size: 16px;
+
+  line-height: 1.5;
+}
