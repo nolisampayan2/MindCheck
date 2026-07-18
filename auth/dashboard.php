@@ -149,7 +149,7 @@ if ($currentHour < 12) {
                 Dashboard
             </a>
 
-            <a href="#">
+            <a href="journal/journal.php">
                 Journal
             </a>
 
@@ -231,7 +231,7 @@ if ($currentHour < 12) {
                     Take a moment to express your thoughts.
                 </p>
 
-                <a href="#" class="primary-btn">
+                <a href="journal/journal.php" class="primary-btn">
                     Start Journaling →
                 </a>
 

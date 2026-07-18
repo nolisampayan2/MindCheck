@@ -1,0 +1,469 @@
+/* ==========================
+   GOOGLE FONT
+========================== */
+
+@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap");
+
+/* ==========================
+   RESET
+========================== */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+/* ==========================
+   BODY
+========================== */
+
+body {
+  font-family: "Poppins", sans-serif;
+
+  background: #f7f1e8;
+
+  color: #3e3028;
+}
+
+/* ==========================
+   NAVBAR
+========================== */
+
+.journal-navbar {
+  height: 90px;
+
+  padding: 0 7%;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  background: #fffdf9;
+
+  border-bottom: 1px solid #eee4da;
+}
+
+.brand {
+  font-size: 1.7rem;
+
+  font-weight: 700;
+
+  color: #3e3028;
+}
+
+.back-dashboard {
+  color: #a96f3f;
+
+  font-size: 0.95rem;
+
+  font-weight: 600;
+
+  text-decoration: none;
+
+  transition: 0.3s;
+}
+
+.back-dashboard:hover {
+  color: #7f4f2e;
+
+  transform: translateX(-3px);
+}
+
+/* ==========================
+   JOURNAL CONTAINER
+========================== */
+
+.journal-container {
+  min-height: calc(100vh - 90px);
+
+  display: flex;
+
+  justify-content: center;
+
+  align-items: center;
+
+  padding: 35px 20px;
+}
+
+/* ==========================
+   PROMPT SECTION
+========================== */
+
+.prompt-section {
+  width: 100%;
+
+  max-width: 900px;
+
+  text-align: center;
+}
+
+/* ==========================
+   ICON
+========================== */
+
+.prompt-icon {
+  width: 70px;
+
+  height: 70px;
+
+  margin: 0 auto 22px;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  border-radius: 50%;
+
+  background: #f3e2d5;
+
+  font-size: 2rem;
+}
+
+/* ==========================
+   SECTION TAG
+========================== */
+
+.section-tag {
+  margin-bottom: 12px;
+
+  color: #b87843;
+
+  font-size: 1rem;
+
+  font-weight: 600;
+}
+
+/* ==========================
+   HEADING
+========================== */
+
+.prompt-section h1 {
+  max-width: 700px;
+
+  margin: 0 auto 16px;
+
+  color: #3e3028;
+
+  font-size: 2.6rem;
+
+  line-height: 1.25;
+}
+
+/* ==========================
+   DESCRIPTION
+========================== */
+
+.prompt-description {
+  max-width: 600px;
+
+  margin: 0 auto 28px;
+
+  color: #6f625a;
+
+  font-size: 1rem;
+
+  line-height: 1.7;
+}
+
+/* ==========================
+   PROMPT GRID
+========================== */
+
+.prompt-grid {
+  display: grid;
+
+  grid-template-columns: repeat(2, 1fr);
+
+  gap: 18px;
+
+  max-width: 720px;
+
+  margin: 0 auto 25px;
+}
+
+/* ==========================
+   PROMPT CARD
+========================== */
+
+.prompt-card {
+  min-height: 105px;
+
+  padding: 24px;
+
+  display: flex;
+
+  flex-direction: column;
+
+  align-items: flex-start;
+
+  justify-content: center;
+
+  gap: 12px;
+
+  border: 2px solid #eadfd5;
+
+  border-radius: 18px;
+
+  background: #fffdf9;
+
+  color: #3e3028;
+
+  font-family: "Poppins", sans-serif;
+
+  font-size: 1rem;
+
+  font-weight: 500;
+
+  text-align: left;
+
+  cursor: pointer;
+
+  transition: 0.3s;
+}
+
+.prompt-card:hover {
+  border-color: #c58b55;
+
+  background: #fdf3e9;
+
+  transform: translateY(-4px);
+
+  box-shadow: 0 10px 25px rgba(62, 48, 40, 0.08);
+}
+
+/* ==========================
+   PROMPT ICON
+========================== */
+
+.prompt-card-icon {
+  font-size: 1.8rem;
+}
+
+/* ==========================
+   CONTINUE BUTTON
+========================== */
+
+.continue-btn {
+  padding: 15px 38px;
+
+  border: none;
+
+  border-radius: 14px;
+
+  background: #c58b55;
+
+  color: white;
+
+  font-family: "Poppins", sans-serif;
+
+  font-size: 1rem;
+
+  font-weight: 600;
+
+  cursor: pointer;
+
+  transition: 0.3s;
+}
+
+.continue-btn:hover {
+  background: #b87945;
+
+  transform: translateY(-2px);
+}
+
+/* ==========================
+   RESPONSIVE
+========================== */
+
+@media (max-width: 700px) {
+  .journal-navbar {
+    padding: 0 25px;
+  }
+
+  .brand {
+    font-size: 1.4rem;
+  }
+
+  .journal-container {
+    padding: 40px 20px;
+  }
+
+  .prompt-section h1 {
+    font-size: 2rem;
+  }
+
+  .prompt-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================
+   WRITING SCREEN
+========================== */
+
+.writing-section {
+  display: none;
+
+  width: 100%;
+
+  max-width: 850px;
+
+  margin: 0 auto;
+
+  padding: 25px 0 50px;
+}
+
+/* ==========================
+   WRITING HEADER
+========================== */
+
+.writing-section .section-tag {
+  margin-bottom: 14px;
+
+  text-align: left;
+}
+
+.writing-section h1 {
+  margin-bottom: 28px;
+
+  color: #3e3028;
+
+  font-size: 2.5rem;
+
+  line-height: 1.25;
+}
+
+/* ==========================
+   SELECTED PROMPT
+========================== */
+
+.selected-prompt {
+  margin-bottom: 22px;
+
+  padding: 22px 26px;
+
+  border-left: 5px solid #c58b55;
+
+  border-radius: 14px;
+
+  background: #f3e2d5;
+}
+
+.prompt-label {
+  display: block;
+
+  margin-bottom: 6px;
+
+  color: #a96f3f;
+
+  font-size: 0.85rem;
+
+  font-weight: 600;
+
+  text-transform: uppercase;
+
+  letter-spacing: 0.5px;
+}
+
+.selected-prompt h2 {
+  color: #3e3028;
+
+  font-size: 1.35rem;
+
+  line-height: 1.5;
+}
+
+/* ==========================
+   JOURNAL PAPER
+========================== */
+
+.journal-paper {
+  width: 100%;
+
+  padding: 32px;
+
+  border: 1px solid #eadfd5;
+
+  border-radius: 18px;
+
+  background: #fffdf9;
+
+  box-shadow: 0 10px 30px rgba(62, 48, 40, 0.06);
+}
+
+/* ==========================
+   JOURNAL TEXTAREA
+========================== */
+
+#journalText {
+  width: 100%;
+
+  min-height: 360px;
+
+  padding: 10px;
+
+  border: none;
+
+  outline: none;
+
+  resize: vertical;
+
+  background: transparent;
+
+  color: #3e3028;
+
+  font-family: "Poppins", sans-serif;
+
+  font-size: 1rem;
+
+  line-height: 1.8;
+}
+
+#journalText::placeholder {
+  color: #a99b91;
+}
+
+#journalText:focus {
+  outline: none;
+}
+
+/* ==========================
+   SAVE BUTTON
+========================== */
+
+.save-journal-btn {
+  display: block;
+
+  margin: 25px auto 0;
+
+  padding: 15px 32px;
+
+  border: none;
+
+  border-radius: 14px;
+
+  background: #c58b55;
+
+  color: white;
+
+  font-family: "Poppins", sans-serif;
+
+  font-size: 1rem;
+
+  font-weight: 600;
+
+  cursor: pointer;
+
+  transition: 0.3s;
+}
+
+.save-journal-btn:hover {
+  background: #b87945;
+
+  transform: translateY(-2px);
+}
