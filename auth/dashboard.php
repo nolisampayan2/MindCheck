@@ -85,7 +85,30 @@ if (!isset($_SESSION["user_id"])) {
     exit;
 
 }
+/* ==========================
+   GET PROFILE IMAGE
+========================== */
 
+$stmt = $conn->prepare(
+    "SELECT profile_image
+     FROM users
+     WHERE user_id = ?"
+);
+
+$stmt->bind_param(
+    "i",
+    $_SESSION["user_id"]
+);
+
+$stmt->execute();
+
+$result = $stmt->get_result();
+
+$user = $result->fetch_assoc();
+
+$stmt->close();
+
+$profile_image = $user["profile_image"];
 
 /* ==========================
    TIME-BASED GREETING
@@ -157,9 +180,27 @@ if ($currentHour < 12) {
                 History
             </a>
 
-            <a href="profile.php">
-                Profile
-            </a>
+            <a href="profile.php" class="profile-menu">
+
+    <?php if (!empty($profile_image)): ?>
+
+        <img
+            src="../<?php echo htmlspecialchars($profile_image); ?>"
+            alt="Profile Avatar">
+
+    <?php else: ?>
+
+        <span class="default-profile-icon">
+            🖼️
+        </span>
+
+    <?php endif; ?>
+
+    <span>
+        <?php echo htmlspecialchars($_SESSION["full_name"]); ?>
+    </span>
+
+</a>
 
         </nav>
 

@@ -605,3 +605,54 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================
+   PROFILE MENU
+========================== */
+
+.profile-menu {
+  display: flex;
+
+  align-items: center;
+
+  gap: 9px;
+
+  color: #7a6b62;
+
+  text-decoration: none;
+
+  font-size: 0.95rem;
+
+  font-weight: 500;
+
+  transition: 0.3s;
+}
+
+.profile-menu:hover {
+  color: #b87945;
+}
+
+.profile-menu img,
+.default-profile-icon {
+  width: 36px;
+
+  height: 36px;
+
+  border-radius: 50%;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+}
+
+.profile-menu img {
+  object-fit: cover;
+}
+
+.default-profile-icon {
+  background: #f3e4d8;
+
+  font-size: 1.1rem;
+}
