@@ -69,7 +69,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     <title>Journal | MindCheck</title>
 
     <link rel="stylesheet"
-    href="../../assets/css/journal.css">">
+    href="../../assets/css/journal.css">
 
 </head>
 
