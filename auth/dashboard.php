@@ -153,11 +153,11 @@ if ($currentHour < 12) {
                 Journal
             </a>
 
-            <a href="#">
+            <a href="history.php">
                 History
             </a>
 
-            <a href="#">
+            <a href="profile.php">
                 Profile
             </a>
 
