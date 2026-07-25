@@ -218,20 +218,22 @@ $result = $stmt->get_result();
 
                     </span>
 
-                    <h2>
-                        <?php echo htmlspecialchars($row["prompt"]); ?>
-                    </h2>
+                   <div class="prompt-row">
 
-                    <a
-                        href="journal/delete_journal.php?id=<?php echo $row["id"]; ?>"
-                        class="delete-btn"
-                        onclick="return confirm('Are you sure you want to permanently delete this journal entry?');">
+    <h2>
+        <?php echo htmlspecialchars($row["prompt"]); ?>
+    </h2>
 
-                        🗑 Delete
+    <a
+        href="journal/delete_journal.php?id=<?php echo $row["id"]; ?>"
+        class="delete-btn"
+        onclick="return confirm('Are you sure you want to permanently delete this journal entry?');">
 
-                    </a>
+        🗑 Delete
 
-                </div>
+    </a>
+
+</div>
 
 
                 <p class="journal-text">

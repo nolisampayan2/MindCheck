@@ -272,3 +272,15 @@ body {
 
   transform: translateY(-2px);
 }
+
+.prompt-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  margin-top: 10px;
+}
+
+.prompt-row h2 {
+  margin: 0;
+}
