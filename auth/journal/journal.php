@@ -11,10 +11,90 @@ require_once "../../database/connection.php";
 
 $user_id = $_SESSION["user_id"];
 
+function detectMood($text)
+{
+    $text = strtolower($text);
+
+    $moods = [
+
+        "Happy" => [
+            "happy",
+            "joy",
+            "excited",
+            "great",
+            "good",
+            "awesome",
+            "wonderful",
+            "amazing",
+            "love",
+            "smile",
+            "grateful",
+            "thankful",
+            "blessed"
+        ],
+
+        "Sad" => [
+            "sad",
+            "cry",
+            "lonely",
+            "depressed",
+            "heartbroken",
+            "unhappy",
+            "miserable",
+            "down"
+        ],
+
+        "Anxious" => [
+            "anxious",
+            "nervous",
+            "worried",
+            "fear",
+            "afraid",
+            "panic",
+            "overthinking",
+            "stress"
+        ],
+
+        "Angry" => [
+            "angry",
+            "mad",
+            "furious",
+            "annoyed",
+            "hate",
+            "irritated",
+            "upset"
+        ],
+
+        "Calm" => [
+            "calm",
+            "peaceful",
+            "relaxed",
+            "content",
+            "comfortable"
+        ]
+
+    ];
+
+    foreach ($moods as $mood => $keywords) {
+
+        foreach ($keywords as $word) {
+
+            if (strpos($text, $word) !== false) {
+                return $mood;
+            }
+
+        }
+
+    }
+
+    return "Neutral";
+}
+
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     $prompt = $_POST["prompt"] ?? "";
     $journal_text = trim($_POST["journal_text"] ?? "");
+    $mood = detectMood($journal_text);
 
     if (empty($journal_text)) {
 
@@ -25,17 +105,18 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     } else {
 
         $stmt = $conn->prepare(
-            "INSERT INTO journal_entries
-            (user_id, prompt, journal_text)
-            VALUES (?, ?, ?)"
-        );
+    "INSERT INTO journal_entries
+    (user_id, prompt, journal_text, mood)
+    VALUES (?, ?, ?, ?)"
+);
 
         $stmt->bind_param(
-            "iss",
-            $user_id,
-            $prompt,
-            $journal_text
-        );
+    "isss",
+    $user_id,
+    $prompt,
+    $journal_text,
+    $mood
+);
 
         if ($stmt->execute()) {
 
