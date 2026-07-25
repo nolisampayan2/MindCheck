@@ -204,19 +204,18 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
              WRITING SCREEN
         ========================== -->
 
-        <section
+       <section
     class="writing-section"
     id="writingScreen">
 
     <form method="POST">
 
-        <!-- SELECTED PROMPT -->
+        <!-- Hidden Prompt -->
 
         <input
             type="hidden"
             name="prompt"
             id="promptInput">
-
 
         <p class="section-tag">
             🌿 Your space to reflect
@@ -226,8 +225,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             Take a moment for yourself
         </h1>
 
-
-        <!-- SELECTED PROMPT DISPLAY -->
+        <!-- Selected Prompt -->
 
         <div class="selected-prompt">
 
@@ -241,35 +239,26 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         </div>
 
+        <!-- Journal -->
 
-        <!-- JOURNAL FORM -->
+        <div class="journal-paper">
 
-<form method="POST">
+            <textarea
+                id="journalText"
+                name="journal_text"
+                placeholder="Start writing your thoughts here..."></textarea>
 
-    <input
-        type="hidden"
-        name="prompt"
-        id="promptInput">
+        </div>
 
-    <div class="journal-paper">
+        <button
+            type="submit"
+            class="save-journal-btn">
 
-        <textarea
-            id="journalText"
-            name="journal_text"
-            placeholder="Start writing your thoughts here..."></textarea>
+            Save Journal Entry 💾
 
-    </div>
+        </button>
 
-
-    <button
-        type="submit"
-        class="save-journal-btn">
-
-        Save Journal Entry 💾
-
-    </button>
-
-</form>
+    </form>
 
 </section>
 
@@ -280,68 +269,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     <!-- ==========================
          JAVASCRIPT
     ========================== -->
-
-    <script>
-
-        const promptCards =
-            document.querySelectorAll(".prompt-card");
-
-        const continueBtn =
-            document.getElementById("continueBtn");
-
-        const promptScreen =
-            document.getElementById("promptScreen");
-
-        const writingScreen =
-            document.getElementById("writingScreen");
-
-        const selectedPrompt =
-            document.getElementById("selectedPrompt");
-
-
-        let selectedPromptText = "";
-
-
-        promptCards.forEach(card => {
-
-            card.addEventListener("click", () => {
-
-                promptCards.forEach(item => {
-
-                    item.classList.remove("selected");
-
-                });
-
-                card.classList.add("selected");
-
-                selectedPromptText =
-                    card.dataset.prompt;
-
-            });
-
-        });
-
-
-        continueBtn.addEventListener("click", () => {
-
-            if (selectedPromptText === "") {
-
-                alert("Please choose a reflection prompt first.");
-
-                return;
-
-            }
-
-            selectedPrompt.textContent =
-                selectedPromptText;
-
-            promptScreen.style.display = "none";
-
-            writingScreen.style.display = "block";
-
-        });
-
-    </script>
   <script src="../../assets/js/journal.js"></script>
 </body>
 

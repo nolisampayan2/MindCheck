@@ -191,6 +191,7 @@ body {
 ========================== */
 
 .prompt-card {
+  position: relative;
   min-height: 105px;
 
   padding: 24px;
@@ -234,6 +235,46 @@ body {
   transform: translateY(-4px);
 
   box-shadow: 0 10px 25px rgba(62, 48, 40, 0.08);
+}
+
+/* ==========================
+   SELECTED PROMPT CARD
+========================== */
+
+.prompt-card.selected {
+  border-color: #c58b55;
+
+  background: #fdf3e9;
+
+  box-shadow: 0 10px 25px rgba(62, 48, 40, 0.12);
+
+  transform: translateY(-4px);
+}
+
+/* Small checkmark */
+.prompt-card.selected::after {
+  content: "✓";
+
+  position: absolute;
+
+  top: 14px;
+  right: 16px;
+
+  width: 28px;
+  height: 28px;
+
+  border-radius: 50%;
+
+  background: #c58b55;
+
+  color: white;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  font-size: 15px;
+  font-weight: bold;
 }
 
 /* ==========================
