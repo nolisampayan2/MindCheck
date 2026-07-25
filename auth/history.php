@@ -11,14 +11,57 @@ require_once "../database/connection.php";
 
 $user_id = $_SESSION["user_id"];
 
-$stmt = $conn->prepare(
-    "SELECT prompt, journal_text, created_at
-     FROM journal_entries
-     WHERE user_id = ?
-     ORDER BY created_at DESC"
-);
+$selectedMood = $_GET["mood"] ?? "All";
 
-$stmt->bind_param("i", $user_id);
+
+/* ==========================
+   GET JOURNAL ENTRIES
+========================== */
+
+if ($selectedMood == "All") {
+
+    $stmt = $conn->prepare(
+
+        "SELECT
+            id,
+            prompt,
+            journal_text,
+            mood,
+            created_at
+         FROM journal_entries
+         WHERE user_id = ?
+         ORDER BY created_at DESC
+         LIMIT 10"
+
+    );
+
+    $stmt->bind_param("i", $user_id);
+
+} else {
+
+    $stmt = $conn->prepare(
+
+        "SELECT
+            id,
+            prompt,
+            journal_text,
+            mood,
+            created_at
+         FROM journal_entries
+         WHERE user_id = ?
+         AND mood = ?
+         ORDER BY created_at DESC
+         LIMIT 10"
+
+    );
+
+    $stmt->bind_param(
+        "is",
+        $user_id,
+        $selectedMood
+    );
+
+}
 
 $stmt->execute();
 
@@ -32,103 +75,218 @@ $result = $stmt->get_result();
 <head>
 
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>History | MindCheck</title>
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
 
-    <link rel="stylesheet" href="../assets/css/history.css">
+    <title>Your Emotional Journey</title>
+
+    <link rel="stylesheet"
+          href="../assets/css/history.css">
 
 </head>
 
 <body>
 
-    <main class="history-container">
+<main class="history-container">
 
-        <div class="history-header">
-            <a href="dashboard.php" class="back-dashboard">
-    ← Back to Dashboard
-</a>
-            <p class="section-tag">
-                🌿 Your reflections
-            </p>
+    <!-- ==========================
+         HEADER
+    ========================== -->
 
-            <h1>
-                Journal History
-            </h1>
+    <div class="history-header">
 
-            <p class="history-description">
-                Look back on the thoughts and moments you've shared with yourself.
+        <a href="dashboard.php"
+           class="back-dashboard">
+
+            ← Back to Dashboard
+
+        </a>
+
+        <p class="section-tag">
+            🌿 Your reflections
+        </p>
+
+        <h1>
+            Your Emotional Journey
+        </h1>
+
+        <p class="history-description">
+            Look back on the thoughts and moments you've shared with yourself.
+        </p>
+
+    </div>
+
+
+    <!-- ==========================
+         MOOD FILTER
+    ========================== -->
+
+    <div class="mood-filter">
+
+        <a
+            href="?mood=All"
+            class="<?= $selectedMood == 'All' ? 'active-filter' : '' ?>">
+            🌈 All
+        </a>
+
+        <a
+            href="?mood=Happy"
+            class="<?= $selectedMood == 'Happy' ? 'active-filter' : '' ?>">
+            😊 Happy
+        </a>
+
+        <a
+            href="?mood=Sad"
+            class="<?= $selectedMood == 'Sad' ? 'active-filter' : '' ?>">
+            😢 Sad
+        </a>
+
+        <a
+            href="?mood=Anxious"
+            class="<?= $selectedMood == 'Anxious' ? 'active-filter' : '' ?>">
+            😰 Anxious
+        </a>
+
+        <a
+            href="?mood=Calm"
+            class="<?= $selectedMood == 'Calm' ? 'active-filter' : '' ?>">
+            😌 Calm
+        </a>
+
+        <a
+            href="?mood=Angry"
+            class="<?= $selectedMood == 'Angry' ? 'active-filter' : '' ?>">
+            😡 Angry
+        </a>
+
+    </div>
+
+
+    <!-- ==========================
+         JOURNAL LIST
+    ========================== -->
+
+    <section class="journal-list">
+
+    <?php if ($result->num_rows > 0): ?>
+
+        <?php while ($row = $result->fetch_assoc()): ?>
+
+            <?php
+
+            $borderClass = strtolower($row["mood"] ?? "neutral");
+
+            ?>
+
+            <article class="journal-entry <?= $borderClass ?>">
+
+                <div class="entry-header">
+
+                    <span class="entry-label">
+
+                        <?php
+
+                        switch ($row["mood"]) {
+
+                            case "Happy":
+                                echo "😊 Happy";
+                                break;
+
+                            case "Sad":
+                                echo "😢 Sad";
+                                break;
+
+                            case "Anxious":
+                                echo "😰 Anxious";
+                                break;
+
+                            case "Calm":
+                                echo "😌 Calm";
+                                break;
+
+                            case "Angry":
+                                echo "😡 Angry";
+                                break;
+
+                            default:
+                                echo "😐 Neutral";
+
+                        }
+
+                        ?>
+
+                    </span>
+
+                    <h2>
+                        <?php echo htmlspecialchars($row["prompt"]); ?>
+                    </h2>
+
+                    <a
+                        href="journal/delete_journal.php?id=<?php echo $row["id"]; ?>"
+                        class="delete-btn"
+                        onclick="return confirm('Are you sure you want to permanently delete this journal entry?');">
+
+                        🗑 Delete
+
+                    </a>
+
+                </div>
+
+
+                <p class="journal-text">
+
+                    <?php
+
+                    echo nl2br(
+                        htmlspecialchars($row["journal_text"])
+                    );
+
+                    ?>
+
+                </p>
+
+
+                <small class="entry-date">
+
+                    <?php
+
+                    echo date(
+                        "F j, Y • g:i A",
+                        strtotime($row["created_at"])
+                    );
+
+                    ?>
+
+                </small>
+
+            </article>
+
+        <?php endwhile; ?>
+
+    <?php else: ?>
+
+        <div class="empty-history">
+
+            <div class="empty-icon">
+                🌱
+            </div>
+
+            <h2>
+                No journal entries yet
+            </h2>
+
+            <p>
+                Your reflections will appear here once you start journaling.
             </p>
 
         </div>
 
+    <?php endif; ?>
 
-        <section class="journal-list">
+    </section>
 
-            <?php if ($result->num_rows > 0): ?>
-
-                <?php while ($row = $result->fetch_assoc()): ?>
-
-                    <article class="journal-entry">
-
-                        <div class="entry-header">
-
-                            <span class="entry-label">
-                                TODAY'S REFLECTION
-                            </span>
-
-                            <h2>
-                                <?php echo htmlspecialchars($row["prompt"]); ?>
-                            </h2>
-
-                        </div>
-
-
-                        <p class="journal-text">
-
-                            <?php echo nl2br(
-                                htmlspecialchars($row["journal_text"])
-                            ); ?>
-
-                        </p>
-
-
-                        <small class="entry-date">
-
-                            <?php echo date(
-                                "F j, Y • g:i A",
-                                strtotime($row["created_at"])
-                            ); ?>
-
-                        </small>
-
-                    </article>
-
-                <?php endwhile; ?>
-
-            <?php else: ?>
-
-                <div class="empty-history">
-
-                    <div class="empty-icon">
-                        🌱
-                    </div>
-
-                    <h2>
-                        No journal entries yet
-                    </h2>
-
-                    <p>
-                        Your reflections will appear here once you start journaling.
-                    </p>
-
-                </div>
-
-            <?php endif; ?>
-
-        </section>
-
-    </main>
+</main>
 
 </body>
 

@@ -133,6 +133,97 @@ if ($currentHour < 12) {
 
 }
 
+
+/* ==========================
+   MOOD SUMMARY
+========================== */
+
+$moodCounts = [];
+
+$sql = "
+SELECT mood, COUNT(*) AS total
+FROM journal_entries
+WHERE user_id = ?
+GROUP BY mood
+";
+
+$stmt = $conn->prepare($sql);
+
+$stmt->bind_param(
+    "i",
+    $_SESSION["user_id"]
+);
+
+$stmt->execute();
+
+$result = $stmt->get_result();
+
+while ($row = $result->fetch_assoc()) {
+
+    $moodCounts[$row["mood"]] = $row["total"];
+
+}
+
+$stmt->close();
+
+/* ==========================
+   GET LATEST MOOD
+========================== */
+
+$currentMood = "No Mood Yet";
+$currentEmoji = "😐";
+
+$stmt = $conn->prepare("
+SELECT mood
+FROM journal_entries
+WHERE user_id = ?
+ORDER BY created_at DESC
+LIMIT 1
+");
+
+$stmt->bind_param("i", $_SESSION["user_id"]);
+$stmt->execute();
+
+$result = $stmt->get_result();
+
+if ($row = $result->fetch_assoc()) {
+
+    if (!empty($row["mood"])) {
+
+        $currentMood = $row["mood"];
+
+        switch ($currentMood) {
+
+            case "Happy":
+                $currentEmoji = "😊";
+                break;
+
+            case "Sad":
+                $currentEmoji = "😢";
+                break;
+
+            case "Anxious":
+                $currentEmoji = "😰";
+                break;
+
+            case "Angry":
+                $currentEmoji = "😠";
+                break;
+
+            case "Calm":
+                $currentEmoji = "😌";
+                break;
+
+            default:
+                $currentEmoji = "😐";
+        }
+
+    }
+
+}
+
+$stmt->close();
+
 ?>
 
 <!DOCTYPE html>
@@ -291,18 +382,17 @@ if ($currentHour < 12) {
                     Your Current Mood
                 </h2>
 
-                <div class="mood-display">
-                    😊
-                </div>
+               <div class="mood-display">
+    <?= $currentEmoji ?>
+</div>
 
-                <h3>
-                    Feeling Good
-                </h3>
+<h3>
+    <?= htmlspecialchars($currentMood) ?>
+</h3>
 
-                <p>
-                    Based on your recent journal entries
-                </p>
-
+<p>
+    Based on your latest journal entry
+</p>
             </div>
 
 
