@@ -223,7 +223,11 @@ $result = $stmt->get_result();
     <h2>
         <?php echo htmlspecialchars($row["prompt"]); ?>
     </h2>
+<div class="action-buttons">
+        <a  href="journal/edit_journal.php?id=<?php echo $row["id"]; ?>"
+    class="edit-btn">
 
+    ✏️ Edit</a>
     <a
         href="journal/delete_journal.php?id=<?php echo $row["id"]; ?>"
         class="delete-btn"
@@ -232,6 +236,8 @@ $result = $stmt->get_result();
         🗑 Delete
 
     </a>
+
+    </div>
 
 </div>
 
