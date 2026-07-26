@@ -78,46 +78,55 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 <head>
     <meta charset="UTF-8">
     <title>Edit Journal</title>
+    <link rel="stylesheet" href="../../assets/css/edit_journal.css">
 </head>
 
 <body>
 
-<h1>Edit Journal</h1>
+<div class="edit-container">
 
-<form method="POST">
+    <h1>Edit Journal</h1>
 
-    <p><strong>Prompt:</strong></p>
+    <p class="subtitle">
+        Update your thoughts anytime.
+    </p>
 
-    <input
-        type="text"
-        value="<?php echo htmlspecialchars($journal["prompt"]); ?>"
-        readonly>
+    <form method="POST">
 
-    <br><br>
+        <label>Prompt</label>
 
-    <p><strong>Mood:</strong></p>
+        <input
+            type="text"
+            value="<?php echo htmlspecialchars($journal["prompt"]); ?>"
+            readonly>
 
-    <input
-        type="text"
-        value="<?php echo htmlspecialchars($journal["mood"]); ?>"
-        readonly>
+        <label>Mood</label>
 
-    <br><br>
+        <input
+            type="text"
+            value="<?php echo htmlspecialchars($journal["mood"]); ?>"
+            readonly>
 
-    <p><strong>Your Journal</strong></p>
+        <label>Your Journal</label>
 
-    <textarea
-        name="journal_text"
-        rows="10"
-        cols="60"><?php echo htmlspecialchars($journal["journal_text"]); ?></textarea>
+        <textarea
+            name="journal_text"><?php echo htmlspecialchars($journal["journal_text"]); ?></textarea>
 
-    <br><br>
+        <div class="button-group">
 
-    <button type="submit">
-        Save Changes
-    </button>
+            <a href="../history.php" class="cancel-btn">
+                Cancel
+            </a>
 
-</form>
+            <button class="save-btn" type="submit">
+                💾 Save Changes
+            </button>
+
+        </div>
+
+    </form>
+
+</div>
 
 </body>
 </html>
