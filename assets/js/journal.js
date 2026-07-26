@@ -162,6 +162,8 @@ themeButtons.forEach(button => {
         );
 
         button.classList.add("active");
+        document.getElementById("themeInput").value =
+    button.dataset.theme;
 
         const selectedTheme = themes[button.dataset.theme];
 

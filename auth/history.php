@@ -27,6 +27,7 @@ if ($selectedMood == "All") {
             prompt,
             journal_text,
             mood,
+            theme,
             created_at
          FROM journal_entries
          WHERE user_id = ?
@@ -46,6 +47,7 @@ if ($selectedMood == "All") {
             prompt,
             journal_text,
             mood,
+            theme,
             created_at
          FROM journal_entries
          WHERE user_id = ?
@@ -176,10 +178,11 @@ $result = $stmt->get_result();
             <?php
 
             $borderClass = strtolower($row["mood"] ?? "neutral");
+$themeClass = strtolower($row["theme"] ?? "default");
 
             ?>
 
-            <article class="journal-entry <?= $borderClass ?>">
+            <article class="journal-entry <?= $borderClass ?> <?= $themeClass ?>">
 
                 <div class="entry-header">
 

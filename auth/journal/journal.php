@@ -95,6 +95,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $prompt = $_POST["prompt"] ?? "";
     $journal_text = trim($_POST["journal_text"] ?? "");
     $mood = detectMood($journal_text);
+    $theme = $_POST["theme"] ?? "calm";
 
     if (empty($journal_text)) {
 
@@ -105,17 +106,18 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     } else {
 
         $stmt = $conn->prepare(
-    "INSERT INTO journal_entries
-    (user_id, prompt, journal_text, mood)
-    VALUES (?, ?, ?, ?)"
+"INSERT INTO journal_entries
+(user_id, prompt, journal_text, mood, theme)
+VALUES (?, ?, ?, ?, ?)"
 );
 
         $stmt->bind_param(
-    "isss",
-    $user_id,
-    $prompt,
-    $journal_text,
-    $mood
+"issss",
+$user_id,
+$prompt,
+$journal_text,
+$mood,
+$theme
 );
 
         if ($stmt->execute()) {
@@ -297,6 +299,12 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             type="hidden"
             name="prompt"
             id="promptInput">
+
+            <input
+    type="hidden"
+    name="theme"
+    id="themeInput"
+    value="calm">
 
         <p class="section-tag">
             🌿 Your space to reflect
