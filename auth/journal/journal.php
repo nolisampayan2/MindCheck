@@ -324,12 +324,59 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         <div class="journal-paper">
 
-            <textarea
-                id="journalText"
-                name="journal_text"
-                placeholder="Start writing your thoughts here..."></textarea>
+    <div class="theme-switcher">
+
+        <p class="theme-title">
+            🎨 Choose your writing theme
+        </p>
+
+        <div class="theme-buttons">
+
+            <button
+                type="button"
+                class="theme-btn active"
+                data-theme="default">
+                🌿 Calm
+            </button>
+
+            <button
+                type="button"
+                class="theme-btn"
+                data-theme="ocean">
+                🌊 Ocean
+            </button>
+
+            <button
+                type="button"
+                class="theme-btn"
+                data-theme="blossom">
+                🌸 Blossom
+            </button>
+
+            <button
+                type="button"
+                class="theme-btn"
+                data-theme="dark">
+                🌙 Dark
+            </button>
+
+            <button
+                type="button"
+                class="theme-btn"
+                data-theme="sunny">
+                ☀️ Sunny
+            </button>
 
         </div>
+
+    </div>
+
+    <textarea
+        id="journalText"
+        name="journal_text"
+        placeholder="Start writing your thoughts here..."></textarea>
+
+</div>
 
         <button
             type="submit"
