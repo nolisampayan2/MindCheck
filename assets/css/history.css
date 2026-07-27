@@ -1,3 +1,14 @@
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
 .section-tag {
   color: #bd7c42;
   font-size: 20px;
@@ -6,7 +17,7 @@
 }
 
 .history-header h1 {
-  font-size: 64px;
+  font-size: 50px;
   font-weight: 700;
   margin-bottom: 15px;
 }
@@ -14,6 +25,7 @@
 .history-description {
   font-size: 20px;
   color: #806f64;
+  max-width: 700px;
 }
 
 /* ==========================
@@ -24,8 +36,9 @@
   background: #fffdf9;
   border-left: 8px solid #c98b4e;
   border-radius: 24px;
-  padding: 35px 45px;
+  padding: 40px 45px;
   box-shadow: 0 12px 30px rgba(62, 48, 40, 0.08);
+  animation: fadeUp 0.5s ease;
 }
 
 .journal-entry:hover {
@@ -162,7 +175,7 @@ body {
 ========================== */
 
 .history-header {
-  margin-bottom: 55px;
+  margin-bottom: 40px;
 }
 
 .section-tag {
@@ -213,12 +226,16 @@ body {
 ========================== */
 
 .entry-label {
-  display: block;
+  display: inline-block;
   color: #bd7c42;
   font-size: 14px;
   font-weight: 700;
   letter-spacing: 1px;
   margin-bottom: 12px;
+  padding: 8px 16px;
+  background: #fff5e8;
+  border-radius: 999px;
+  font-weight: 600;
 }
 
 .journal-entry h2 {
@@ -232,8 +249,8 @@ body {
 ========================== */
 
 .journal-text {
-  font-size: 21px;
-  line-height: 1.7;
+  font-size: 20px;
+  line-height: 1.8;
   color: #4f4037;
   margin-bottom: 25px;
 }
@@ -353,6 +370,8 @@ body {
 
 .prompt-row h2 {
   margin: 0;
+  font-size: 36px;
+  line-height: 1.3;
 }
 
 .action-buttons {
@@ -444,4 +463,12 @@ body {
 
 .journal-entry.dark .entry-label {
   color: #b9b3ff;
+}
+
+.mood-filter a {
+  transition: 0.25s;
+}
+
+.mood-filter a:hover {
+  transform: translateY(-2px);
 }

@@ -167,6 +167,61 @@ while ($row = $result->fetch_assoc()) {
 $stmt->close();
 
 /* ==========================
+   EMOTIONAL GROWTH
+========================== */
+
+$topMood = "No Data";
+$topMoodCount = 0;
+
+if (!empty($moodCounts)) {
+
+    $topMoodCount = max($moodCounts);
+
+    $topMood = array_search($topMoodCount, $moodCounts);
+
+}
+
+$growthMessage = "";
+
+switch ($topMood) {
+
+    case "Happy":
+        $growthMessage =
+            "You've been experiencing more positive moments lately. Keep nurturing those feelings.";
+
+        break;
+
+    case "Calm":
+        $growthMessage =
+            "You've maintained a calm mindset. Keep taking time for yourself.";
+
+        break;
+
+    case "Sad":
+        $growthMessage =
+            "Some days are heavier than others. Remember that writing is already a step toward healing.";
+
+        break;
+
+    case "Angry":
+        $growthMessage =
+            "You've been expressing frustration through writing. Awareness is the first step toward growth.";
+
+        break;
+
+    case "Anxious":
+        $growthMessage =
+            "You've been feeling anxious lately. Continue reflecting and take things one step at a time.";
+
+        break;
+
+    default:
+        $growthMessage =
+            "Start journaling regularly to discover your emotional patterns.";
+
+}
+
+/* ==========================
    GET LATEST MOOD
 ========================== */
 
@@ -412,7 +467,7 @@ $stmt->close();
                 </p>
 
                 <h2>
-                    Your Wellness Overview
+                    A quick look at your journaling journey.
                 </h2>
 
             </div>
@@ -498,48 +553,75 @@ $stmt->close();
 
             <!-- EMOTIONAL TREND -->
 
-            <div class="trend-card">
+           <div class="growth-card">
 
-                <div class="card-header">
+    <p class="section-tag">
+        🌱 Emotional Growth
+    </p>
 
-                    <div>
+    <h2>
+        Understanding Your Emotions
+    </h2>
 
-                        <p class="section-tag">
-                            📊 Emotional Overview
-                        </p>
+    <br>
 
-                        <h2>
-                            Your Emotional Trend
-                        </h2>
+   <p class="dominant-label">
+    🌟 Dominant Emotion
+</p>
 
-                    </div>
+<h3 class="dominant-mood">
+    <?= htmlspecialchars($topMood) ?>
+</h3>
 
-                    <span>
-                        This Week
-                    </span>
+<p class="growth-message">
+    <?= htmlspecialchars($growthMessage) ?>
+</p>
 
-                </div>
+</div>
 
+                <div class="emotion-bars">
 
-                <div class="fake-chart">
+<?php
 
-                    <div class="chart-line"></div>
+$emotions = [
+    "Happy" => "😊",
+    "Calm" => "😌",
+    "Sad" => "😢",
+    "Anxious" => "😰",
+    "Angry" => "😡"
+];
 
-                    <div class="chart-labels">
+foreach ($emotions as $emotion => $emoji):
 
-                        <span>Mon</span>
-                        <span>Tue</span>
-                        <span>Wed</span>
-                        <span>Thu</span>
-                        <span>Fri</span>
-                        <span>Sat</span>
-                        <span>Sun</span>
+    $count = $moodCounts[$emotion] ?? 0;
 
-                    </div>
+?>
 
-                </div>
+    <div class="emotion-row">
+
+        <div class="emotion-label">
+            <?= $emoji ?> <?= $emotion ?>
+        </div>
+
+        <div class="bar-track">
+
+            <div
+                class="bar-fill <?= strtolower($emotion) ?>"
+                style="width: <?= min($count * 20, 100) ?>%;">
 
             </div>
+
+        </div>
+
+        <span class="bar-count">
+            <?= $count ?>
+        </span>
+
+    </div>
+
+<?php endforeach; ?>
+
+</div>
 
 
             <!-- THOUGHT CARD -->

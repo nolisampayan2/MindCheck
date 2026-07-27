@@ -439,80 +439,62 @@ body {
 
   font-weight: 600;
 }
-
-/* ==========================
-   SIMPLE CHART
-========================== */
-
-.fake-chart {
-  height: 170px;
-
-  position: relative;
-
-  border-bottom: 2px solid #e4d8cf;
-}
-
-.chart-line {
-  position: absolute;
-
-  left: 5%;
-
-  right: 5%;
-
-  top: 45%;
-
-  height: 3px;
-
-  background: #c58b55;
-
-  transform: rotate(-3deg);
-
-  border-radius: 10px;
-}
-
-.chart-line::before,
-.chart-line::after {
-  content: "";
-
-  position: absolute;
-
-  width: 10px;
-
-  height: 10px;
-
-  border-radius: 50%;
-
-  background: #c58b55;
-
-  top: -4px;
-}
-
-.chart-line::before {
-  left: 20%;
-}
-
-.chart-line::after {
-  right: 20%;
-}
-
-.chart-labels {
-  position: absolute;
-
-  bottom: -28px;
-
-  left: 0;
-
-  right: 0;
-
+.emotion-bars {
   display: flex;
-
-  justify-content: space-between;
-
-  color: #9a8d84;
-
-  font-size: 0.75rem;
+  flex-direction: column;
+  gap: 18px;
 }
 
+.emotion-row {
+  display: grid;
+  grid-template-columns: 120px 1fr 40px;
+  align-items: center;
+  gap: 15px;
+}
+
+.emotion-label {
+  font-weight: 600;
+}
+
+.bar-track {
+  height: 16px;
+  background: #efe8df;
+  border-radius: 30px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: 30px;
+  transition: width 0.5s ease;
+}
+
+.bar-count {
+  font-weight: 600;
+  text-align: center;
+}
+
+/* Mood colors */
+
+.bar-fill.happy {
+  background: #6bcb77;
+}
+
+.bar-fill.calm {
+  background: #48c9b0;
+}
+
+.bar-fill.sad {
+  background: #5dade2;
+}
+
+.bar-fill.anxious {
+  background: #f5b041;
+}
+
+.bar-fill.angry {
+  background: #ec7063;
+}
 /* ==========================
    THOUGHT CARD
 ========================== */
@@ -655,4 +637,24 @@ body {
   background: #f3e4d8;
 
   font-size: 1.1rem;
+}
+
+.dominant-label {
+  color: #b87945;
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.dominant-mood {
+  font-size: 2rem;
+  font-weight: 700;
+  margin-bottom: 18px;
+  color: #3e3028;
+}
+
+.growth-message {
+  color: #6f635b;
+  line-height: 1.8;
+  max-width: 420px;
 }

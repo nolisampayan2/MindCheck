@@ -81,7 +81,7 @@ $result = $stmt->get_result();
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
 
-    <title>Your Emotional Journey</title>
+    <title>Every thought you've written, all in one place.</title>
 
     <link rel="stylesheet"
           href="../assets/css/history.css">
@@ -284,11 +284,11 @@ $themeClass = strtolower($row["theme"] ?? "default");
             </div>
 
             <h2>
-                No journal entries yet
+                Your story starts with your first reflection.
             </h2>
 
             <p>
-                Your reflections will appear here once you start journaling.
+                Take a moment today to write what's on your mind.
             </p>
 
         </div>
