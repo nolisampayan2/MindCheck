@@ -23,7 +23,8 @@ SELECT
     id,
     prompt,
     journal_text,
-    mood
+    mood,
+    theme
 FROM journal_entries
 WHERE id = ?
 AND user_id = ?
@@ -41,6 +42,85 @@ if ($result->num_rows == 0) {
 }
 
 $journal = $result->fetch_assoc();
+/*MOOD DETECTION*/
+function detectMood($text)
+{
+    $text = strtolower($text);
+
+    $moods = [
+
+        "Happy" => [
+            "happy",
+            "joy",
+            "excited",
+            "great",
+            "good",
+            "awesome",
+            "wonderful",
+            "amazing",
+            "love",
+            "smile",
+            "grateful",
+            "thankful",
+            "blessed"
+        ],
+
+        "Sad" => [
+            "sad",
+            "cry",
+            "lonely",
+            "depressed",
+            "heartbroken",
+            "unhappy",
+            "miserable",
+            "down"
+        ],
+
+        "Anxious" => [
+            "anxious",
+            "nervous",
+            "worried",
+            "fear",
+            "afraid",
+            "panic",
+            "overthinking",
+            "stress"
+        ],
+
+        "Angry" => [
+            "angry",
+            "mad",
+            "furious",
+            "annoyed",
+            "hate",
+            "irritated",
+            "upset"
+        ],
+
+        "Calm" => [
+            "calm",
+            "peaceful",
+            "relaxed",
+            "content",
+            "comfortable"
+        ]
+
+    ];
+
+    foreach ($moods as $mood => $keywords) {
+
+        foreach ($keywords as $word) {
+
+            if (strpos($text, $word) !== false) {
+                return $mood;
+            }
+
+        }
+
+    }
+
+    return "Neutral";
+}
 /* ==========================
    UPDATE JOURNAL
 ========================== */
@@ -49,21 +129,26 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
     $journal_text = trim($_POST["journal_text"]);
 
+$mood = detectMood($journal_text);
+
     if (!empty($journal_text)) {
 
-        $update = $conn->prepare("
-            UPDATE journal_entries
-            SET journal_text = ?
-            WHERE id = ?
-            AND user_id = ?
-        ");
+       $update = $conn->prepare("
+UPDATE journal_entries
+SET
+    journal_text = ?,
+    mood = ?
+WHERE id = ?
+AND user_id = ?
+");
 
         $update->bind_param(
-            "sii",
-            $journal_text,
-            $journal_id,
-            $user_id
-        );
+    "ssii",
+    $journal_text,
+    $mood,
+    $journal_id,
+    $user_id
+);
 
         $update->execute();
 
@@ -81,33 +166,64 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     <link rel="stylesheet" href="../../assets/css/edit_journal.css">
 </head>
 
-<body>
+<body class="<?= htmlspecialchars($journal['theme']) ?>">
 
 <div class="edit-container">
 
-    <h1>Edit Journal</h1>
+    <h1>Continue Your Reflection 🌿</h1>
 
     <p class="subtitle">
-        Update your thoughts anytime.
+        Your previous thoughts are waiting.
     </p>
 
     <form method="POST">
 
         <label>Prompt</label>
 
-        <input
-            type="text"
-            value="<?php echo htmlspecialchars($journal["prompt"]); ?>"
-            readonly>
+      <div class="journal-info">
+
+    <span class="prompt-badge">
+        📝 <?php echo htmlspecialchars($journal["prompt"]); ?>
+    </span>
+
+</div>
 
         <label>Mood</label>
 
-        <input
-            type="text"
-            value="<?php echo htmlspecialchars($journal["mood"]); ?>"
-            readonly>
+        <span class="mood-badge">
 
-        <label>Your Journal</label>
+<?php
+switch ($journal["mood"]) {
+
+    case "Happy":
+        echo "😊 Happy";
+        break;
+
+    case "Sad":
+        echo "😢 Sad";
+        break;
+
+    case "Anxious":
+        echo "😰 Anxious";
+        break;
+
+    case "Calm":
+        echo "😌 Calm";
+        break;
+
+    case "Angry":
+        echo "😡 Angry";
+        break;
+
+    default:
+        echo "😐 Neutral";
+}
+?>
+
+<hr class="journal-divider">
+
+</span>
+
 
         <textarea
             name="journal_text"><?php echo htmlspecialchars($journal["journal_text"]); ?></textarea>
@@ -120,7 +236,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
             <button class="save-btn" type="submit">
                 💾 Save Changes
-            </button>
+            </button>   
 
         </div>
 
