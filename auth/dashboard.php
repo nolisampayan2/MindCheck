@@ -280,16 +280,15 @@ if ($row = $result->fetch_assoc()) {
 $stmt->close();
 
 /* ==========================
-   MOOD CALENDAR
+   MOOD CALENDAR + STREAK DATA
 ========================== */
 
 $currentMonth = date("n");
 $currentYear  = date("Y");
-
-$monthName = date("F");
-$daysInMonth = date("t");
+$daysInMonth  = date("t");
 
 $calendarEntries = [];
+$journalDates = [];
 
 $stmt = $conn->prepare("
 SELECT
@@ -297,29 +296,153 @@ SELECT
     mood
 FROM journal_entries
 WHERE user_id = ?
-AND MONTH(created_at)=?
-AND YEAR(created_at)=?
+ORDER BY created_at DESC
 ");
 
 $stmt->bind_param(
-    "iii",
-    $_SESSION["user_id"],
-    $currentMonth,
-    $currentYear
+    "i",
+    $_SESSION["user_id"]
 );
 
 $stmt->execute();
 
 $result = $stmt->get_result();
 
-while($row = $result->fetch_assoc()){
+while ($row = $result->fetch_assoc()) {
 
-    $calendarEntries[$row["journal_date"]] = $row["mood"];
+    // Save every journal date
+    $journalDates[] = $row["journal_date"];
 
+    // Save mood only for the current month calendar
+    if (
+        date("n", strtotime($row["journal_date"])) == $currentMonth &&
+        date("Y", strtotime($row["journal_date"])) == $currentYear
+    ) {
+        $calendarEntries[$row["journal_date"]] = $row["mood"];
+    }
 }
 
 $stmt->close();
 
+
+/* ==========================
+   MOTIVATIONAL QUOTES
+========================== */
+
+$quotes = [
+
+[
+    "title" => "Every feeling is worth understanding.",
+    "text" => "Taking a moment to reflect is already a step forward."
+],
+
+[
+    "title" => "Small progress is still progress.",
+    "text" => "Celebrate every step toward becoming healthier."
+],
+
+[
+    "title" => "Healing takes time.",
+    "text" => "Be patient with yourself. Growth doesn't happen overnight."
+],
+
+[
+    "title" => "Your emotions matter.",
+    "text" => "Listening to yourself is an act of self-care."
+],
+
+[
+    "title" => "You are stronger than you think.",
+    "text" => "Even difficult days help you grow."
+],
+
+[
+    "title" => "Take one step at a time.",
+    "text" => "You don't have to solve everything today."
+],
+
+[
+    "title" => "Be kind to yourself.",
+    "text" => "Treat yourself with the same compassion you give others."
+],
+
+[
+    "title" => "Every journal entry matters.",
+    "text" => "Your thoughts today can help your future self."
+]
+
+];
+
+$randomQuote = $quotes[array_rand($quotes)];
+
+/* ==========================
+   TOTAL JOURNAL ENTRIES
+========================== */
+
+$stmt = $conn->prepare("
+SELECT COUNT(*) AS total
+FROM journal_entries
+WHERE user_id = ?
+");
+
+$stmt->bind_param("i", $_SESSION["user_id"]);
+$stmt->execute();
+
+$result = $stmt->get_result();
+$row = $result->fetch_assoc();
+
+$totalEntries = $row["total"];
+
+$stmt->close();
+
+/* ==========================
+   ENTRIES THIS MONTH
+========================== */
+
+$stmt = $conn->prepare("
+SELECT COUNT(*) AS total
+FROM journal_entries
+WHERE user_id = ?
+AND MONTH(created_at)=MONTH(CURRENT_DATE())
+AND YEAR(created_at)=YEAR(CURRENT_DATE())
+");
+
+$stmt->bind_param("i", $_SESSION["user_id"]);
+$stmt->execute();
+
+$result = $stmt->get_result();
+$row = $result->fetch_assoc();
+
+$thisMonthEntries = $row["total"];
+
+$stmt->close();
+
+/* ==========================
+   CURRENT STREAK
+========================== */
+
+$currentStreak = 0;
+
+$today = new DateTime();
+
+$dateSet = array_flip($journalDates);
+
+/*
+If the user hasn't journaled today,
+allow the streak to continue from yesterday.
+*/
+
+if (!isset($dateSet[$today->format("Y-m-d")])) {
+    $today->modify("-1 day");
+}
+
+while (isset($dateSet[$today->format("Y-m-d")])) {
+
+    $currentStreak++;
+
+    $today->modify("-1 day");
+
+}
 ?>
 
 <!DOCTYPE html>
@@ -525,9 +648,7 @@ $stmt->close();
 
                     <div>
 
-                        <h3>
-                            12
-                        </h3>
+                       <h3><?= $totalEntries ?></h3>
 
                         <p>
                             Journal Entries
@@ -546,10 +667,7 @@ $stmt->close();
 
                     <div>
 
-                        <h3>
-                            5
-                        </h3>
-
+                       <h3><?= $thisMonthEntries ?></h3>
                         <p>
                             This Month
                         </p>
@@ -562,18 +680,18 @@ $stmt->close();
                 <div class="stat-card">
 
                     <span class="stat-icon">
-                        ✨
+                        🔥
                     </span>
 
                     <div>
 
-                        <h3>
-                            3
-                        </h3>
+                       <h3>
+    <?= $currentStreak ?>
+</h3>
 
-                        <p>
-                            Reflections
-                        </p>
+<p>
+     Current Streak
+</p>
 
                     </div>
 
@@ -669,10 +787,13 @@ foreach ($emotions as $emotion => $emoji):
     </p>
 
   <h2>
-    <?= $monthName ?> <?= $currentYear ?>
+    <?= date("F", mktime(0,0,0,$currentMonth,1)) ?>
+    <?= $currentYear ?>
 </h2>
  <div class="calendar-grid">
 
+
+ 
 <?php
 
 $firstDay = date("N", strtotime("$currentYear-$currentMonth-01"));
@@ -752,13 +873,13 @@ for($day=1; $day<=$daysInMonth; $day++){
                     🌿 MindCheck Thought
                 </p>
 
-                <h2>
-                    Every feeling is worth understanding.
-                </h2>
+               <h2>
+    <?= htmlspecialchars($randomQuote["title"]) ?>
+</h2>
 
-                <p>
-                    Taking a moment to reflect is already a step forward.
-                </p>
+<p>
+    <?= htmlspecialchars($randomQuote["text"]) ?>
+</p>
 
             </div>
 
