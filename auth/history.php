@@ -184,63 +184,65 @@ $themeClass = strtolower($row["theme"] ?? "default");
 
             <article class="journal-entry <?= $borderClass ?> <?= $themeClass ?>">
 
-                <div class="entry-header">
+                <div class="entry-top">
 
-                    <span class="entry-label">
+    <span class="entry-label">
 
-                        <?php
+        <?php
 
-                        switch ($row["mood"]) {
+        switch ($row["mood"]) {
 
-                            case "Happy":
-                                echo "😊 Happy";
-                                break;
+            case "Happy":
+                echo "😊 Happy";
+                break;
 
-                            case "Sad":
-                                echo "😢 Sad";
-                                break;
+            case "Sad":
+                echo "😢 Sad";
+                break;
 
-                            case "Anxious":
-                                echo "😰 Anxious";
-                                break;
+            case "Anxious":
+                echo "😰 Anxious";
+                break;
 
-                            case "Calm":
-                                echo "😌 Calm";
-                                break;
+            case "Calm":
+                echo "😌 Calm";
+                break;
 
-                            case "Angry":
-                                echo "😡 Angry";
-                                break;
+            case "Angry":
+                echo "😡 Angry";
+                break;
 
-                            default:
-                                echo "😐 Neutral";
+            default:
+                echo "😐 Neutral";
 
-                        }
+        }
 
-                        ?>
+        ?>
 
-                    </span>
+    </span>
 
-                   <div class="prompt-row">
+    <div class="action-buttons">
 
-    <h2>
-        <?php echo htmlspecialchars($row["prompt"]); ?>
-    </h2>
-<div class="action-buttons">
-        <a  href="journal/edit_journal.php?id=<?php echo $row["id"]; ?>"
-    class="edit-btn">
+        <a href="journal/edit_journal.php?id=<?php echo $row["id"]; ?>" class="edit-btn">
+            ✏️ Edit
+        </a>
 
-    ✏️ Edit</a>
-    <a
-        href="journal/delete_journal.php?id=<?php echo $row["id"]; ?>"
-        class="delete-btn"
-        onclick="return confirm('Are you sure you want to permanently delete this journal entry?');">
+        <a
+            href="journal/delete_journal.php?id=<?php echo $row["id"]; ?>"
+            class="delete-btn"
+            onclick="return confirm('Are you sure you want to permanently delete this journal entry?');">
 
-        🗑 Delete
+            🗑 Delete
 
-    </a>
+        </a>
 
     </div>
+
+</div>
+
+<h2>
+    <?php echo htmlspecialchars($row["prompt"]); ?>
+</h2>
 
 </div>
 
