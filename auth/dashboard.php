@@ -279,6 +279,47 @@ if ($row = $result->fetch_assoc()) {
 
 $stmt->close();
 
+/* ==========================
+   MOOD CALENDAR
+========================== */
+
+$currentMonth = date("n");
+$currentYear  = date("Y");
+
+$monthName = date("F");
+$daysInMonth = date("t");
+
+$calendarEntries = [];
+
+$stmt = $conn->prepare("
+SELECT
+    DATE(created_at) AS journal_date,
+    mood
+FROM journal_entries
+WHERE user_id = ?
+AND MONTH(created_at)=?
+AND YEAR(created_at)=?
+");
+
+$stmt->bind_param(
+    "iii",
+    $_SESSION["user_id"],
+    $currentMonth,
+    $currentYear
+);
+
+$stmt->execute();
+
+$result = $stmt->get_result();
+
+while($row = $result->fetch_assoc()){
+
+    $calendarEntries[$row["journal_date"]] = $row["mood"];
+
+}
+
+$stmt->close();
+
 ?>
 
 <!DOCTYPE html>
@@ -621,6 +662,81 @@ foreach ($emotions as $emotion => $emoji):
 
 <?php endforeach; ?>
 
+<div class="calendar-card">
+
+    <p class="section-tag">
+        📅 Mood Calendar
+    </p>
+
+  <h2>
+    <?= $monthName ?> <?= $currentYear ?>
+</h2>
+ <div class="calendar-grid">
+
+<?php
+
+$firstDay = date("N", strtotime("$currentYear-$currentMonth-01"));
+
+$weekdays = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+
+foreach($weekdays as $day){
+    echo "<div class='weekday'>$day</div>";
+}
+
+/* Empty boxes before day 1 */
+
+for($i=1; $i<$firstDay; $i++){
+    echo "<div class='calendar-day empty'></div>";
+}
+
+/* Actual days */
+
+for($day=1; $day<=$daysInMonth; $day++){
+
+    $date = sprintf(
+        "%04d-%02d-%02d",
+        $currentYear,
+        $currentMonth,
+        $day
+    );
+
+    echo "<div class='calendar-day'>";
+
+    echo "<span class='day-number'>$day</span>";
+
+    if(isset($calendarEntries[$date])){
+
+        switch($calendarEntries[$date]){
+
+            case "Happy":
+                echo "<div class='emoji'>😊</div>";
+                break;
+
+            case "Sad":
+                echo "<div class='emoji'>😢</div>";
+                break;
+
+            case "Calm":
+                echo "<div class='emoji'>😌</div>";
+                break;
+
+            case "Anxious":
+                echo "<div class='emoji'>😰</div>";
+                break;
+
+            case "Angry":
+                echo "<div class='emoji'>😡</div>";
+                break;
+        }
+
+    }
+
+    echo "</div>";
+
+}
+?>
+
+</div>
 </div>
 
 
