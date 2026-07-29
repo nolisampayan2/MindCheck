@@ -310,16 +310,21 @@ $result = $stmt->get_result();
 
 while ($row = $result->fetch_assoc()) {
 
-    // Save every journal date
     $journalDates[] = $row["journal_date"];
 
-    // Save mood only for the current month calendar
     if (
         date("n", strtotime($row["journal_date"])) == $currentMonth &&
         date("Y", strtotime($row["journal_date"])) == $currentYear
     ) {
-        $calendarEntries[$row["journal_date"]] = $row["mood"];
+
+        if (!isset($calendarEntries[$row["journal_date"]])) {
+
+            $calendarEntries[$row["journal_date"]] = $row["mood"];
+
+        }
+
     }
+
 }
 
 $stmt->close();
@@ -703,42 +708,48 @@ while (isset($dateSet[$today->format("Y-m-d")])) {
         </section>
 
 
-        <!-- ==========================
-             BOTTOM CONTENT
-        ========================== -->
+       <!-- ==========================
+     BOTTOM CONTENT
+========================== -->
 
-        <section class="bottom-section">
+<section class="bottom-section">
 
+    <!-- LEFT COLUMN -->
+    <div class="left-column">
 
-            <!-- EMOTIONAL TREND -->
+        <!-- Emotional Growth -->
+        <div class="growth-card">
 
-           <div class="growth-card">
+            <p class="section-tag">
+                🌱 Emotional Growth
+            </p>
 
-    <p class="section-tag">
-        🌱 Emotional Growth
-    </p>
+            <h2>
+                Understanding Your Emotions
+            </h2>
 
-    <h2>
-        Understanding Your Emotions
-    </h2>
+            <br>
 
-    <br>
+            <p class="dominant-label">
+                🌟 Dominant Emotion
+            </p>
 
-   <p class="dominant-label">
-    🌟 Dominant Emotion
-</p>
+            <h3 class="dominant-mood">
+                <?= htmlspecialchars($topMood) ?>
+            </h3>
 
-<h3 class="dominant-mood">
-    <?= htmlspecialchars($topMood) ?>
-</h3>
+            <p class="growth-message">
+                <?= htmlspecialchars($growthMessage) ?>
+            </p>
 
-<p class="growth-message">
-    <?= htmlspecialchars($growthMessage) ?>
-</p>
+        </div>
 
-</div>
+        <!-- Mood Distribution -->
+        <div class="mood-distribution">
 
-                <div class="emotion-bars">
+            <p class="section-tag">
+                📊 Mood Distribution
+            </p>
 
 <?php
 
@@ -752,48 +763,54 @@ $emotions = [
 
 foreach ($emotions as $emotion => $emoji):
 
-    $count = $moodCounts[$emotion] ?? 0;
+$count = $moodCounts[$emotion] ?? 0;
 
 ?>
 
-    <div class="emotion-row">
+            <div class="emotion-row">
 
-        <div class="emotion-label">
-            <?= $emoji ?> <?= $emotion ?>
-        </div>
+                <div class="emotion-label">
+                    <?= $emoji ?> <?= $emotion ?>
+                </div>
 
-        <div class="bar-track">
+                <div class="bar-track">
 
-            <div
-                class="bar-fill <?= strtolower($emotion) ?>"
-                style="width: <?= min($count * 20, 100) ?>%;">
+                    <div
+                        class="bar-fill <?= strtolower($emotion) ?>"
+                        style="width: <?= min($count * 20,100) ?>%;">
+
+                    </div>
+
+                </div>
+
+                <span class="bar-count">
+                    <?= $count ?>
+                </span>
 
             </div>
 
-        </div>
-
-        <span class="bar-count">
-            <?= $count ?>
-        </span>
-
-    </div>
-
 <?php endforeach; ?>
 
-<div class="calendar-card">
+        </div>
 
-    <p class="section-tag">
-        📅 Mood Calendar
-    </p>
+    </div>
+    <!-- RIGHT COLUMN -->
+    <div class="right-column">
 
-  <h2>
-    <?= date("F", mktime(0,0,0,$currentMonth,1)) ?>
-    <?= $currentYear ?>
-</h2>
- <div class="calendar-grid">
+        <!-- Calendar -->
+        <div class="calendar-card">
 
+            <p class="section-tag">
+                📅 Mood Calendar
+            </p>
 
- 
+            <h2>
+                <?= date("F", mktime(0,0,0,$currentMonth,1)) ?>
+                <?= $currentYear ?>
+            </h2>
+
+            <div class="calendar-grid">
+
 <?php
 
 $firstDay = date("N", strtotime("$currentYear-$currentMonth-01"));
@@ -804,15 +821,11 @@ foreach($weekdays as $day){
     echo "<div class='weekday'>$day</div>";
 }
 
-/* Empty boxes before day 1 */
-
-for($i=1; $i<$firstDay; $i++){
+for($i=1;$i<$firstDay;$i++){
     echo "<div class='calendar-day empty'></div>";
 }
 
-/* Actual days */
-
-for($day=1; $day<=$daysInMonth; $day++){
+for($day=1;$day<=$daysInMonth;$day++){
 
     $date = sprintf(
         "%04d-%02d-%02d",
@@ -827,8 +840,7 @@ for($day=1; $day<=$daysInMonth; $day++){
 
     if(isset($calendarEntries[$date])){
 
-        switch($calendarEntries[$date]){
-
+    switch($calendarEntries[$date]){
             case "Happy":
                 echo "<div class='emoji'>😊</div>";
                 break;
@@ -848,6 +860,11 @@ for($day=1; $day<=$daysInMonth; $day++){
             case "Angry":
                 echo "<div class='emoji'>😡</div>";
                 break;
+
+            case "Neutral":
+    echo "<div class='emoji'>😐</div>";
+    break;
+
         }
 
     }
@@ -855,36 +872,37 @@ for($day=1; $day<=$daysInMonth; $day++){
     echo "</div>";
 
 }
+
 ?>
-
-</div>
-</div>
-
-
-            <!-- THOUGHT CARD -->
-
-            <div class="thought-card">
-
-                <span class="thought-icon">
-                    💬
-                </span>
-
-                <p class="section-tag">
-                    🌿 MindCheck Thought
-                </p>
-
-               <h2>
-    <?= htmlspecialchars($randomQuote["title"]) ?>
-</h2>
-
-<p>
-    <?= htmlspecialchars($randomQuote["text"]) ?>
-</p>
 
             </div>
 
+        </div>
 
-        </section>
+        <!-- Thought -->
+        <div class="thought-card">
+
+            <span class="thought-icon">
+                💬
+            </span>
+
+            <p class="section-tag">
+                🌿 MindCheck Thought
+            </p>
+
+            <h2>
+                <?= htmlspecialchars($randomQuote["title"]) ?>
+            </h2>
+
+            <p>
+                <?= htmlspecialchars($randomQuote["text"]) ?>
+            </p>
+
+        </div>
+
+    </div>
+
+</section>
 
 
     </main>
