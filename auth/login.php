@@ -8,10 +8,15 @@ $message = "";
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
-    $email = trim($_POST["email"]);
-    $password = $_POST["password"];
+    $email = trim($_POST["email"] ?? "");
+    $password = $_POST["password"] ?? "";
 
     $remember_me = isset($_POST["remember_me"]);
+
+
+    // ==========================
+    // FIND USER
+    // ==========================
 
     $sql = "SELECT * FROM users WHERE email = ?";
 
@@ -26,81 +31,159 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     $result = $stmt->get_result();
 
+
     if ($result->num_rows === 1) {
 
         $user = $result->fetch_assoc();
 
+
+        // ==========================
+        // VERIFY PASSWORD
+        // ==========================
+
         if (password_verify($password, $user["password"])) {
 
+
+            // ==========================
+            // REGENERATE SESSION ID
+            // ==========================
+
+            session_regenerate_id(true);
+
+
             $_SESSION["user_id"] = $user["user_id"];
-$_SESSION["full_name"] = $user["full_name"];
-$_SESSION["email"] = $user["email"];
+            $_SESSION["full_name"] = $user["full_name"];
+            $_SESSION["email"] = $user["email"];
 
 
-/* ==========================
-   REMEMBER ME
-========================== */
+            // ==========================
+            // REMEMBER ME
+            // ==========================
 
-if ($remember_me) {
+            if ($remember_me) {
 
-    $token = bin2hex(random_bytes(32));
-
-    $token_hash = hash(
-        "sha256",
-        $token
-    );
-
-    $expires_at = date(
-        "Y-m-d H:i:s",
-        time() + (30 * 24 * 60 * 60)
-    );
-
-    $token_sql = "
-        INSERT INTO remember_tokens
-        (user_id, token_hash, expires_at)
-        VALUES (?, ?, ?)
-    ";
-
-    $token_stmt = $conn->prepare($token_sql);
-
-    $token_stmt->bind_param(
-        "iss",
-        $user["user_id"],
-        $token_hash,
-        $expires_at
-    );
-
-    $token_stmt->execute();
-
-    $token_stmt->close();
+                // Generate random token
+                $token = bin2hex(
+                    random_bytes(32)
+                );
 
 
-    setcookie(
-        "remember_token",
-        $token,
-        time() + (30 * 24 * 60 * 60),
-        "/",
-        "",
-        false,
-        true
-    );
-}
+                // Store only the hash in database
+                $token_hash = hash(
+                    "sha256",
+                    $token
+                );
 
 
-header("Location: ../auth/dashboard.php");
-exit;
+                // Token expires after 30 days
+                $expires_at = date(
+                    "Y-m-d H:i:s",
+                    time() + (30 * 24 * 60 * 60)
+                );
+
+
+                // ==========================
+                // SAVE TOKEN TO DATABASE
+                // ==========================
+
+                $token_sql = "
+                    INSERT INTO remember_tokens
+                    (user_id, token_hash, expires_at)
+                    VALUES (?, ?, ?)
+                ";
+
+
+                $token_stmt = $conn->prepare(
+                    $token_sql
+                );
+
+
+                $token_stmt->bind_param(
+                    "iss",
+                    $user["user_id"],
+                    $token_hash,
+                    $expires_at
+                );
+
+
+                $token_stmt->execute();
+
+                $token_stmt->close();
+
+
+                // ==========================
+                // SAVE TOKEN IN COOKIE
+                // ==========================
+
+                setcookie(
+                    "remember_token",
+                    $token,
+                    [
+                        "expires" => time() + (30 * 24 * 60 * 60),
+                        "path" => "/",
+                        "secure" => false,
+                        "httponly" => true,
+                        "samesite" => "Lax"
+                    ]
+                );
+
+
+                // ==========================
+                // REMEMBER EMAIL
+                // ==========================
+
+                setcookie(
+                    "remember_email",
+                    $email,
+                    [
+                        "expires" => time() + (30 * 24 * 60 * 60),
+                        "path" => "/",
+                        "secure" => false,
+                        "httponly" => true,
+                        "samesite" => "Lax"
+                    ]
+                );
+
+            } else {
+
+                // ==========================
+                // REMOVE SAVED EMAIL
+                // ==========================
+
+                setcookie(
+                    "remember_email",
+                    "",
+                    [
+                        "expires" => time() - 3600,
+                        "path" => "/"
+                    ]
+                );
+            }
+
+
+            // ==========================
+            // GO TO DASHBOARD
+            // ==========================
+
+            header("Location: ../auth/dashboard.php");
+            exit;
+
 
         } else {
 
-            $message = "Invalid email or password. Please check your credentials and try again.";
+            $message =
+                "Invalid email or password. Please check your credentials and try again.";
 
         }
 
+
     } else {
 
-    $message = "Invalid email or password. Please check your credentials and try again.";
+        $message =
+            "Invalid email or password. Please check your credentials and try again.";
 
-}
+    }
+
 
     $stmt->close();
 }
@@ -189,14 +272,13 @@ exit;
                     <!-- Options -->
                     <div class="login-options">
 
-                        <label class="remember-me">
-                            <input  type="checkbox"
-
-                    name="remember_me"
-
-    value="1">
-                            Remember Me
-                        </label>
+                      <label class="remember-me">
+    <input
+        type="checkbox"
+        name="remember_me"
+        value="1">
+    Remember me on this device
+</label>
 
                         <a href="forgot-password.php">
                             Forgot Password?

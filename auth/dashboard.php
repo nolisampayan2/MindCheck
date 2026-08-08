@@ -520,9 +520,9 @@ while (isset($dateSet[$today->format("Y-m-d")])) {
         </nav>
 
 
-        <a href="../auth/login.php" class="logout-btn">
-            Log Out
-        </a>
+      <a href="../auth/logout.php" class="logout-btn">
+    Log Out
+</a>
 
     </header>
 
