@@ -505,6 +505,46 @@ while (isset($dateSet[$today->format("Y-m-d")])) {
     $today->modify("-1 day");
 
 }
+
+/* ==========================
+   EMOTIONAL TIMELINE
+========================== */
+
+$moodTimeline = [];
+
+$stmt = $conn->prepare("
+    SELECT
+        DATE(created_at) AS journal_date,
+        mood
+    FROM journal_entries
+    WHERE user_id = ?
+    ORDER BY created_at DESC
+    LIMIT 30
+");
+
+$stmt->bind_param(
+    "i",
+    $_SESSION["user_id"]
+);
+
+$stmt->execute();
+
+$result = $stmt->get_result();
+
+while ($row = $result->fetch_assoc()) {
+
+    // Keep only the latest mood for each date
+    if (!isset($moodTimeline[$row["journal_date"]])) {
+
+        $moodTimeline[$row["journal_date"]] = $row["mood"];
+
+    }
+
+}
+
+$stmt->close();
+
+$moodTimeline = array_reverse($moodTimeline);
 ?>
 
 <!DOCTYPE html>
@@ -801,9 +841,67 @@ while (isset($dateSet[$today->format("Y-m-d")])) {
             <p class="growth-message">
                 <?= htmlspecialchars($growthMessage) ?>
             </p>
+<div class="mood-timeline">
 
+    <p class="timeline-title">
+        📈 Your Emotional Pattern
+    </p>
+
+    <div class="timeline">
+
+        <?php foreach ($moodTimeline as $date => $mood): ?>
+
+            <?php
+
+            $emoji = "😐";
+
+            switch ($mood) {
+
+                case "Happy":
+                    $emoji = "😊";
+                    break;
+
+                case "Calm":
+                    $emoji = "😌";
+                    break;
+
+                case "Sad":
+                    $emoji = "😢";
+                    break;
+
+                case "Anxious":
+                    $emoji = "😰";
+                    break;
+
+                case "Angry":
+                    $emoji = "😡";
+                    break;
+
+                case "Neutral":
+                    $emoji = "😐";
+                    break;
+            }
+
+            ?>
+
+            <div class="timeline-item">
+
+                <div class="timeline-dot">
+                    <?= $emoji ?>
+                </div>
+
+                <div class="timeline-date">
+                    <?= date("M j", strtotime($date)) ?>
+                </div>
+
+            </div>
+
+        <?php endforeach; ?>
+
+    </div>
+
+</div>
         </div>
-
 
         <!-- Mood Distribution -->
         <div class="mood-distribution">
