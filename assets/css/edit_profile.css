@@ -1,0 +1,451 @@
+/* ==========================
+   EDIT PROFILE PAGE
+========================== */
+
+@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap");
+
+/* ==========================
+   RESET
+========================== */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+/* ==========================
+   BODY
+========================== */
+
+body {
+  font-family: "Poppins", sans-serif;
+
+  background: #f7f1e8;
+  color: #3e3028;
+
+  min-height: 100vh;
+
+  transition:
+    background 0.35s ease,
+    color 0.35s ease;
+}
+
+/* ==========================
+   MAIN CONTAINER
+========================== */
+
+.profile-container {
+  width: 90%;
+  max-width: 900px;
+
+  margin: 0 auto;
+
+  padding: 45px 0 70px;
+}
+
+/* ==========================
+   BACK BUTTON
+========================== */
+
+.back-dashboard {
+  display: inline-block;
+
+  margin-bottom: 35px;
+
+  color: #bd7b42;
+
+  text-decoration: none;
+
+  font-size: 15px;
+  font-weight: 600;
+
+  transition: 0.25s ease;
+}
+
+.back-dashboard:hover {
+  color: #3e3028;
+
+  transform: translateX(-4px);
+}
+
+/* ==========================
+   PAGE TAG
+========================== */
+
+.section-tag {
+  margin-bottom: 10px;
+
+  color: #bd7b42;
+
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* ==========================
+   PAGE TITLE
+========================== */
+
+.profile-container > h1 {
+  margin-bottom: 30px;
+
+  color: #3e3028;
+
+  font-size: 46px;
+  line-height: 1.15;
+}
+
+/* ==========================
+   PROFILE CARD
+========================== */
+
+.profile-card {
+  background: #fffdf9;
+
+  border-radius: 24px;
+
+  padding: 40px 45px;
+
+  box-shadow: 0 12px 35px rgba(62, 48, 40, 0.08);
+
+  text-align: center;
+}
+
+/* ==========================
+   PROFILE AVATAR
+========================== */
+
+.profile-avatar {
+  width: 120px;
+  height: 120px;
+
+  margin: 0 auto 18px;
+
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+
+  overflow: hidden;
+
+  border-radius: 50%;
+
+  background: #f3e2d2;
+
+  border: 4px solid #f0dfd0;
+
+  font-size: 48px;
+}
+
+.profile-avatar img {
+  width: 100%;
+  height: 100%;
+
+  object-fit: cover;
+}
+
+/* ==========================
+   NAME
+========================== */
+
+.profile-card h2 {
+  margin-bottom: 5px;
+
+  color: #3e3028;
+
+  font-size: 27px;
+  font-weight: 700;
+}
+
+/* ==========================
+   PROFILE ROLE
+========================== */
+
+.profile-role {
+  margin-bottom: 35px;
+
+  color: #bd7b42;
+
+  font-size: 15px;
+  font-weight: 500;
+}
+
+/* ==========================
+   FORM
+========================== */
+
+.profile-card form {
+  width: 100%;
+
+  max-width: 650px;
+
+  margin: 0 auto;
+
+  text-align: left;
+}
+
+/* ==========================
+   FORM GROUP
+========================== */
+
+.profile-form-group {
+  margin-bottom: 24px;
+}
+
+/* ==========================
+   LABEL
+========================== */
+
+.profile-form-group label {
+  display: block;
+
+  margin-bottom: 8px;
+
+  color: #3e3028;
+
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* ==========================
+   TEXT / EMAIL INPUTS
+========================== */
+
+.profile-form-group input[type="text"],
+.profile-form-group input[type="email"] {
+  width: 100%;
+
+  padding: 14px 16px;
+
+  border: 2px solid #eadfd5;
+
+  border-radius: 13px;
+
+  background: #fff;
+
+  color: #3e3028;
+
+  font-family: "Poppins", sans-serif;
+
+  font-size: 15px;
+
+  outline: none;
+
+  transition:
+    border-color 0.25s ease,
+    box-shadow 0.25s ease,
+    background 0.25s ease;
+}
+
+/* ==========================
+   INPUT FOCUS
+========================== */
+
+.profile-form-group input[type="text"]:focus,
+.profile-form-group input[type="email"]:focus {
+  border-color: #bd7b42;
+
+  background: #fffdf9;
+
+  box-shadow: 0 0 0 4px rgba(189, 123, 66, 0.12);
+}
+
+/* ==========================
+   FILE INPUT
+========================== */
+
+.profile-form-group input[type="file"] {
+  width: 100%;
+
+  padding: 12px;
+
+  border: 2px dashed #d9c6b6;
+
+  border-radius: 13px;
+
+  background: #fdf9f4;
+
+  color: #6f625a;
+
+  font-family: "Poppins", sans-serif;
+
+  font-size: 14px;
+
+  cursor: pointer;
+
+  transition: 0.25s ease;
+}
+
+.profile-form-group input[type="file"]:hover {
+  border-color: #bd7b42;
+
+  background: #faf1e8;
+}
+
+/* ==========================
+   SMALL HELP TEXT
+========================== */
+
+.profile-form-group small {
+  display: block;
+
+  margin-top: 7px;
+
+  color: #9b8374;
+
+  font-size: 12px;
+
+  line-height: 1.5;
+}
+
+/* ==========================
+   ACTION BUTTONS
+========================== */
+
+.profile-actions {
+  display: flex;
+
+  justify-content: center;
+  align-items: center;
+
+  gap: 14px;
+
+  margin-top: 32px;
+}
+
+/* ==========================
+   CANCEL BUTTON
+========================== */
+
+.cancel-profile-btn {
+  display: inline-block;
+
+  padding: 13px 25px;
+
+  border: 2px solid #d8c7b7;
+
+  border-radius: 12px;
+
+  background: #fff;
+
+  color: #806f64;
+
+  font-size: 15px;
+  font-weight: 600;
+
+  text-decoration: none;
+
+  transition: 0.25s ease;
+}
+
+.cancel-profile-btn:hover {
+  background: #f3ebe3;
+
+  border-color: #bd7b42;
+
+  color: #3e3028;
+
+  transform: translateY(-2px);
+}
+
+/* ==========================
+   SAVE BUTTON
+========================== */
+
+.edit-profile-btn {
+  padding: 14px 28px;
+
+  border: none;
+
+  border-radius: 12px;
+
+  background: #bd7b42;
+
+  color: #fffdf9;
+
+  font-family: "Poppins", sans-serif;
+
+  font-size: 15px;
+  font-weight: 600;
+
+  cursor: pointer;
+
+  transition: 0.25s ease;
+}
+
+.edit-profile-btn:hover {
+  background: #a96835;
+
+  transform: translateY(-2px);
+
+  box-shadow: 0 8px 18px rgba(189, 123, 66, 0.22);
+}
+
+.edit-profile-btn:active {
+  transform: translateY(0);
+}
+
+/* ==========================
+   RESPONSIVE
+========================== */
+
+@media (max-width: 700px) {
+  .profile-container {
+    width: 92%;
+
+    padding: 30px 0 50px;
+  }
+
+  .profile-container > h1 {
+    font-size: 38px;
+  }
+
+  .profile-card {
+    padding: 30px 22px;
+  }
+
+  .profile-avatar {
+    width: 105px;
+    height: 105px;
+  }
+
+  .profile-actions {
+    flex-direction: column-reverse;
+  }
+
+  .cancel-profile-btn,
+  .edit-profile-btn {
+    width: 100%;
+
+    text-align: center;
+  }
+}
+
+.security-profile-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 14px 24px;
+
+  border-radius: 14px;
+
+  background: #f3e7d8;
+  border: 2px solid #d8c2aa;
+
+  color: #806044;
+
+  font-size: 16px;
+  font-weight: 600;
+
+  text-decoration: none;
+
+  cursor: pointer;
+
+  transition: 0.25s ease;
+}
+
+.security-profile-btn:hover {
+  background: #ead9c5;
+  transform: translateY(-2px);
+}

@@ -1,0 +1,306 @@
+/* ==========================
+   ACCOUNT SECURITY
+========================== */
+
+@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap");
+
+/* ==========================
+   RESET
+========================== */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+/* ==========================
+   BODY
+========================== */
+
+body {
+  font-family: "Poppins", sans-serif;
+
+  background: #f7f1e8;
+  color: #3e3028;
+
+  min-height: 100vh;
+}
+
+/* ==========================
+   MAIN CONTAINER
+========================== */
+
+.security-container {
+  width: 90%;
+  max-width: 900px;
+
+  margin: 0 auto;
+
+  padding: 45px 0 70px;
+}
+
+/* ==========================
+   BACK BUTTON
+========================== */
+
+.back-profile {
+  display: inline-block;
+
+  margin-bottom: 40px;
+
+  color: #bd7b42;
+
+  text-decoration: none;
+
+  font-size: 15px;
+  font-weight: 600;
+
+  transition: 0.25s ease;
+}
+
+.back-profile:hover {
+  color: #3e3028;
+
+  transform: translateX(-4px);
+}
+
+/* ==========================
+   HEADER
+========================== */
+
+.security-header {
+  text-align: center;
+
+  margin-bottom: 40px;
+}
+
+/* ==========================
+   SECURITY ICON
+========================== */
+
+.security-icon {
+  width: 78px;
+  height: 78px;
+
+  margin: 0 auto 20px;
+
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 50%;
+
+  background: #f3e2d2;
+
+  font-size: 34px;
+}
+
+/* ==========================
+   SECTION TAG
+========================== */
+
+.section-tag {
+  margin-bottom: 10px;
+
+  color: #bd7b42;
+
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* ==========================
+   PAGE TITLE
+========================== */
+
+.security-header h1 {
+  margin-bottom: 14px;
+
+  color: #3e3028;
+
+  font-size: 46px;
+  line-height: 1.15;
+}
+
+/* ==========================
+   DESCRIPTION
+========================== */
+
+.security-description {
+  max-width: 620px;
+
+  margin: 0 auto;
+
+  color: #806f64;
+
+  font-size: 16px;
+
+  line-height: 1.7;
+}
+
+/* ==========================
+   SECURITY OPTIONS
+========================== */
+
+.security-options {
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 20px;
+}
+
+/* ==========================
+   SECURITY CARD
+========================== */
+
+.security-card {
+  display: flex;
+
+  align-items: center;
+
+  gap: 24px;
+
+  padding: 30px;
+
+  background: #fffdf9;
+
+  border-radius: 22px;
+
+  box-shadow: 0 10px 30px rgba(62, 48, 40, 0.07);
+
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.security-card:hover {
+  transform: translateY(-3px);
+
+  box-shadow: 0 15px 35px rgba(62, 48, 40, 0.11);
+}
+
+/* ==========================
+   CARD ICON
+========================== */
+
+.security-card-icon {
+  width: 65px;
+  height: 65px;
+
+  flex-shrink: 0;
+
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 18px;
+
+  background: #f3e2d2;
+
+  font-size: 29px;
+}
+
+/* ==========================
+   CARD CONTENT
+========================== */
+
+.security-card-content {
+  flex: 1;
+}
+
+.security-card h2 {
+  margin-bottom: 6px;
+
+  color: #3e3028;
+
+  font-size: 22px;
+}
+
+.security-card p {
+  margin-bottom: 17px;
+
+  color: #806f64;
+
+  font-size: 15px;
+
+  line-height: 1.6;
+}
+
+/* ==========================
+   SECURITY BUTTON
+========================== */
+
+.security-btn {
+  display: inline-block;
+
+  padding: 11px 20px;
+
+  border-radius: 11px;
+
+  background: #bd7b42;
+
+  color: #fffdf9;
+
+  text-decoration: none;
+
+  font-size: 14px;
+  font-weight: 600;
+
+  transition: 0.25s ease;
+}
+
+.security-btn:hover {
+  background: #a96835;
+
+  transform: translateY(-2px);
+
+  box-shadow: 0 7px 16px rgba(189, 123, 66, 0.2);
+}
+
+/* ==========================
+   MOBILE
+========================== */
+
+@media (max-width: 700px) {
+  .security-container {
+    width: 92%;
+
+    padding: 30px 0 50px;
+  }
+
+  .security-header h1 {
+    font-size: 38px;
+  }
+
+  .security-description {
+    font-size: 15px;
+  }
+
+  .security-card {
+    align-items: flex-start;
+
+    padding: 24px;
+
+    gap: 18px;
+  }
+
+  .security-card-icon {
+    width: 55px;
+    height: 55px;
+
+    font-size: 24px;
+  }
+
+  .security-card h2 {
+    font-size: 20px;
+  }
+
+  .security-btn {
+    width: 100%;
+
+    text-align: center;
+  }
+}

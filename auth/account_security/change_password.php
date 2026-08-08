@@ -1,0 +1,350 @@
+<?php
+
+session_start();
+
+if (!isset($_SESSION["user_id"])) {
+    header("Location: ../login.php");
+    exit;
+}
+
+require_once "../../database/connection.php";
+
+$user_id = $_SESSION["user_id"];
+
+$message = "";
+$message_type = "";
+
+// ==========================
+// HANDLE PASSWORD CHANGE
+// ==========================
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+
+    $current_password = $_POST["current_password"] ?? "";
+    $new_password = $_POST["new_password"] ?? "";
+    $confirm_password = $_POST["confirm_password"] ?? "";
+
+
+    // ==========================
+    // BASIC VALIDATION
+    // ==========================
+
+    if (
+        $current_password === "" ||
+        $new_password === "" ||
+        $confirm_password === ""
+    ) {
+
+        $message = "Please fill in all password fields.";
+        $message_type = "error";
+
+    } elseif ($new_password !== $confirm_password) {
+
+        $message = "New passwords do not match.";
+        $message_type = "error";
+
+    } elseif (strlen($new_password) < 8) {
+
+        $message = "Your new password must be at least 8 characters.";
+        $message_type = "error";
+
+    } elseif ($current_password === $new_password) {
+
+        $message = "Your new password must be different from your current password.";
+        $message_type = "error";
+
+    } else {
+
+        // ==========================
+        // GET CURRENT PASSWORD
+        // ==========================
+
+        $stmt = $conn->prepare(
+            "SELECT password
+             FROM users
+             WHERE user_id = ?
+             LIMIT 1"
+        );
+
+        $stmt->bind_param(
+            "i",
+            $user_id
+        );
+
+        $stmt->execute();
+
+        $result = $stmt->get_result();
+
+        $user = $result->fetch_assoc();
+
+        $stmt->close();
+
+
+        if (!$user) {
+
+            $message = "Unable to find your account.";
+            $message_type = "error";
+
+        } else {
+
+            // ==========================
+            // VERIFY CURRENT PASSWORD
+            // ==========================
+
+            if (!password_verify(
+                $current_password,
+                $user["password"]
+            )) {
+
+                $message = "Your current password is incorrect.";
+                $message_type = "error";
+
+            } else {
+
+                // ==========================
+                // HASH NEW PASSWORD
+                // ==========================
+
+                $new_password_hash = password_hash(
+                    $new_password,
+                    PASSWORD_DEFAULT
+                );
+
+
+                // ==========================
+                // UPDATE PASSWORD
+                // ==========================
+
+                $stmt = $conn->prepare(
+                    "UPDATE users
+                     SET password = ?
+                     WHERE user_id = ?"
+                );
+
+                $stmt->bind_param(
+                    "si",
+                    $new_password_hash,
+                    $user_id
+                );
+
+
+                if ($stmt->execute()) {
+
+                    $stmt->close();
+
+
+                    // ==========================
+                    // INVALIDATE REMEMBER ME TOKENS
+                    // ==========================
+
+                    $token_stmt = $conn->prepare(
+                        "DELETE FROM remember_tokens
+                         WHERE user_id = ?"
+                    );
+
+                    $token_stmt->bind_param(
+                        "i",
+                        $user_id
+                    );
+
+                    $token_stmt->execute();
+                    $token_stmt->close();
+
+
+                    // ==========================
+                    // REFRESH SESSION ID
+                    // ==========================
+
+                    session_regenerate_id(true);
+
+
+                    $message =
+                        "Password changed successfully! 🌱";
+
+                    $message_type = "success";
+
+                } else {
+
+                    $stmt->close();
+
+                    $message =
+                        "Something went wrong while changing your password.";
+
+                    $message_type = "error";
+                }
+            }
+        }
+    }
+}
+
+
+// ==========================
+// PAGE
+// ==========================
+
+?>
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0">
+
+    <title>Change Password | MindCheck</title>
+
+    <link
+        rel="stylesheet"
+        href="../../assets/css/change_password.css">
+
+</head>
+
+<body>
+
+    <main class="security-container">
+
+        <a
+            href="security.php"
+            class="security-back">
+
+            ← Back to Account Security
+
+        </a>
+
+
+        <p class="security-tag">
+            🔐 Account Security
+        </p>
+
+
+        <h1>
+            Change Password
+        </h1>
+
+
+        <p class="security-subtitle">
+
+            Update your MindCheck password
+            to help keep your account secure.
+
+        </p>
+
+
+        <section class="security-card">
+
+
+            <?php if ($message !== ""): ?>
+
+                <div
+                    class="security-message <?php echo htmlspecialchars($message_type); ?>">
+
+                    <?php echo htmlspecialchars($message); ?>
+
+                </div>
+
+            <?php endif; ?>
+
+
+            <form
+                method="POST"
+                action="change_password.php"
+                class="security-form">
+
+
+                <!-- CURRENT PASSWORD -->
+
+                <div class="security-form-group">
+
+                    <label for="current_password">
+                        Current Password
+                    </label>
+
+                    <input
+                        type="password"
+                        id="current_password"
+                        name="current_password"
+                        placeholder="Enter your current password"
+                        required>
+
+                </div>
+
+
+                <!-- NEW PASSWORD -->
+
+                <div class="security-form-group">
+
+                    <label for="new_password">
+                        New Password
+                    </label>
+
+                    <input
+                        type="password"
+                        id="new_password"
+                        name="new_password"
+                        placeholder="Enter your new password"
+                        minlength="8"
+                        required>
+
+                    <small>
+                        Your new password must be at least 8 characters.
+                    </small>
+
+                </div>
+
+
+                <!-- CONFIRM PASSWORD -->
+
+                <div class="security-form-group">
+
+                    <label for="confirm_password">
+                        Confirm New Password
+                    </label>
+
+                    <input
+                        type="password"
+                        id="confirm_password"
+                        name="confirm_password"
+                        placeholder="Enter your new password again"
+                        minlength="8"
+                        required>
+
+                </div>
+
+
+                <!-- BUTTONS -->
+
+                <div class="security-actions">
+
+                    <a
+                        href="security.php"
+                        class="security-cancel-btn">
+
+                        Cancel
+
+                    </a>
+
+
+                    <button
+                        type="submit"
+                        class="security-save-btn">
+
+                        Change Password
+
+                    </button>
+
+                </div>
+
+
+            </form>
+
+        </section>
+
+    </main>
+
+</body>
+
+</html>

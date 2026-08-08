@@ -1,0 +1,497 @@
+<?php
+
+session_start();
+
+if (!isset($_SESSION["user_id"])) {
+    header("Location: ../login.php");
+    exit;
+}
+
+require_once "../../database/connection.php";
+
+$user_id = $_SESSION["user_id"];
+
+$message = "";
+$message_type = "";
+
+$questions = [
+    "mother_maiden" => "What is your mother's maiden name?",
+    "first_school" => "What is the name of your first school?",
+    "first_pet" => "What was the name of your first pet?",
+    "childhood_nickname" => "What is your favorite childhood nickname?"
+];
+
+
+// ==========================
+// HANDLE SECURITY QUESTION UPDATE
+// ==========================
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+
+    $current_password = $_POST["current_password"] ?? "";
+    $current_answer = trim($_POST["current_answer"] ?? "");
+
+    $new_question = $_POST["new_question"] ?? "";
+    $new_answer = trim($_POST["new_answer"] ?? "");
+    $confirm_answer = trim($_POST["confirm_answer"] ?? "");
+
+
+    // ==========================
+    // BASIC VALIDATION
+    // ==========================
+
+    if ($current_password === "") {
+
+        $message = "Please enter your current password.";
+        $message_type = "error";
+
+    } elseif ($current_answer === "") {
+
+        $message = "Please enter your current security answer.";
+        $message_type = "error";
+
+    } elseif (!isset($questions[$new_question])) {
+
+        $message = "Please select a valid security question.";
+        $message_type = "error";
+
+    } elseif ($new_answer === "") {
+
+        $message = "Please enter your new security answer.";
+        $message_type = "error";
+
+    } elseif ($new_answer !== $confirm_answer) {
+
+        $message = "New security answers do not match.";
+        $message_type = "error";
+
+    } else {
+
+        // ==========================
+        // GET CURRENT ACCOUNT DATA
+        // ==========================
+
+        $stmt = $conn->prepare(
+            "SELECT password, security_question, security_answer
+             FROM users
+             WHERE user_id = ?
+             LIMIT 1"
+        );
+
+        $stmt->bind_param(
+            "i",
+            $user_id
+        );
+
+        $stmt->execute();
+
+        $result = $stmt->get_result();
+
+        if ($result->num_rows !== 1) {
+
+            $message = "Unable to find your account.";
+            $message_type = "error";
+
+            $stmt->close();
+
+        } else {
+
+            $user = $result->fetch_assoc();
+
+            $stmt->close();
+
+
+            // ==========================
+            // VERIFY CURRENT PASSWORD
+            // ==========================
+
+            if (!password_verify(
+                $current_password,
+                $user["password"]
+            )) {
+
+                $message = "Your current password is incorrect.";
+                $message_type = "error";
+
+            }
+
+            // ==========================
+            // VERIFY CURRENT ANSWER
+            // ==========================
+
+            elseif (
+                empty($user["security_answer"]) ||
+                !password_verify(
+                    $current_answer,
+                    $user["security_answer"]
+                )
+            ) {
+
+                $message = "Your current security answer is incorrect.";
+                $message_type = "error";
+
+            }
+
+            // ==========================
+            // EVERYTHING VERIFIED
+            // ==========================
+
+            else {
+
+                $new_answer_hash = password_hash(
+                    $new_answer,
+                    PASSWORD_DEFAULT
+                );
+
+
+                // ==========================
+                // UPDATE SECURITY QUESTION
+                // ==========================
+
+                $stmt = $conn->prepare(
+                    "UPDATE users
+                     SET security_question = ?,
+                         security_answer = ?
+                     WHERE user_id = ?"
+                );
+
+                $stmt->bind_param(
+                    "ssi",
+                    $new_question,
+                    $new_answer_hash,
+                    $user_id
+                );
+
+
+                if ($stmt->execute()) {
+
+                    $message =
+                        "Security question updated successfully! 🌱";
+
+                    $message_type = "success";
+
+                } else {
+
+                    $message =
+                        "Something went wrong. Please try again.";
+
+                    $message_type = "error";
+                }
+
+                $stmt->close();
+            }
+        }
+    }
+}
+
+
+// ==========================
+// GET CURRENT SECURITY QUESTION
+// ==========================
+
+$stmt = $conn->prepare(
+    "SELECT security_question
+     FROM users
+     WHERE user_id = ?
+     LIMIT 1"
+);
+
+$stmt->bind_param(
+    "i",
+    $user_id
+);
+
+$stmt->execute();
+
+$result = $stmt->get_result();
+
+$user = $result->fetch_assoc();
+
+$stmt->close();
+
+$current_question =
+    $user["security_question"] ?? "";
+
+?>
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0">
+
+    <title>Change Security Question | MindCheck</title>
+
+    <link
+        rel="stylesheet"
+        href="../../assets/css/security_question.css">
+
+</head>
+
+<body>
+
+<main class="security-question-page">
+
+    <a
+        href="security.php"
+        class="security-back">
+        ← Back to Account Security
+    </a>
+
+
+    <p class="security-tag">
+        🛡️ Account Security
+    </p>
+
+
+    <h1>
+        Change Security Question
+    </h1>
+
+
+    <p class="security-subtitle">
+        Update your recovery question and answer
+        to help keep your MindCheck account secure.
+    </p>
+
+
+    <?php if ($message !== ""): ?>
+
+        <div
+            class="security-message <?= htmlspecialchars($message_type) ?>">
+
+            <?= htmlspecialchars($message) ?>
+
+        </div>
+
+    <?php endif; ?>
+
+
+    <section class="security-card">
+
+
+        <!-- ==========================
+             CURRENT SECURITY
+        ========================== -->
+
+        <div class="security-section">
+
+            <div class="security-section-icon">
+                🔐
+            </div>
+
+            <div>
+
+                <h2>
+                    Verify Your Identity
+                </h2>
+
+                <p>
+                    Before changing your security question,
+                    confirm your current password and
+                    security answer.
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <form
+            method="POST"
+            action="security_question.php">
+
+
+            <!-- CURRENT PASSWORD -->
+
+            <div class="security-form-group">
+
+                <label for="current_password">
+                    Current Password
+                </label>
+
+                <input
+                    type="password"
+                    id="current_password"
+                    name="current_password"
+                    placeholder="Enter your current password"
+                    required>
+
+            </div>
+
+
+            <!-- CURRENT QUESTION -->
+
+            <div class="security-form-group">
+
+                <label>
+                    Current Security Question
+                </label>
+
+                <div class="current-question">
+
+                    <?= htmlspecialchars(
+                        $questions[$current_question]
+                        ?? "No security question set."
+                    ) ?>
+
+                </div>
+
+            </div>
+
+
+            <!-- CURRENT ANSWER -->
+
+            <div class="security-form-group">
+
+                <label for="current_answer">
+                    Current Security Answer
+                </label>
+
+                <input
+                    type="password"
+                    id="current_answer"
+                    name="current_answer"
+                    placeholder="Enter your current answer"
+                    required>
+
+            </div>
+
+
+            <div class="security-divider"></div>
+
+
+            <!-- ==========================
+                 NEW SECURITY QUESTION
+            ========================== -->
+
+            <div class="security-section">
+
+                <div class="security-section-icon">
+                    🛡️
+                </div>
+
+                <div>
+
+                    <h2>
+                        New Security Question
+                    </h2>
+
+                    <p>
+                        Choose a new question and create
+                        a new answer.
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <!-- NEW QUESTION -->
+
+            <div class="security-form-group">
+
+                <label for="new_question">
+                    New Security Question
+                </label>
+
+                <select
+                    id="new_question"
+                    name="new_question"
+                    required>
+
+                    <option value="">
+                        Select a security question
+                    </option>
+
+                    <?php foreach (
+                        $questions as $key => $question
+                    ): ?>
+
+                        <option
+                            value="<?= htmlspecialchars($key) ?>">
+
+                            <?= htmlspecialchars($question) ?>
+
+                        </option>
+
+                    <?php endforeach; ?>
+
+                </select>
+
+            </div>
+
+
+            <!-- NEW ANSWER -->
+
+            <div class="security-form-group">
+
+                <label for="new_answer">
+                    New Security Answer
+                </label>
+
+                <input
+                    type="password"
+                    id="new_answer"
+                    name="new_answer"
+                    placeholder="Enter your new answer"
+                    required>
+
+            </div>
+
+
+            <!-- CONFIRM ANSWER -->
+
+            <div class="security-form-group">
+
+                <label for="confirm_answer">
+                    Confirm New Answer
+                </label>
+
+                <input
+                    type="password"
+                    id="confirm_answer"
+                    name="confirm_answer"
+                    placeholder="Enter your new answer again"
+                    required>
+
+            </div>
+
+
+            <!-- BUTTONS -->
+
+            <div class="security-actions">
+
+                <a
+                    href="security.php"
+                    class="security-cancel-btn">
+
+                    Cancel
+
+                </a>
+
+                <button
+                    type="submit"
+                    class="security-save-btn">
+
+                    🛡️ Change Security Question
+
+                </button>
+
+            </div>
+
+
+        </form>
+
+    </section>
+
+</main>
+
+</body>
+
+</html>
