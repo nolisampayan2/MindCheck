@@ -407,3 +407,53 @@ body {
 .mood-filter a:hover {
   transform: translateY(-2px);
 }
+
+/* ==========================
+   VIEW BUTTON
+========================== */
+
+.view-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  min-width: 110px;
+  height: 42px;
+
+  padding: 0 20px;
+
+  border-radius: 16px;
+
+  border: 2px solid #c98b4e;
+
+  background: #fffdf9;
+
+  color: #bd7c42;
+
+  font-size: 18px;
+  font-weight: 600;
+
+  text-decoration: none;
+
+  transition: 0.25s ease;
+}
+
+.view-btn:hover {
+  background: #c98b4e;
+  color: white;
+
+  transform: translateY(-2px);
+}
+
+.journal-entry.dark .view-btn {
+  background: #403d5e;
+  border: 2px solid #7d6cff;
+  color: #b9b3ff;
+}
+
+.journal-entry.dark .view-btn:hover {
+  background: #7d6cff;
+  color: white;
+
+  transform: translateY(-2px);
+}

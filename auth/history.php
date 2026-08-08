@@ -222,7 +222,13 @@ $themeClass = strtolower($row["theme"] ?? "default");
     </span>
 
     <div class="action-buttons">
+ <a
+    href="view_journal.php?id=<?php echo $row["id"]; ?>"
+    class="view-btn">
 
+    👁️ View
+
+</a>
         <a href="journal/edit_journal.php?id=<?php echo $row["id"]; ?>" class="edit-btn">
             ✏️ Edit
         </a>
