@@ -138,7 +138,193 @@ $stmt->close();
                 Edit Profile
             </a>
         </section>
+    <!-- ==========================
+         ACHIEVEMENTS
+    ========================== -->
 
+    <section class="achievements-section">
+
+        <p class="section-tag">
+            🏆 Your Achievements
+        </p>
+
+        <h2>
+            Little steps, meaningful progress.
+        </h2>
+
+        <p class="achievements-intro">
+            Keep journaling and reflecting to unlock new achievements.
+        </p>
+
+
+        <div class="achievements-grid">
+
+
+            <!-- FIRST ENTRY -->
+
+            <div class="achievement-card unlocked">
+
+                <div class="achievement-icon">
+                    📝
+                </div>
+
+                <div class="achievement-content">
+
+                    <h3>
+                        First Entry
+                    </h3>
+
+                    <p>
+                        Write your first journal entry.
+                    </p>
+
+                    <span class="achievement-status">
+                        ✓ Unlocked
+                    </span>
+
+                </div>
+
+            </div>
+
+
+            <!-- GETTING STARTED -->
+
+            <div class="achievement-card unlocked">
+
+                <div class="achievement-icon">
+                    🌱
+                </div>
+
+                <div class="achievement-content">
+
+                    <h3>
+                        Getting Started
+                    </h3>
+
+                    <p>
+                        Complete 5 journal entries.
+                    </p>
+
+                    <span class="achievement-status">
+                        ✓ Unlocked
+                    </span>
+
+                </div>
+
+            </div>
+
+
+            <!-- GROWING MIND -->
+
+            <div class="achievement-card locked">
+
+                <div class="achievement-icon">
+                    🌿
+                </div>
+
+                <div class="achievement-content">
+
+                    <h3>
+                        Growing Mind
+                    </h3>
+
+                    <p>
+                        Complete 10 journal entries.
+                    </p>
+
+                    <span class="achievement-status">
+                        🔒 Locked
+                    </span>
+
+                </div>
+
+            </div>
+
+
+            <!-- 7 DAY STREAK -->
+
+            <div class="achievement-card locked">
+
+                <div class="achievement-icon">
+                    🔥
+                </div>
+
+                <div class="achievement-content">
+
+                    <h3>
+                        7 Day Streak
+                    </h3>
+
+                    <p>
+                        Journal for 7 consecutive days.
+                    </p>
+
+                    <span class="achievement-status">
+                        🔒 Locked
+                    </span>
+
+                </div>
+
+            </div>
+
+
+            <!-- EMOTIONAL EXPLORER -->
+
+            <div class="achievement-card locked">
+
+                <div class="achievement-icon">
+                    💭
+                </div>
+
+                <div class="achievement-content">
+
+                    <h3>
+                        Emotional Explorer
+                    </h3>
+
+                    <p>
+                        Explore 5 different emotions.
+                    </p>
+
+                    <span class="achievement-status">
+                        🔒 Locked
+                    </span>
+
+                </div>
+
+            </div>
+
+
+            <!-- REFLECTION MASTER -->
+
+            <div class="achievement-card locked">
+
+                <div class="achievement-icon">
+                    ⭐
+                </div>
+
+                <div class="achievement-content">
+
+                    <h3>
+                        Reflection Master
+                    </h3>
+
+                    <p>
+                        Complete 25 journal entries.
+                    </p>
+
+                    <span class="achievement-status">
+                        🔒 Locked
+                    </span>
+
+                </div>
+
+            </div>
+
+
+        </div>
+
+    </section>
     </main>
 
 </body>

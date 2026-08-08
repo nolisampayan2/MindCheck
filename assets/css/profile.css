@@ -224,3 +224,161 @@ h1 {
 
   transform: translateY(-2px);
 }
+
+/* ==========================
+   ACHIEVEMENTS
+========================== */
+
+.achievements-section {
+  margin-top: 50px;
+}
+
+.achievements-section h2 {
+  font-size: 30px;
+  margin-bottom: 8px;
+}
+
+.achievements-intro {
+  color: #7a6b62;
+  font-size: 15px;
+  margin-bottom: 28px;
+}
+
+/* ==========================
+   ACHIEVEMENT GRID
+========================== */
+
+.achievements-grid {
+  display: grid;
+
+  grid-template-columns: repeat(2, 1fr);
+
+  gap: 20px;
+}
+
+/* ==========================
+   ACHIEVEMENT CARD
+========================== */
+
+.achievement-card {
+  display: flex;
+
+  align-items: center;
+
+  gap: 18px;
+
+  padding: 22px;
+
+  border-radius: 20px;
+
+  background: #fffdf9;
+
+  border: 1px solid #eee2d8;
+
+  box-shadow: 0 8px 24px rgba(62, 48, 40, 0.05);
+
+  transition: 0.25s ease;
+}
+
+.achievement-card:hover {
+  transform: translateY(-3px);
+
+  box-shadow: 0 12px 28px rgba(62, 48, 40, 0.08);
+}
+
+/* ==========================
+   ACHIEVEMENT ICON
+========================== */
+
+.achievement-icon {
+  width: 62px;
+  height: 62px;
+
+  flex-shrink: 0;
+
+  border-radius: 18px;
+
+  background: #f3e2d2;
+
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+
+  font-size: 28px;
+}
+
+/* ==========================
+   ACHIEVEMENT CONTENT
+========================== */
+
+.achievement-content {
+  text-align: left;
+}
+
+.achievement-content h3 {
+  font-size: 18px;
+
+  margin-bottom: 5px;
+
+  color: #3e3028;
+}
+
+.achievement-content p {
+  color: #7a6b62;
+
+  font-size: 13px;
+
+  line-height: 1.5;
+
+  margin-bottom: 8px;
+}
+
+/* ==========================
+   STATUS
+========================== */
+
+.achievement-status {
+  display: inline-block;
+
+  font-size: 12px;
+
+  font-weight: 600;
+
+  color: #bd7b42;
+}
+
+/* ==========================
+   LOCKED ACHIEVEMENT
+========================== */
+
+.achievement-card.locked {
+  opacity: 0.55;
+}
+
+.achievement-card.locked .achievement-icon {
+  background: #eee8e1;
+  filter: grayscale(0.5);
+}
+
+.achievement-card.locked .achievement-status {
+  color: #9b8374;
+}
+
+/* ==========================
+   RESPONSIVE
+========================== */
+
+@media (max-width: 700px) {
+  .achievements-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .achievements-section h2 {
+    font-size: 25px;
+  }
+
+  .achievement-card {
+    padding: 18px;
+  }
+}
