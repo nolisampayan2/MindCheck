@@ -283,20 +283,69 @@ $stmt->close();
    MOOD CALENDAR + STREAK DATA
 ========================== */
 
-$currentMonth = date("n");
-$currentYear  = date("Y");
-$daysInMonth  = date("t");
+// Get requested calendar month/year
+$calendarMonth = isset($_GET["month"])
+    ? (int) $_GET["month"]
+    : (int) date("n");
+
+$calendarYear = isset($_GET["year"])
+    ? (int) $_GET["year"]
+    : (int) date("Y");
+
+
+// Make sure the month is valid
+if ($calendarMonth < 1 || $calendarMonth > 12) {
+    $calendarMonth = (int) date("n");
+}
+
+if ($calendarYear < 2000 || $calendarYear > 2100) {
+    $calendarYear = (int) date("Y");
+}
+
+
+// Create the selected calendar date
+$calendarDate = new DateTime(
+    sprintf(
+        "%04d-%02d-01",
+        $calendarYear,
+        $calendarMonth
+    )
+);
+
+
+// Calendar information
+$currentMonth = (int) $calendarDate->format("n");
+$currentYear  = (int) $calendarDate->format("Y");
+$daysInMonth  = (int) $calendarDate->format("t");
+
+
+// First weekday of selected month
+$firstDay = (int) $calendarDate->format("N");
+
+
+// Previous and next month
+$previousMonth = clone $calendarDate;
+$previousMonth->modify("-1 month");
+
+$nextMonth = clone $calendarDate;
+$nextMonth->modify("+1 month");
+
 
 $calendarEntries = [];
 $journalDates = [];
 
+
+// ==========================
+// GET JOURNAL DATES
+// ==========================
+
 $stmt = $conn->prepare("
-SELECT
-    DATE(created_at) AS journal_date,
-    mood
-FROM journal_entries
-WHERE user_id = ?
-ORDER BY created_at DESC
+    SELECT
+        DATE(created_at) AS journal_date,
+        mood
+    FROM journal_entries
+    WHERE user_id = ?
+    ORDER BY created_at DESC
 ");
 
 $stmt->bind_param(
@@ -308,15 +357,22 @@ $stmt->execute();
 
 $result = $stmt->get_result();
 
+
 while ($row = $result->fetch_assoc()) {
 
+    // Keep every journal date for streak calculation
     $journalDates[] = $row["journal_date"];
 
+
+    // Only place entries belonging to the
+    // currently selected calendar month
     if (
         date("n", strtotime($row["journal_date"])) == $currentMonth &&
         date("Y", strtotime($row["journal_date"])) == $currentYear
     ) {
 
+        // If multiple journals exist on the same day,
+        // keep the first/latest one.
         if (!isset($calendarEntries[$row["journal_date"]])) {
 
             $calendarEntries[$row["journal_date"]] = $row["mood"];
@@ -326,6 +382,7 @@ while ($row = $result->fetch_assoc()) {
     }
 
 }
+
 
 $stmt->close();
 
@@ -795,21 +852,35 @@ $count = $moodCounts[$emotion] ?? 0;
 
     </div>
     <!-- RIGHT COLUMN -->
-    <div class="right-column">
+   <div class="calendar-card" id="mood-calendar">
 
-        <!-- Calendar -->
-        <div class="calendar-card">
+    <p class="section-tag">
+        📅 Mood Calendar
+    </p>
 
-            <p class="section-tag">
-                📅 Mood Calendar
-            </p>
+    <div class="calendar-header">
 
-            <h2>
-                <?= date("F", mktime(0,0,0,$currentMonth,1)) ?>
-                <?= $currentYear ?>
-            </h2>
+        <a
+            href="?month=<?= $previousMonth->format("n") ?>&year=<?= $previousMonth->format("Y") ?>#mood-calendar"
+            class="calendar-nav-btn"
+            aria-label="Previous month">
+            ←
+        </a>
 
-            <div class="calendar-grid">
+        <h2>
+            <?= $calendarDate->format("F Y") ?>
+        </h2>
+
+        <a
+            href="?month=<?= $nextMonth->format("n") ?>&year=<?= $nextMonth->format("Y") ?>#mood-calendar"
+            class="calendar-nav-btn"
+            aria-label="Next month">
+            →
+        </a>
+
+    </div>
+
+    <div class="calendar-grid">
 
 <?php
 
