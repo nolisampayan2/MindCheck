@@ -781,3 +781,99 @@ body {
 .calendar-nav-btn:active {
   transform: translateY(0);
 }
+
+/* ==========================
+   BOTTOM DASHBOARD LAYOUT
+========================== */
+
+.left-column,
+.right-column {
+  display: flex;
+  flex-direction: column;
+  gap: 25px;
+}
+
+/* Two-column layout */
+
+.bottom-content {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 25px;
+  align-items: start;
+}
+
+/* ==========================
+   EMOTIONAL GROWTH
+========================== */
+
+.growth-card {
+  padding: 35px;
+  border-radius: 22px;
+
+  background: #fffdf9;
+  border: 1px solid #eee2d8;
+}
+
+.growth-card h2 {
+  font-size: 1.8rem;
+  margin-bottom: 70px;
+  color: #3e3028;
+}
+
+.dominant-label {
+  color: #b87945;
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.dominant-mood {
+  font-size: 2.5rem;
+  font-weight: 700;
+  margin-bottom: 18px;
+  color: #3e3028;
+}
+
+.growth-message {
+  color: #6f635b;
+  line-height: 1.8;
+  max-width: 650px;
+}
+
+/* ==========================
+   MOOD DISTRIBUTION
+========================== */
+
+.mood-distribution {
+  padding: 32px;
+  border-radius: 22px;
+
+  background: #fffdf9;
+  border: 1px solid #eee2d8;
+}
+
+.mood-distribution .section-tag {
+  margin-bottom: 25px;
+}
+
+/* ==========================
+   RIGHT COLUMN
+========================== */
+
+.right-column .calendar-card {
+  width: 100%;
+}
+
+.right-column .thought-card {
+  width: 100%;
+}
+
+/* ==========================
+   RESPONSIVE
+========================== */
+
+@media (max-width: 1000px) {
+  .bottom-content {
+    grid-template-columns: 1fr;
+  }
+}

@@ -773,6 +773,11 @@ while (isset($dateSet[$today->format("Y-m-d")])) {
 
     <!-- LEFT COLUMN -->
     <div class="left-column">
+        <!-- ==========================
+     BOTTOM CONTENT
+========================== -->
+
+<div class="bottom-content">
 
         <!-- Emotional Growth -->
         <div class="growth-card">
@@ -852,6 +857,7 @@ $count = $moodCounts[$emotion] ?? 0;
 
     </div>
     <!-- RIGHT COLUMN -->
+     <div class="right-column">
    <div class="calendar-card" id="mood-calendar">
 
     <p class="section-tag">
