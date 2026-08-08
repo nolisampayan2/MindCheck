@@ -765,19 +765,17 @@ while (isset($dateSet[$today->format("Y-m-d")])) {
         </section>
 
 
-       <!-- ==========================
+      <!-- ==========================
      BOTTOM CONTENT
 ========================== -->
 
 <section class="bottom-section">
 
-    <!-- LEFT COLUMN -->
-    <div class="left-column">
-        <!-- ==========================
-     BOTTOM CONTENT
-========================== -->
+    <!-- ==========================
+         LEFT COLUMN
+    ========================== -->
 
-<div class="bottom-content">
+    <div class="left-column">
 
         <!-- Emotional Growth -->
         <div class="growth-card">
@@ -806,6 +804,7 @@ while (isset($dateSet[$today->format("Y-m-d")])) {
 
         </div>
 
+
         <!-- Mood Distribution -->
         <div class="mood-distribution">
 
@@ -813,150 +812,176 @@ while (isset($dateSet[$today->format("Y-m-d")])) {
                 📊 Mood Distribution
             </p>
 
-<?php
+            <?php
 
-$emotions = [
-    "Happy" => "😊",
-    "Calm" => "😌",
-    "Sad" => "😢",
-    "Anxious" => "😰",
-    "Angry" => "😡"
-];
+            $emotions = [
+                "Happy" => "😊",
+                "Calm" => "😌",
+                "Sad" => "😢",
+                "Anxious" => "😰",
+                "Angry" => "😡"
+            ];
 
-foreach ($emotions as $emotion => $emoji):
+            foreach ($emotions as $emotion => $emoji):
 
-$count = $moodCounts[$emotion] ?? 0;
+                $count = $moodCounts[$emotion] ?? 0;
 
-?>
+            ?>
 
-            <div class="emotion-row">
+                <div class="emotion-row">
 
-                <div class="emotion-label">
-                    <?= $emoji ?> <?= $emotion ?>
-                </div>
+                    <div class="emotion-label">
+                        <?= $emoji ?> <?= $emotion ?>
+                    </div>
 
-                <div class="bar-track">
+                    <div class="bar-track">
 
-                    <div
-                        class="bar-fill <?= strtolower($emotion) ?>"
-                        style="width: <?= min($count * 20,100) ?>%;">
+                        <div
+                            class="bar-fill <?= strtolower($emotion) ?>"
+                            style="width: <?= min($count * 20, 100) ?>%;">
+                        </div>
 
                     </div>
 
+                    <span class="bar-count">
+                        <?= $count ?>
+                    </span>
+
                 </div>
 
-                <span class="bar-count">
-                    <?= $count ?>
-                </span>
-
-            </div>
-
-<?php endforeach; ?>
+            <?php endforeach; ?>
 
         </div>
 
     </div>
-    <!-- RIGHT COLUMN -->
-     <div class="right-column">
-   <div class="calendar-card" id="mood-calendar">
 
-    <p class="section-tag">
-        📅 Mood Calendar
-    </p>
 
-    <div class="calendar-header">
+    <!-- ==========================
+         RIGHT COLUMN
+    ========================== -->
 
-        <a
-            href="?month=<?= $previousMonth->format("n") ?>&year=<?= $previousMonth->format("Y") ?>#mood-calendar"
-            class="calendar-nav-btn"
-            aria-label="Previous month">
-            ←
-        </a>
+    <div class="right-column">
 
-        <h2>
-            <?= $calendarDate->format("F Y") ?>
-        </h2>
+        <!-- Mood Calendar -->
+        <div class="calendar-card" id="mood-calendar">
 
-        <a
-            href="?month=<?= $nextMonth->format("n") ?>&year=<?= $nextMonth->format("Y") ?>#mood-calendar"
-            class="calendar-nav-btn"
-            aria-label="Next month">
-            →
-        </a>
+            <p class="section-tag">
+                📅 Mood Calendar
+            </p>
 
-    </div>
+            <div class="calendar-header">
 
-    <div class="calendar-grid">
+                <a
+                    href="?month=<?= $previousMonth->format("n") ?>&year=<?= $previousMonth->format("Y") ?>#mood-calendar"
+                    class="calendar-nav-btn"
+                    aria-label="Previous month">
+                    ←
+                </a>
 
-<?php
+                <h2>
+                    <?= $calendarDate->format("F Y") ?>
+                </h2>
 
-$firstDay = date("N", strtotime("$currentYear-$currentMonth-01"));
+                <a
+                    href="?month=<?= $nextMonth->format("n") ?>&year=<?= $nextMonth->format("Y") ?>#mood-calendar"
+                    class="calendar-nav-btn"
+                    aria-label="Next month">
+                    →
+                </a>
 
-$weekdays = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+            </div>
 
-foreach($weekdays as $day){
-    echo "<div class='weekday'>$day</div>";
-}
 
-for($i=1;$i<$firstDay;$i++){
-    echo "<div class='calendar-day empty'></div>";
-}
+            <div class="calendar-grid">
 
-for($day=1;$day<=$daysInMonth;$day++){
+                <?php
 
-    $date = sprintf(
-        "%04d-%02d-%02d",
-        $currentYear,
-        $currentMonth,
-        $day
-    );
+                $firstDay = date(
+                    "N",
+                    strtotime("$currentYear-$currentMonth-01")
+                );
 
-    echo "<div class='calendar-day'>";
+                $weekdays = [
+                    "Mon",
+                    "Tue",
+                    "Wed",
+                    "Thu",
+                    "Fri",
+                    "Sat",
+                    "Sun"
+                ];
 
-    echo "<span class='day-number'>$day</span>";
+                foreach ($weekdays as $day) {
 
-    if(isset($calendarEntries[$date])){
+                    echo "<div class='weekday'>$day</div>";
 
-    switch($calendarEntries[$date]){
-            case "Happy":
-                echo "<div class='emoji'>😊</div>";
-                break;
+                }
 
-            case "Sad":
-                echo "<div class='emoji'>😢</div>";
-                break;
 
-            case "Calm":
-                echo "<div class='emoji'>😌</div>";
-                break;
+                for ($i = 1; $i < $firstDay; $i++) {
 
-            case "Anxious":
-                echo "<div class='emoji'>😰</div>";
-                break;
+                    echo "<div class='calendar-day empty'></div>";
 
-            case "Angry":
-                echo "<div class='emoji'>😡</div>";
-                break;
+                }
 
-            case "Neutral":
-    echo "<div class='emoji'>😐</div>";
-    break;
 
-        }
+                for ($day = 1; $day <= $daysInMonth; $day++) {
 
-    }
+                    $date = sprintf(
+                        "%04d-%02d-%02d",
+                        $currentYear,
+                        $currentMonth,
+                        $day
+                    );
 
-    echo "</div>";
+                    echo "<div class='calendar-day'>";
 
-}
+                    echo "<span class='day-number'>$day</span>";
 
-?>
+
+                    if (isset($calendarEntries[$date])) {
+
+                        switch ($calendarEntries[$date]) {
+
+                            case "Happy":
+                                echo "<div class='emoji'>😊</div>";
+                                break;
+
+                            case "Sad":
+                                echo "<div class='emoji'>😢</div>";
+                                break;
+
+                            case "Calm":
+                                echo "<div class='emoji'>😌</div>";
+                                break;
+
+                            case "Anxious":
+                                echo "<div class='emoji'>😰</div>";
+                                break;
+
+                            case "Angry":
+                                echo "<div class='emoji'>😡</div>";
+                                break;
+
+                            case "Neutral":
+                                echo "<div class='emoji'>😐</div>";
+                                break;
+                        }
+
+                    }
+
+                    echo "</div>";
+
+                }
+
+                ?>
 
             </div>
 
         </div>
 
-        <!-- Thought -->
+
+        <!-- MindCheck Thought -->
         <div class="thought-card">
 
             <span class="thought-icon">
