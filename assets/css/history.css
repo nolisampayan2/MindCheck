@@ -457,3 +457,297 @@ body {
 
   transform: translateY(-2px);
 }
+
+/* =========================================
+   HISTORY SEARCH
+========================================= */
+
+.history-search {
+  width: 100%;
+  max-width: 900px;
+  margin: 28px auto 20px;
+
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.search-box {
+  position: relative;
+  flex: 1;
+}
+
+.search-icon {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+
+  font-size: 18px;
+  pointer-events: none;
+}
+
+.search-box input {
+  width: 100%;
+  box-sizing: border-box;
+
+  padding: 14px 18px 14px 46px;
+
+  border: 1px solid #d8e5dc;
+  border-radius: 14px;
+
+  background: #ffffff;
+
+  color: #26382d;
+  font-size: 15px;
+
+  outline: none;
+
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.search-box input::placeholder {
+  color: #9aa99f;
+}
+
+.search-box input:focus {
+  border-color: #8caf98;
+
+  box-shadow: 0 0 0 4px rgba(140, 175, 152, 0.14);
+}
+
+/* =========================================
+   SEARCH BUTTON
+========================================= */
+
+.search-btn {
+  border: none;
+
+  padding: 14px 22px;
+
+  border-radius: 14px;
+
+  background: #527a5d;
+  color: #ffffff;
+
+  font-size: 15px;
+  font-weight: 600;
+
+  cursor: pointer;
+
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease;
+}
+
+.search-btn:hover {
+  background: #42694d;
+  transform: translateY(-1px);
+}
+
+.search-btn:active {
+  transform: translateY(0);
+}
+
+/* =========================================
+   PAGINATION
+========================================= */
+
+.history-pagination {
+  width: 100%;
+  max-width: 900px;
+
+  margin: 30px auto 50px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  gap: 14px;
+}
+
+.pagination-info {
+  margin: 0;
+
+  color: #78877d;
+
+  font-size: 14px;
+  text-align: center;
+}
+
+/* =========================================
+   PAGINATION BUTTONS
+========================================= */
+
+.pagination-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  flex-wrap: wrap;
+
+  gap: 7px;
+}
+
+.page-btn {
+  display: inline-flex;
+
+  align-items: center;
+  justify-content: center;
+
+  min-width: 40px;
+  height: 40px;
+
+  padding: 0 13px;
+
+  box-sizing: border-box;
+
+  border: 1px solid #d8e5dc;
+  border-radius: 10px;
+
+  background: #ffffff;
+
+  color: #527a5d;
+
+  text-decoration: none;
+
+  font-size: 14px;
+  font-weight: 600;
+
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.page-btn:hover {
+  background: #eef6f0;
+
+  border-color: #a9c4b0;
+
+  transform: translateY(-1px);
+}
+
+.page-btn.active-page {
+  background: #527a5d;
+
+  border-color: #527a5d;
+
+  color: #ffffff;
+}
+
+/* =========================================
+   MOBILE
+========================================= */
+
+@media (max-width: 700px) {
+  .history-search {
+    width: 100%;
+
+    margin-top: 22px;
+
+    flex-direction: column;
+    align-items: stretch;
+
+    gap: 10px;
+  }
+
+  .search-box {
+    width: 100%;
+  }
+
+  .search-box input {
+    width: 100%;
+
+    padding: 13px 16px 13px 44px;
+
+    font-size: 16px;
+  }
+
+  .search-btn {
+    width: 100%;
+
+    padding: 13px 18px;
+  }
+
+  /* ==========================
+       PAGINATION MOBILE
+    ========================== */
+
+  .history-pagination {
+    margin-top: 24px;
+    margin-bottom: 35px;
+
+    padding: 0 10px;
+
+    box-sizing: border-box;
+  }
+
+  .pagination-info {
+    font-size: 13px;
+  }
+
+  .pagination-buttons {
+    width: 100%;
+
+    gap: 6px;
+  }
+
+  .page-btn {
+    min-width: 38px;
+    height: 38px;
+
+    padding: 0 10px;
+
+    font-size: 13px;
+  }
+}
+
+/* =========================================
+   SMALL PHONES
+========================================= */
+
+@media (max-width: 420px) {
+  .pagination-buttons {
+    gap: 5px;
+  }
+
+  .page-btn {
+    min-width: 36px;
+    height: 36px;
+
+    padding: 0 8px;
+
+    font-size: 12px;
+  }
+}
+
+/* =========================================
+   MOOD FILTER MOBILE
+========================================= */
+
+@media (max-width: 700px) {
+  .mood-filter {
+    display: flex;
+
+    flex-wrap: wrap;
+
+    justify-content: center;
+
+    gap: 8px;
+
+    margin-left: 8px;
+    margin-right: 8px;
+  }
+
+  .mood-filter a {
+    font-size: 13px;
+
+    padding: 9px 12px;
+
+    white-space: nowrap;
+  }
+}

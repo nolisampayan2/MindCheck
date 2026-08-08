@@ -11,59 +11,187 @@ require_once "../database/connection.php";
 
 $user_id = $_SESSION["user_id"];
 
+/* ==========================
+   SEARCH + MOOD FILTER
+========================== */
+
 $selectedMood = $_GET["mood"] ?? "All";
+$search = trim($_GET["search"] ?? "");
+
+
+/* ==========================
+   PAGINATION
+========================== */
+
+$entriesPerPage = 10;
+
+$currentPage = isset($_GET["page"])
+    ? max(1, (int)$_GET["page"])
+    : 1;
+
+
+/* ==========================
+   ALLOWED MOODS
+========================== */
+
+$allowedMoods = [
+    "All",
+    "Happy",
+    "Sad",
+    "Anxious",
+    "Calm",
+    "Angry"
+];
+
+if (!in_array($selectedMood, $allowedMoods, true)) {
+    $selectedMood = "All";
+}
+
+
+/* ==========================
+   BUILD SEARCH CONDITIONS
+========================== */
+
+$conditions = [
+    "user_id = ?"
+];
+
+$types = "i";
+$params = [$user_id];
+
+
+/* ==========================
+   SEARCH JOURNAL CONTENT
+========================== */
+
+if ($search !== "") {
+
+    $conditions[] = "
+        (
+            journal_text LIKE ?
+            OR prompt LIKE ?
+        )
+    ";
+
+    $searchTerm = "%" . $search . "%";
+
+    $types .= "ss";
+
+    $params[] = $searchTerm;
+    $params[] = $searchTerm;
+}
+
+
+/* ==========================
+   MOOD FILTER
+========================== */
+
+if ($selectedMood !== "All") {
+
+    $conditions[] = "mood = ?";
+
+    $types .= "s";
+
+    $params[] = $selectedMood;
+}
+
+
+$whereSQL = implode(" AND ", $conditions);
+
+
+/* ==========================
+   COUNT MATCHING ENTRIES
+========================== */
+
+$countSQL = "
+    SELECT COUNT(*) AS total
+    FROM journal_entries
+    WHERE $whereSQL
+";
+
+$countStmt = $conn->prepare($countSQL);
+
+$countStmt->bind_param(
+    $types,
+    ...$params
+);
+
+$countStmt->execute();
+
+$countResult = $countStmt->get_result();
+
+$countRow = $countResult->fetch_assoc();
+
+$totalEntries = (int)$countRow["total"];
+
+$countStmt->close();
+
+
+/* ==========================
+   CALCULATE PAGINATION
+========================== */
+
+$totalPages = max(
+    1,
+    (int)ceil($totalEntries / $entriesPerPage)
+);
+
+
+/*
+   Prevent invalid page numbers
+*/
+
+if ($currentPage > $totalPages) {
+    $currentPage = $totalPages;
+}
+
+
+$offset = ($currentPage - 1) * $entriesPerPage;
 
 
 /* ==========================
    GET JOURNAL ENTRIES
 ========================== */
 
-if ($selectedMood == "All") {
+$sql = "
+    SELECT
+        id,
+        prompt,
+        journal_text,
+        mood,
+        theme,
+        created_at
 
-    $stmt = $conn->prepare(
+    FROM journal_entries
 
-        "SELECT
-            id,
-            prompt,
-            journal_text,
-            mood,
-            theme,
-            created_at
-         FROM journal_entries
-         WHERE user_id = ?
-         ORDER BY created_at DESC
-         LIMIT 10"
+    WHERE $whereSQL
 
-    );
+    ORDER BY created_at DESC
 
-    $stmt->bind_param("i", $user_id);
+    LIMIT ? OFFSET ?
+";
 
-} else {
 
-    $stmt = $conn->prepare(
+$stmt = $conn->prepare($sql);
 
-        "SELECT
-            id,
-            prompt,
-            journal_text,
-            mood,
-            theme,
-            created_at
-         FROM journal_entries
-         WHERE user_id = ?
-         AND mood = ?
-         ORDER BY created_at DESC
-         LIMIT 10"
 
-    );
+/*
+   Add LIMIT and OFFSET parameters
+*/
 
-    $stmt->bind_param(
-        "is",
-        $user_id,
-        $selectedMood
-    );
+$finalTypes = $types . "ii";
 
-}
+$finalParams = $params;
+
+$finalParams[] = $entriesPerPage;
+$finalParams[] = $offset;
+
+
+$stmt->bind_param(
+    $finalTypes,
+    ...$finalParams
+);
+
 
 $stmt->execute();
 
@@ -118,6 +246,40 @@ $result = $stmt->get_result();
         </p>
 
     </div>
+    <!-- ==========================
+     JOURNAL SEARCH
+========================== -->
+
+<form method="GET" class="history-search">
+
+    <div class="search-box">
+
+        <span class="search-icon">🔍</span>
+
+        <input
+            type="text"
+            name="search"
+            placeholder="Search your journal entries..."
+            value="<?= htmlspecialchars($search) ?>"
+        >
+
+    </div>
+
+    <?php if ($selectedMood !== "All"): ?>
+
+        <input
+            type="hidden"
+            name="mood"
+            value="<?= htmlspecialchars($selectedMood) ?>"
+        >
+
+    <?php endif; ?>
+
+    <button type="submit" class="search-btn">
+        Search
+    </button>
+
+</form>
 
 
     <!-- ==========================
@@ -127,40 +289,40 @@ $result = $stmt->get_result();
     <div class="mood-filter">
 
         <a
-            href="?mood=All"
-            class="<?= $selectedMood == 'All' ? 'active-filter' : '' ?>">
-            🌈 All
-        </a>
+    href="?mood=All<?= $search !== '' ? '&search=' . urlencode($search) : '' ?>"
+    class="<?= $selectedMood == 'All' ? 'active-filter' : '' ?>">
+    🌈 All
+</a>
 
-        <a
-            href="?mood=Happy"
-            class="<?= $selectedMood == 'Happy' ? 'active-filter' : '' ?>">
-            😊 Happy
-        </a>
+<a
+    href="?mood=Happy<?= $search !== '' ? '&search=' . urlencode($search) : '' ?>"
+    class="<?= $selectedMood == 'Happy' ? 'active-filter' : '' ?>">
+    😊 Happy
+</a>
 
-        <a
-            href="?mood=Sad"
-            class="<?= $selectedMood == 'Sad' ? 'active-filter' : '' ?>">
-            😢 Sad
-        </a>
+<a
+    href="?mood=Sad<?= $search !== '' ? '&search=' . urlencode($search) : '' ?>"
+    class="<?= $selectedMood == 'Sad' ? 'active-filter' : '' ?>">
+    😢 Sad
+</a>
 
-        <a
-            href="?mood=Anxious"
-            class="<?= $selectedMood == 'Anxious' ? 'active-filter' : '' ?>">
-            😰 Anxious
-        </a>
+<a
+    href="?mood=Anxious<?= $search !== '' ? '&search=' . urlencode($search) : '' ?>"
+    class="<?= $selectedMood == 'Anxious' ? 'active-filter' : '' ?>">
+    😰 Anxious
+</a>
 
-        <a
-            href="?mood=Calm"
-            class="<?= $selectedMood == 'Calm' ? 'active-filter' : '' ?>">
-            😌 Calm
-        </a>
+<a
+    href="?mood=Calm<?= $search !== '' ? '&search=' . urlencode($search) : '' ?>"
+    class="<?= $selectedMood == 'Calm' ? 'active-filter' : '' ?>">
+    😌 Calm
+</a>
 
-        <a
-            href="?mood=Angry"
-            class="<?= $selectedMood == 'Angry' ? 'active-filter' : '' ?>">
-            😡 Angry
-        </a>
+<a
+    href="?mood=Angry<?= $search !== '' ? '&search=' . urlencode($search) : '' ?>"
+    class="<?= $selectedMood == 'Angry' ? 'active-filter' : '' ?>">
+    😡 Angry
+</a>
 
     </div>
 
@@ -305,6 +467,80 @@ $themeClass = strtolower($row["theme"] ?? "default");
 
     </section>
 
+    <!-- ==========================
+     PAGINATION
+========================== -->
+
+<?php if ($totalEntries > 0): ?>
+
+    <div class="history-pagination">
+
+        <p class="pagination-info">
+
+            Showing
+            <?= (($currentPage - 1) * $entriesPerPage) + 1 ?>
+            -
+            <?= min($currentPage * $entriesPerPage, $totalEntries) ?>
+
+            of
+            <?= $totalEntries ?>
+            journal entries
+
+        </p>
+
+
+        <?php if ($totalPages > 1): ?>
+
+            <div class="pagination-buttons">
+
+                <!-- Previous -->
+                <?php if ($currentPage > 1): ?>
+
+                    <a
+                        href="?page=<?= $currentPage - 1 ?>&mood=<?= urlencode($selectedMood) ?>&search=<?= urlencode($search) ?>"
+                        class="page-btn">
+
+                        ← Previous
+
+                    </a>
+
+                <?php endif; ?>
+
+
+                <!-- Page Numbers -->
+                <?php for ($page = 1; $page <= $totalPages; $page++): ?>
+
+                    <a
+                        href="?page=<?= $page ?>&mood=<?= urlencode($selectedMood) ?>&search=<?= urlencode($search) ?>"
+                        class="page-btn <?= $page == $currentPage ? 'active-page' : '' ?>">
+
+                        <?= $page ?>
+
+                    </a>
+
+                <?php endfor; ?>
+
+
+                <!-- Next -->
+                <?php if ($currentPage < $totalPages): ?>
+
+                    <a
+                        href="?page=<?= $currentPage + 1 ?>&mood=<?= urlencode($selectedMood) ?>&search=<?= urlencode($search) ?>"
+                        class="page-btn">
+
+                        Next →
+
+                    </a>
+
+                <?php endif; ?>
+
+            </div>
+
+        <?php endif; ?>
+
+    </div>
+
+<?php endif; ?>
 </main>
 
 </body>
