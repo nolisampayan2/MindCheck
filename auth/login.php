@@ -5,6 +5,7 @@ session_start();
 require_once "../database/connection.php";
 
 $message = "";
+$remembered_email = $_COOKIE["remember_email"] ?? "";
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
@@ -238,10 +239,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                         <label for="email">Email Address</label>
 
                         <input
-                             type="email"
+    type="email"
     id="email"
     name="email"
     placeholder="Enter your email"
+    value="<?= htmlspecialchars($remembered_email) ?>"
     required>
                     </div>
 

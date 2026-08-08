@@ -52,17 +52,8 @@ setcookie(
 
 
 // ==========================
-// CLEAR REMEMBER EMAIL COOKIE
+// KEEP remember_email COOKIE
 // ==========================
-
-setcookie(
-    "remember_email",
-    "",
-    [
-        "expires" => time() - 3600,
-        "path" => "/"
-    ]
-);
 
 
 // ==========================
