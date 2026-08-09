@@ -27,6 +27,94 @@ $user = $result->fetch_assoc();
 
 $stmt->close();
 
+/* ==========================
+   ACHIEVEMENT PROGRESS
+========================== */
+
+$achievementStmt = $conn->prepare("
+    SELECT
+        COUNT(*) AS total_entries,
+        COUNT(DISTINCT mood) AS unique_moods
+    FROM journal_entries
+    WHERE user_id = ?
+");
+
+$achievementStmt->bind_param("i", $user_id);
+$achievementStmt->execute();
+
+$achievementResult = $achievementStmt->get_result();
+$achievementData = $achievementResult->fetch_assoc();
+
+$achievementStmt->close();
+
+$total_entries = (int) $achievementData["total_entries"];
+$unique_moods = (int) $achievementData["unique_moods"];
+
+
+/* ==========================
+   ACHIEVEMENT STATUS
+========================== */
+
+$first_entry_unlocked = $total_entries >= 1;
+$getting_started_unlocked = $total_entries >= 5;
+$growing_mind_unlocked = $total_entries >= 10;
+$reflection_master_unlocked = $total_entries >= 25;
+
+$emotional_explorer_unlocked = $unique_moods >= 5;
+
+/* ==========================
+   7 DAY STREAK ACHIEVEMENT
+========================== */
+
+$seven_day_streak_unlocked = false;
+
+$stmt = $conn->prepare(
+    "SELECT DISTINCT DATE(created_at) AS journal_date
+     FROM journal_entries
+     WHERE user_id = ?
+     ORDER BY journal_date ASC"
+);
+
+$stmt->bind_param("i", $user_id);
+$stmt->execute();
+
+$result = $stmt->get_result();
+
+$journal_dates = [];
+
+while ($row = $result->fetch_assoc()) {
+    $journal_dates[] = $row["journal_date"];
+}
+
+$stmt->close();
+
+
+/* Check for 7 consecutive calendar days */
+
+$streak = 1;
+
+for ($i = 1; $i < count($journal_dates); $i++) {
+
+    $previous = new DateTime($journal_dates[$i - 1]);
+    $current = new DateTime($journal_dates[$i]);
+
+    $difference = $previous->diff($current)->days;
+
+    if ($difference === 1) {
+
+        $streak++;
+
+        if ($streak >= 7) {
+            $seven_day_streak_unlocked = true;
+            break;
+        }
+
+    } else {
+
+        $streak = 1;
+    }
+}
+
 ?>
 
 <!DOCTYPE html>
@@ -162,7 +250,7 @@ $stmt->close();
 
             <!-- FIRST ENTRY -->
 
-            <div class="achievement-card unlocked">
+            <div class="achievement-card <?= $first_entry_unlocked ? 'unlocked' : 'locked' ?>">
 
                 <div class="achievement-icon">
                     📝
@@ -178,9 +266,19 @@ $stmt->close();
                         Write your first journal entry.
                     </p>
 
-                    <span class="achievement-status">
-                        ✓ Unlocked
-                    </span>
+                    <?php if ($first_entry_unlocked): ?>
+
+    <span class="achievement-status unlocked">
+        ✓ Unlocked
+    </span>
+
+<?php else: ?>
+
+    <span class="achievement-status locked">
+        🔒 Locked
+    </span>
+
+<?php endif; ?>
 
                 </div>
 
@@ -189,7 +287,7 @@ $stmt->close();
 
             <!-- GETTING STARTED -->
 
-            <div class="achievement-card unlocked">
+            <div class="achievement-card <?= $getting_started_unlocked ? 'unlocked' : 'locked' ?>">
 
                 <div class="achievement-icon">
                     🌱
@@ -205,9 +303,19 @@ $stmt->close();
                         Complete 5 journal entries.
                     </p>
 
-                    <span class="achievement-status">
-                        ✓ Unlocked
-                    </span>
+                   <?php if ($getting_started_unlocked): ?>
+
+    <span class="achievement-status unlocked">
+        ✓ Unlocked
+    </span>
+
+<?php else: ?>
+
+    <span class="achievement-status locked">
+        🔒 Locked
+    </span>
+
+<?php endif; ?>
 
                 </div>
 
@@ -216,7 +324,7 @@ $stmt->close();
 
             <!-- GROWING MIND -->
 
-            <div class="achievement-card locked">
+           <div class="achievement-card <?= $growing_mind_unlocked ? 'unlocked' : 'locked' ?>">
 
                 <div class="achievement-icon">
                     🌿
@@ -232,10 +340,19 @@ $stmt->close();
                         Complete 10 journal entries.
                     </p>
 
-                    <span class="achievement-status">
-                        🔒 Locked
-                    </span>
+                    <?php if ($growing_mind_unlocked): ?>
 
+    <span class="achievement-status unlocked">
+        ✓ Unlocked
+    </span>
+
+<?php else: ?>
+
+    <span class="achievement-status locked">
+        🔒 Locked
+    </span>
+
+<?php endif; ?>
                 </div>
 
             </div>
@@ -243,34 +360,44 @@ $stmt->close();
 
             <!-- 7 DAY STREAK -->
 
-            <div class="achievement-card locked">
+            <div class="achievement-card <?php echo $seven_day_streak_unlocked ? 'unlocked' : 'locked'; ?>">
 
-                <div class="achievement-icon">
-                    🔥
-                </div>
+    <div class="achievement-icon">
+        🔥
+    </div>
 
-                <div class="achievement-content">
+    <div class="achievement-content">
 
-                    <h3>
-                        7 Day Streak
-                    </h3>
+        <h3>
+            7 Day Streak
+        </h3>
 
-                    <p>
-                        Journal for 7 consecutive days.
-                    </p>
+        <p>
+            Journal for 7 consecutive days.
+        </p>
 
-                    <span class="achievement-status">
-                        🔒 Locked
-                    </span>
+        <?php if ($seven_day_streak_unlocked): ?>
 
-                </div>
+            <span class="achievement-status unlocked">
+                ✓ Unlocked
+            </span>
 
-            </div>
+        <?php else: ?>
+
+            <span class="achievement-status locked">
+                🔒 Locked
+            </span>
+
+        <?php endif; ?>
+
+    </div>
+
+</div>
 
 
             <!-- EMOTIONAL EXPLORER -->
 
-            <div class="achievement-card locked">
+            <div class="achievement-card <?= $emotional_explorer_unlocked ? 'unlocked' : 'locked' ?>">
 
                 <div class="achievement-icon">
                     💭
@@ -286,9 +413,19 @@ $stmt->close();
                         Explore 5 different emotions.
                     </p>
 
-                    <span class="achievement-status">
-                        🔒 Locked
-                    </span>
+                    <?php if ($emotional_explorer_unlocked): ?>
+
+    <span class="achievement-status unlocked">
+        ✓ Unlocked
+    </span>
+
+<?php else: ?>
+
+    <span class="achievement-status locked">
+        🔒 Locked
+    </span>
+
+<?php endif; ?>
 
                 </div>
 
@@ -297,7 +434,7 @@ $stmt->close();
 
             <!-- REFLECTION MASTER -->
 
-            <div class="achievement-card locked">
+            <div class="achievement-card <?= $reflection_master_unlocked ? 'unlocked' : 'locked' ?>">
 
                 <div class="achievement-icon">
                     ⭐
@@ -313,9 +450,19 @@ $stmt->close();
                         Complete 25 journal entries.
                     </p>
 
-                    <span class="achievement-status">
-                        🔒 Locked
-                    </span>
+                    <?php if ($reflection_master_unlocked): ?>
+
+    <span class="achievement-status unlocked">
+        ✓ Unlocked
+    </span>
+
+<?php else: ?>
+
+    <span class="achievement-status locked">
+        🔒 Locked
+    </span>
+
+<?php endif; ?>
 
                 </div>
 
