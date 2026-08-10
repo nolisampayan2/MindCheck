@@ -960,3 +960,46 @@ body {
   color: #8c6e56;
   white-space: nowrap;
 }
+
+/* ==========================
+   MOBILE DASHBOARD FIX
+========================== */
+
+@media (max-width: 700px) {
+  .bottom-section {
+    grid-template-columns: 1fr;
+  }
+
+  .bottom-content {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 700px) {
+  .calendar-card {
+    width: 100%;
+    padding: 22px 16px;
+    overflow: hidden;
+  }
+
+  .calendar-grid {
+    gap: 6px;
+  }
+
+  .calendar-day {
+    height: 52px;
+    border-radius: 12px;
+  }
+
+  .weekday {
+    font-size: 11px;
+  }
+
+  .day-number {
+    font-size: 11px;
+  }
+
+  .emoji {
+    font-size: 1.1rem;
+  }
+}
