@@ -133,7 +133,8 @@ textarea {
    PAGE THEMES
 ========================== */
 
-body.default {
+body.default,
+body.calm {
   background: #f7f1e8;
 }
 
@@ -154,7 +155,8 @@ body.dark {
   color: white;
 }
 
-body.default .edit-container {
+body.default .edit-container,
+body.calm .edit-container {
   background: #fffdf9;
 }
 

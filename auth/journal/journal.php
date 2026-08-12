@@ -95,7 +95,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $prompt = $_POST["prompt"] ?? "";
     $journal_text = trim($_POST["journal_text"] ?? "");
     $mood = detectMood($journal_text);
-    $theme = $_POST["theme"] ?? "calm";
+    $theme = $_POST["theme"] ?? "default";
 
     if (empty($journal_text)) {
 
@@ -314,7 +314,7 @@ $theme
     type="hidden"
     name="theme"
     id="themeInput"
-    value="calm">
+    value="default">
 
         <p class="section-tag">
             🌿 Your space to reflect

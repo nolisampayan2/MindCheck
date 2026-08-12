@@ -69,7 +69,8 @@ body {
    THEME PALETTES
 ========================== */
 
-.journal-card.default {
+.journal-card.default,
+.journal-card.calm {
   --theme-bg: #f7fcf8;
   --theme-accent: #48c9b0;
   --theme-text: #3e3028;

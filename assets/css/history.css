@@ -358,7 +358,8 @@ body {
 }
 /* THEMES */
 
-.journal-entry.default {
+.journal-entry.default,
+.journal-entry.calm {
   background: #f7fcf8;
   border-left: 8px solid #48c9b0;
 }
