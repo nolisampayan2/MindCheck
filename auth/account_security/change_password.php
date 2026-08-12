@@ -15,6 +15,21 @@ $user_id = $_SESSION["user_id"];
 $message = "";
 $message_type = "";
 
+if (
+    isset($_SESSION["change_password_flash"]) &&
+    is_array($_SESSION["change_password_flash"])
+) {
+    $message = is_string($_SESSION["change_password_flash"]["message"] ?? null)
+        ? $_SESSION["change_password_flash"]["message"]
+        : "";
+
+    $message_type = is_string($_SESSION["change_password_flash"]["type"] ?? null)
+        ? $_SESSION["change_password_flash"]["type"]
+        : "";
+
+    unset($_SESSION["change_password_flash"]);
+}
+
 // ==========================
 // HANDLE PASSWORD CHANGE
 // ==========================
@@ -116,20 +131,32 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 // UPDATE PASSWORD
                 // ==========================
 
-                $stmt = $conn->prepare(
-                    "UPDATE users
-                     SET password = ?
-                     WHERE user_id = ?"
-                );
+                $transactionActive = false;
 
-                $stmt->bind_param(
-                    "si",
-                    $new_password_hash,
-                    $user_id
-                );
+                try {
+                    if (!$conn->begin_transaction()) {
+                        throw new RuntimeException(
+                            "Unable to start password change transaction."
+                        );
+                    }
 
+                    $transactionActive = true;
 
-                if ($stmt->execute()) {
+                    $stmt = $conn->prepare(
+                        "UPDATE users
+                         SET password = ?
+                         WHERE user_id = ?"
+                    );
+
+                    $stmt->bind_param(
+                        "si",
+                        $new_password_hash,
+                        $user_id
+                    );
+
+                    $passwordUpdated =
+                        $stmt->execute() &&
+                        $stmt->affected_rows === 1;
 
                     $stmt->close();
 
@@ -138,18 +165,36 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     // INVALIDATE REMEMBER ME TOKENS
                     // ==========================
 
-                    $token_stmt = $conn->prepare(
-                        "DELETE FROM remember_tokens
-                         WHERE user_id = ?"
-                    );
+                    $tokensRevoked = false;
 
-                    $token_stmt->bind_param(
-                        "i",
-                        $user_id
-                    );
+                    if ($passwordUpdated) {
+                        $token_stmt = $conn->prepare(
+                            "DELETE FROM remember_tokens
+                             WHERE user_id = ?"
+                        );
 
-                    $token_stmt->execute();
-                    $token_stmt->close();
+                        $token_stmt->bind_param(
+                            "i",
+                            $user_id
+                        );
+
+                        $tokensRevoked = $token_stmt->execute();
+                        $token_stmt->close();
+                    }
+
+                    if (!$passwordUpdated || !$tokensRevoked) {
+                        throw new RuntimeException(
+                            "Password change transaction failed."
+                        );
+                    }
+
+                    if (!$conn->commit()) {
+                        throw new RuntimeException(
+                            "Unable to commit password change transaction."
+                        );
+                    }
+
+                    $transactionActive = false;
 
                     clearRememberTokenCookie();
 
@@ -160,15 +205,19 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                     session_regenerate_id(true);
 
+                    $_SESSION["change_password_flash"] = [
+                        "message" => "Password changed successfully! 🌱",
+                        "type" => "success"
+                    ];
 
-                    $message =
-                        "Password changed successfully! 🌱";
+                    header("Location: change_password.php");
+                    exit;
 
-                    $message_type = "success";
+                } catch (Throwable $exception) {
 
-                } else {
-
-                    $stmt->close();
+                    if ($transactionActive) {
+                        $conn->rollback();
+                    }
 
                     $message =
                         "Something went wrong while changing your password.";
