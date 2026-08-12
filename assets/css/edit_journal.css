@@ -312,3 +312,45 @@ body.dark .mood-badge {
 body.dark .journal-divider {
   border-top: 2px solid #505168;
 }
+
+.reflection-guide {
+  margin: 25px 0;
+  padding: 20px 22px;
+
+  border-radius: 18px;
+
+  background: #f8f3ed;
+  border: 1px solid #eadfd2;
+}
+
+.reflection-guide-title {
+  margin-bottom: 8px;
+
+  color: #bd7c42;
+
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.reflection-guide p {
+  margin-bottom: 14px;
+
+  color: #806f64;
+
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.reflection-question {
+  padding: 12px 15px;
+
+  border-radius: 12px;
+
+  background: #fffdf9;
+
+  color: #5f5047;
+
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+}

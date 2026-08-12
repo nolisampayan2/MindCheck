@@ -224,6 +224,23 @@ switch ($journal["mood"]) {
 
 </span>
 
+<div class="reflection-guide">
+
+    <div class="reflection-guide-title">
+        🌿 Reflection Guide
+    </div>
+
+    <p>
+        Take a moment to think about what this experience means to you
+        before continuing your reflection.
+    </p>
+
+    <div class="reflection-question">
+        💭 What is one thing you would like to remember about this moment?
+    </div>
+
+</div>
+
 
         <textarea
             name="journal_text"><?php echo htmlspecialchars($journal["journal_text"]); ?></textarea>

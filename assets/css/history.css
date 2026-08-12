@@ -102,7 +102,7 @@ body {
   width: 100%;
   max-width: 1250px;
   margin: 0 auto;
-  padding: 80px 40px;
+  padding: 45px 20px 60px;
 }
 
 /* ==========================
@@ -644,6 +644,22 @@ body {
 ========================================= */
 
 @media (max-width: 700px) {
+  .history-header h1 {
+    font-size: 42px;
+    line-height: 1.1;
+    margin-bottom: 12px;
+  }
+
+  .history-description {
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  .section-tag {
+    font-size: 15px;
+    margin-bottom: 12px;
+  }
+
   .history-search {
     width: 100%;
 
@@ -671,6 +687,34 @@ body {
     width: 100%;
 
     padding: 13px 18px;
+  }
+
+  .entry-top {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 15px;
+  }
+
+  .entry-label {
+    align-self: flex-start;
+  }
+
+  .action-buttons {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .view-btn,
+  .edit-btn,
+  .delete-btn {
+    width: 100%;
+    min-width: 0;
+    height: 40px;
+    padding: 0 6px;
+    border-radius: 12px;
+    font-size: 13px;
   }
 
   /* ==========================
