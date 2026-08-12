@@ -2,14 +2,7 @@
 
 $themeClass = strtolower($journal["theme"] ?? "default");
 
-session_start();
-
-if (!isset($_SESSION["user_id"])) {
-    header("Location: ../auth/login.php");
-    exit;
-}
-
-require_once "../database/connection.php";
+require_once __DIR__ . "/includes/auth_bootstrap.php";
 
 $user_id = $_SESSION["user_id"];
 
