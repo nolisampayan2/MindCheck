@@ -353,6 +353,7 @@ $theme
             <button
                 type="button"
                 class="theme-btn active"
+                aria-pressed="true"
                 data-theme="default">
                 🌿 Calm
             </button>
@@ -360,6 +361,7 @@ $theme
             <button
                 type="button"
                 class="theme-btn"
+                aria-pressed="false"
                 data-theme="ocean">
                 🌊 Ocean
             </button>
@@ -367,6 +369,7 @@ $theme
             <button
                 type="button"
                 class="theme-btn"
+                aria-pressed="false"
                 data-theme="blossom">
                 🌸 Blossom
             </button>
@@ -374,6 +377,7 @@ $theme
             <button
                 type="button"
                 class="theme-btn"
+                aria-pressed="false"
                 data-theme="dark">
                 🌙 Dark
             </button>
@@ -381,6 +385,7 @@ $theme
             <button
                 type="button"
                 class="theme-btn"
+                aria-pressed="false"
                 data-theme="sunny">
                 ☀️ Sunny
             </button>

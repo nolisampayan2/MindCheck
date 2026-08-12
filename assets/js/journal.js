@@ -98,7 +98,10 @@ const themes = {
         "--control-background":"rgba(255, 253, 247, 0.9)",
         "--control-hover":"#edf2e8",
         "--button-text":"#ffffff",
-        "--focus-ring":"rgba(113, 134, 106, 0.42)"
+        "--focus-ring":"rgba(113, 134, 106, 0.42)",
+        "--theme-decoration":"url('../../assets/images/themes/calm/calm-corner.webp')",
+        "--decoration-top":"auto",
+        "--decoration-bottom":"8px"
 
     },
 
@@ -126,7 +129,10 @@ const themes = {
         "--control-background":"rgba(251, 254, 255, 0.92)",
         "--control-hover":"#e4f3f9",
         "--button-text":"#ffffff",
-        "--focus-ring":"rgba(57, 126, 163, 0.4)"
+        "--focus-ring":"rgba(57, 126, 163, 0.4)",
+        "--theme-decoration":"url('../../assets/images/themes/ocean/ocean-corner.webp')",
+        "--decoration-top":"auto",
+        "--decoration-bottom":"8px"
 
     },
 
@@ -154,7 +160,10 @@ const themes = {
         "--control-background":"rgba(255, 250, 253, 0.92)",
         "--control-hover":"#f8e8ee",
         "--button-text":"#ffffff",
-        "--focus-ring":"rgba(168, 101, 127, 0.4)"
+        "--focus-ring":"rgba(168, 101, 127, 0.4)",
+        "--theme-decoration":"url('../../assets/images/themes/blossom/blossom-corner.webp')",
+        "--decoration-top":"8px",
+        "--decoration-bottom":"auto"
 
     },
 
@@ -182,7 +191,10 @@ const themes = {
         "--control-background":"rgba(45, 47, 66, 0.94)",
         "--control-hover":"#3b3b57",
         "--button-text":"#171824",
-        "--focus-ring":"rgba(163, 155, 228, 0.55)"
+        "--focus-ring":"rgba(163, 155, 228, 0.55)",
+        "--theme-decoration":"url('../../assets/images/themes/dark/dark-corner.webp')",
+        "--decoration-top":"8px",
+        "--decoration-bottom":"auto"
 
     },
 
@@ -210,7 +222,10 @@ const themes = {
         "--control-background":"rgba(255, 253, 247, 0.92)",
         "--control-hover":"#f8edcf",
         "--button-text":"#ffffff",
-        "--focus-ring":"rgba(177, 122, 45, 0.42)"
+        "--focus-ring":"rgba(177, 122, 45, 0.42)",
+        "--theme-decoration":"url('../../assets/images/themes/sunny/sunny-corner.webp')",
+        "--decoration-top":"8px",
+        "--decoration-bottom":"auto"
 
     }
 
@@ -220,11 +235,13 @@ themeButtons.forEach(button => {
 
     button.addEventListener("click", () => {
 
-        themeButtons.forEach(btn =>
-            btn.classList.remove("active")
-        );
+        themeButtons.forEach(btn => {
+            btn.classList.remove("active");
+            btn.setAttribute("aria-pressed", "false");
+        });
 
         button.classList.add("active");
+        button.setAttribute("aria-pressed", "true");
         document.getElementById("themeInput").value =
     button.dataset.theme;
 
