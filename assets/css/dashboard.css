@@ -589,6 +589,410 @@ body {
 }
 
 /* ==========================
+   DASHBOARD NAVIGATION
+========================== */
+
+.dashboard-navbar {
+  position: relative;
+}
+
+.dashboard-menu {
+  display: contents;
+}
+
+.dashboard-nav-toggle {
+  display: none;
+}
+
+/* ==========================
+   EMOTIONAL PATTERN CHART
+========================== */
+
+.emotion-chart-container {
+  position: relative;
+  width: 100%;
+  height: 320px;
+}
+
+.emotion-chart-note {
+  margin-top: 12px;
+  color: #8c7a6f;
+  font-size: 0.75rem;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.emotion-text-summary {
+  margin-top: 20px;
+  color: #6f635b;
+}
+
+.emotion-text-summary summary {
+  width: fit-content;
+  color: #a96f3f;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.emotion-text-summary .timeline {
+  margin-top: 18px;
+  list-style: none;
+}
+
+.timeline-mood {
+  display: block;
+  margin-top: 4px;
+  color: #6f635b;
+  font-size: 0.72rem;
+}
+
+.emotion-empty-state {
+  padding: 24px;
+  border: 1px dashed #dfcdbd;
+  border-radius: 16px;
+  background: #fbf5ef;
+  color: #6f635b;
+  line-height: 1.7;
+  text-align: center;
+}
+
+@media (max-width: 1000px) {
+  .bottom-section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .dashboard-navbar {
+    min-height: 72px;
+    padding: 12px 18px;
+    flex-wrap: nowrap;
+    gap: 14px;
+  }
+
+  .brand {
+    min-width: 0;
+    font-size: 1.3rem;
+  }
+
+  .dashboard-nav-toggle {
+    width: 48px;
+    height: 48px;
+    margin-left: auto;
+    padding: 11px;
+    border: 0;
+    border-radius: 14px;
+    background: #f3e4d8;
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    cursor: pointer;
+  }
+
+  .dashboard-nav-toggle span {
+    width: 100%;
+    height: 2px;
+    border-radius: 2px;
+    background: #3e3028;
+    transition: transform 0.25s ease, opacity 0.2s ease;
+  }
+
+  .dashboard-nav-toggle[aria-expanded="true"] span:nth-child(1) {
+    transform: translateY(7px) rotate(45deg);
+  }
+
+  .dashboard-nav-toggle[aria-expanded="true"] span:nth-child(2) {
+    opacity: 0;
+  }
+
+  .dashboard-nav-toggle[aria-expanded="true"] span:nth-child(3) {
+    transform: translateY(-7px) rotate(-45deg);
+  }
+
+  .dashboard-nav-toggle:focus-visible,
+  .dashboard-menu a:focus-visible,
+  .emotion-text-summary summary:focus-visible {
+    outline: 3px solid rgba(197, 139, 85, 0.4);
+    outline-offset: 3px;
+  }
+
+  .dashboard-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 18px;
+    right: 18px;
+    z-index: 20;
+    padding: 18px;
+    border: 1px solid #eee2d8;
+    border-radius: 18px;
+    background: #fffdf9;
+    box-shadow: 0 12px 30px rgba(62, 48, 40, 0.12);
+    display: none;
+  }
+
+  .dashboard-menu.is-open {
+    display: block;
+  }
+
+  .dashboard-nav {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .dashboard-nav a,
+  .logout-btn {
+    width: 100%;
+    min-height: 46px;
+    padding: 11px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .profile-menu {
+    min-width: 0;
+  }
+
+  .profile-menu img,
+  .default-profile-icon {
+    flex: 0 0 36px;
+  }
+
+  .profile-menu > span:last-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .logout-btn {
+    margin-top: 10px;
+  }
+
+  .dashboard-container {
+    padding: 36px 20px 64px;
+  }
+
+  .welcome-section {
+    min-width: 0;
+    margin-bottom: 32px;
+    gap: 18px;
+  }
+
+  .welcome-section > div:first-child {
+    min-width: 0;
+  }
+
+  .welcome-section h1 {
+    font-size: clamp(1.65rem, 8vw, 2rem);
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+
+  .welcome-icon {
+    width: 58px;
+    height: 58px;
+    flex: 0 0 58px;
+    font-size: 1.65rem;
+  }
+
+  .top-cards,
+  .statistics-section {
+    margin-bottom: 44px;
+  }
+
+  .top-cards,
+  .statistics-grid,
+  .bottom-section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .journal-card,
+  .mood-card,
+  .stat-card,
+  .growth-card,
+  .mood-distribution,
+  .calendar-card,
+  .thought-card {
+    min-width: 0;
+    padding: 26px;
+  }
+
+  .section-heading h2,
+  .growth-card h2 {
+    font-size: clamp(1.5rem, 7vw, 1.8rem);
+    line-height: 1.3;
+  }
+
+  .growth-card h2 {
+    margin-bottom: 36px;
+  }
+
+  .dominant-mood {
+    font-size: clamp(2rem, 10vw, 2.5rem);
+    overflow-wrap: anywhere;
+  }
+
+  .emotion-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 12px;
+  }
+
+  .bar-track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .bar-count {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .calendar-grid {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .calendar-header {
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .calendar-header h2 {
+    min-width: 0;
+    font-size: clamp(1.05rem, 5vw, 1.35rem);
+  }
+
+  .calendar-nav-btn {
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+  }
+
+  .calendar-day {
+    min-width: 0;
+    height: 48px;
+    border-radius: 10px;
+  }
+
+  .weekday,
+  .day-number {
+    min-width: 0;
+    font-size: 0.65rem;
+  }
+
+  .emoji {
+    font-size: 1rem;
+  }
+
+  .emotion-chart-container {
+    height: 280px;
+  }
+}
+
+@media (max-width: 480px) {
+  .dashboard-navbar {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .dashboard-menu {
+    right: 16px;
+    left: 16px;
+  }
+
+  .dashboard-container {
+    padding: 30px 16px 52px;
+  }
+
+  .welcome-label,
+  .welcome-text {
+    font-size: 0.875rem;
+  }
+
+  .welcome-icon {
+    display: none;
+  }
+
+  .journal-card,
+  .mood-card,
+  .stat-card,
+  .growth-card,
+  .mood-distribution,
+  .calendar-card,
+  .thought-card {
+    padding: 22px 18px;
+  }
+
+  .primary-btn {
+    width: 100%;
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .stat-card {
+    gap: 14px;
+  }
+
+  .stat-icon {
+    flex: 0 0 50px;
+    width: 50px;
+    height: 50px;
+  }
+
+  .mood-timeline {
+    margin-top: 30px;
+  }
+
+  .emotion-chart-container {
+    height: 250px;
+  }
+
+  .emotion-text-summary .timeline {
+    gap: 12px;
+  }
+
+  .timeline-item {
+    min-width: 52px;
+  }
+
+  .timeline-dot {
+    width: 42px;
+    height: 42px;
+  }
+
+  .calendar-card {
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+
+  .calendar-grid {
+    gap: 3px;
+  }
+
+  .calendar-day {
+    height: 44px;
+  }
+
+  .calendar-header h2 {
+    font-size: 1rem;
+  }
+
+  .calendar-nav-btn {
+    width: 40px;
+    height: 40px;
+    flex-basis: 40px;
+  }
+}
+
+/* ==========================
    PROFILE MENU
 ========================== */
 

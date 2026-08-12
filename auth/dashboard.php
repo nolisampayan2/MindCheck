@@ -578,6 +578,20 @@ $moodTimeline = array_reverse($moodTimeline);
         </div>
 
 
+        <button
+            type="button"
+            class="dashboard-nav-toggle"
+            aria-expanded="false"
+            aria-controls="dashboard-menu"
+            aria-label="Open dashboard navigation">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+
+
+        <div class="dashboard-menu" id="dashboard-menu">
+
         <nav class="dashboard-nav">
 
             <a href="dashboard.php" class="active">
@@ -617,9 +631,11 @@ $moodTimeline = array_reverse($moodTimeline);
         </nav>
 
 
-      <a href="../auth/logout.php" class="logout-btn">
+       <a href="../auth/logout.php" class="logout-btn">
     Log Out
 </a>
+
+        </div>
 
     </header>
 
@@ -847,7 +863,30 @@ $moodTimeline = array_reverse($moodTimeline);
         📈 Your Emotional Pattern
     </p>
 
-    <div class="timeline">
+    <?php if (!empty($moodTimeline)): ?>
+
+        <div class="emotion-chart-container">
+            <canvas
+                id="emotion-pattern-chart"
+                role="img"
+                aria-label="Line chart of your recent emotions by date">
+                Your recent emotional pattern is listed as text below.
+            </canvas>
+        </div>
+
+        <p class="emotion-chart-note">
+            Chart positions only connect emotion categories over time; they are not scores, severity levels, or clinical measurements.
+        </p>
+
+        <script type="application/json" id="emotion-pattern-data"><?= json_encode(
+            $moodTimeline,
+            JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+        ) ?></script>
+
+        <details class="emotion-text-summary">
+            <summary>View emotion history as text</summary>
+
+            <ol class="timeline">
 
         <?php foreach ($moodTimeline as $date => $mood): ?>
 
@@ -884,21 +923,34 @@ $moodTimeline = array_reverse($moodTimeline);
 
             ?>
 
-            <div class="timeline-item">
+            <li class="timeline-item">
 
                 <div class="timeline-dot">
-                    <?= $emoji ?>
+                    <span aria-hidden="true"><?= $emoji ?></span>
                 </div>
 
                 <div class="timeline-date">
                     <?= date("M j", strtotime($date)) ?>
                 </div>
 
-            </div>
+                <span class="timeline-mood">
+                    <?= htmlspecialchars($mood) ?>
+                </span>
+
+            </li>
 
         <?php endforeach; ?>
 
-    </div>
+            </ol>
+        </details>
+
+    <?php else: ?>
+
+        <p class="emotion-empty-state">
+            Your emotional pattern will appear here after you save journal entries with an emotion.
+        </p>
+
+    <?php endif; ?>
 
 </div>
         </div>
@@ -1106,6 +1158,9 @@ $moodTimeline = array_reverse($moodTimeline);
 
 
     </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+    <script src="../assets/js/dashboard.js"></script>
 
 </body>
 
