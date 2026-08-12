@@ -362,6 +362,112 @@ body {
   }
 }
 
+@media (max-width: 480px) {
+  .login-page {
+    min-height: 100svh;
+  }
+
+  .login-container {
+    min-height: auto;
+    padding: 32px clamp(20px, 6vw, 28px) 36px;
+  }
+
+  .login-card {
+    max-width: none;
+  }
+
+  .logo {
+    margin-bottom: 18px;
+    font-size: 1.45rem;
+  }
+
+  .login-header h1 {
+    margin-bottom: 8px;
+    font-size: clamp(1.8rem, 8vw, 2.1rem);
+    line-height: 1.2;
+  }
+
+  .login-header p {
+    margin-bottom: 20px;
+    font-size: 0.9rem;
+    line-height: 1.55;
+  }
+
+  .input-group {
+    margin-bottom: 16px;
+  }
+
+  .input-group input {
+    min-height: 50px;
+    padding: 12px 16px;
+    font-size: 1rem;
+  }
+
+  .password-box input {
+    padding-right: 52px;
+  }
+
+  .toggle-password {
+    right: 6px;
+    width: 44px;
+    height: 44px;
+  }
+
+  .login-options {
+    flex-wrap: wrap;
+    gap: 12px 18px;
+    margin-bottom: 22px;
+    font-size: 0.875rem;
+  }
+
+  .remember-me {
+    line-height: 1.4;
+  }
+
+  .login-btn {
+    min-height: 50px;
+    padding: 13px 16px;
+    font-size: 1rem;
+  }
+
+  .register-link {
+    margin-top: 16px;
+    line-height: 1.5;
+  }
+
+  .back-home {
+    margin-top: 12px;
+    padding: 4px 0;
+  }
+
+  .login-image {
+    min-height: auto;
+    padding: 32px clamp(20px, 6vw, 28px) 36px;
+  }
+
+  .login-illustration {
+    width: min(72%, 260px);
+    margin-bottom: 12px;
+  }
+
+  .illustration-text h2 {
+    margin-bottom: 8px;
+    font-size: 1.4rem;
+    line-height: 1.3;
+  }
+
+  .illustration-text p {
+    font-size: 0.875rem;
+    line-height: 1.55;
+  }
+
+  .login-message {
+    margin-bottom: 20px;
+    padding: 14px 16px;
+    font-size: 0.9rem;
+  }
+}
+
 /* ==========================
    LOGIN MESSAGE
 ========================== */
