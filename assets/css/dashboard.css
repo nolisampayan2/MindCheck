@@ -611,7 +611,15 @@ body {
 .emotion-chart-container {
   position: relative;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   height: 320px;
+}
+
+.emotion-chart-container canvas {
+  display: block;
+  width: 100% !important;
+  max-width: 100%;
 }
 
 .emotion-chart-note {
@@ -1371,11 +1379,11 @@ body {
 
 @media (max-width: 700px) {
   .bottom-section {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .bottom-content {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

@@ -3,34 +3,34 @@
 session_start();
 
 require_once "../database/connection.php";
+require_once __DIR__ . "/includes/remember_me.php";
 
 
 // ==========================
 // REVOKE REMEMBER ME TOKEN
 // ==========================
 
-if (isset($_COOKIE["remember_token"])) {
+if (isset($_COOKIE[REMEMBER_TOKEN_COOKIE])) {
 
-    $token = $_COOKIE["remember_token"];
+    $token = $_COOKIE[REMEMBER_TOKEN_COOKIE];
 
-    $token_hash = hash(
-        "sha256",
-        $token
-    );
+    if (is_string($token) && isValidRememberToken($token)) {
+        $token_hash = hashRememberToken($token);
 
-    $stmt = $conn->prepare(
-        "DELETE FROM remember_tokens
-         WHERE token_hash = ?"
-    );
+        $stmt = $conn->prepare(
+            "DELETE FROM remember_tokens
+             WHERE token_hash = ?"
+        );
 
-    $stmt->bind_param(
-        "s",
-        $token_hash
-    );
+        $stmt->bind_param(
+            "s",
+            $token_hash
+        );
 
-    $stmt->execute();
+        $stmt->execute();
 
-    $stmt->close();
+        $stmt->close();
+    }
 }
 
 
@@ -38,17 +38,7 @@ if (isset($_COOKIE["remember_token"])) {
 // CLEAR REMEMBER ME COOKIE
 // ==========================
 
-setcookie(
-    "remember_token",
-    "",
-    [
-        "expires" => time() - 3600,
-        "path" => "/",
-        "secure" => false,
-        "httponly" => true,
-        "samesite" => "Lax"
-    ]
-);
+clearRememberTokenCookie();
 
 
 // ==========================

@@ -3,6 +3,7 @@
 session_start();
 
 require_once "../database/connection.php";
+require_once __DIR__ . "/includes/remember_me.php";
 
 $message = "";
 $remembered_email = $_COOKIE["remember_email"] ?? "";
@@ -61,25 +62,40 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             // REMEMBER ME
             // ==========================
 
+            $currentRememberToken = $_COOKIE[REMEMBER_TOKEN_COOKIE] ?? null;
+
+            if (
+                is_string($currentRememberToken) &&
+                isValidRememberToken($currentRememberToken)
+            ) {
+                $currentTokenHash = hashRememberToken($currentRememberToken);
+
+                $revokeStmt = $conn->prepare(
+                    "DELETE FROM remember_tokens
+                     WHERE token_hash = ?"
+                );
+
+                $revokeStmt->bind_param("s", $currentTokenHash);
+                $revokeStmt->execute();
+                $revokeStmt->close();
+            }
+
             if ($remember_me) {
 
                 // Generate random token
-                $token = bin2hex(
-                    random_bytes(32)
-                );
+                $token = generateRememberToken();
 
 
                 // Store only the hash in database
-                $token_hash = hash(
-                    "sha256",
-                    $token
-                );
+                $token_hash = hashRememberToken($token);
 
 
                 // Token expires after 30 days
+                $cookieExpires = time() + REMEMBER_TOKEN_LIFETIME;
+
                 $expires_at = date(
                     "Y-m-d H:i:s",
-                    time() + (30 * 24 * 60 * 60)
+                    $cookieExpires
                 );
 
 
@@ -107,7 +123,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 );
 
 
-                $token_stmt->execute();
+                $tokenSaved = $token_stmt->execute();
 
                 $token_stmt->close();
 
@@ -116,17 +132,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 // SAVE TOKEN IN COOKIE
                 // ==========================
 
-                setcookie(
-                    "remember_token",
-                    $token,
-                    [
-                        "expires" => time() + (30 * 24 * 60 * 60),
-                        "path" => "/",
-                        "secure" => false,
-                        "httponly" => true,
-                        "samesite" => "Lax"
-                    ]
-                );
+                if ($tokenSaved) {
+                    setRememberTokenCookie($token, $cookieExpires);
+                } else {
+                    clearRememberTokenCookie();
+                }
 
 
                 // ==========================
@@ -146,6 +156,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 );
 
             } else {
+
+                clearRememberTokenCookie();
 
                 // ==========================
                 // REMOVE SAVED EMAIL

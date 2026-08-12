@@ -3,6 +3,7 @@
 session_start();
 
 require_once "../database/connection.php";
+require_once __DIR__ . "/includes/remember_me.php";
 
 $message = "";
 $security_question = "";
@@ -275,17 +276,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     clearPasswordResetAuthorization();
                     session_regenerate_id(true);
 
-                    setcookie(
-                        "remember_token",
-                        "",
-                        [
-                            "expires" => time() - 3600,
-                            "path" => "/",
-                            "secure" => false,
-                            "httponly" => true,
-                            "samesite" => "Lax"
-                        ]
-                    );
+                    clearRememberTokenCookie();
 
                     $message = "Password reset successfully! You can now login.";
                     $security_question = "";

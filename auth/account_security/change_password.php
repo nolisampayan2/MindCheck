@@ -8,6 +8,7 @@ if (!isset($_SESSION["user_id"])) {
 }
 
 require_once "../../database/connection.php";
+require_once __DIR__ . "/../includes/remember_me.php";
 
 $user_id = $_SESSION["user_id"];
 
@@ -149,6 +150,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                     $token_stmt->execute();
                     $token_stmt->close();
+
+                    clearRememberTokenCookie();
 
 
                     // ==========================
