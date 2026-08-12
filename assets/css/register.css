@@ -478,6 +478,104 @@ body {
   transform: translateY(-2px);
 }
 
+.register-btn:focus-visible,
+.login-link a:focus-visible,
+.back-home:focus-visible,
+.success-btn:focus-visible {
+  outline: 3px solid rgba(169, 111, 63, 0.38);
+  outline-offset: 3px;
+}
+
+@media (max-width: 900px) {
+  .register-image {
+    height: auto;
+    min-height: clamp(360px, 60vw, 480px);
+    position: relative;
+    padding: 36px 30px;
+  }
+
+  .register-illustration {
+    width: min(70%, 360px);
+  }
+}
+
+@media (max-width: 480px) {
+  .register-container {
+    min-height: auto;
+    padding: 30px clamp(18px, 6vw, 24px) 36px;
+  }
+
+  .logo {
+    margin-bottom: 20px;
+    font-size: 1.7rem;
+  }
+
+  .register-header h1 {
+    font-size: clamp(1.9rem, 9vw, 2.25rem);
+    line-height: 1.2;
+  }
+
+  .register-header p {
+    margin-bottom: 20px;
+  }
+
+  .input-group {
+    margin-bottom: 15px;
+  }
+
+  .input-group input,
+  .select-wrapper select {
+    min-height: 50px;
+    font-size: 16px;
+  }
+
+  .select-wrapper select {
+    padding: 12px 48px 12px 16px;
+  }
+
+  .select-arrow {
+    right: 18px;
+  }
+
+  .register-btn {
+    min-height: 50px;
+    font-size: 16px;
+  }
+
+  .login-link a,
+  .back-home {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .register-image {
+    min-height: auto;
+    padding: 32px clamp(18px, 6vw, 24px) 36px;
+  }
+
+  .register-illustration {
+    width: min(72%, 250px);
+    margin-bottom: 18px;
+  }
+
+  .illustration-text h2 {
+    font-size: 1.5rem;
+  }
+
+  .success-modal {
+    padding: 32px 22px;
+    border-radius: 20px;
+  }
+
+  .success-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+  }
+}
+
 /* ==========================
    SUCCESS ANIMATION
 ========================== */

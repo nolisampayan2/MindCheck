@@ -24,6 +24,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         $message = "Passwords do not match.";
 
+    } elseif (strlen($password) < 8) {
+
+        $message = "Password must be at least 8 characters.";
+
     } else {
 
 
@@ -290,6 +294,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                             id="password"
                             name="password"
                             placeholder="Create a password"
+                            minlength="8"
                             required>
 
                     </div>
@@ -306,6 +311,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                             id="confirm-password"
                             name="confirm_password"
                             placeholder="Confirm your password"
+                            minlength="8"
                             required>
 
                     </div>
