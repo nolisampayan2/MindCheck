@@ -30,7 +30,9 @@ body {
 ========================== */
 
 .back-dashboard {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   margin-bottom: 55px;
 
   color: #bd7b42;
@@ -72,6 +74,7 @@ h1 {
 ========================== */
 
 .profile-card {
+  min-width: 0;
   background: #fffdf9;
 
   border-radius: 24px;
@@ -121,12 +124,14 @@ h1 {
   font-size: 27px;
 
   margin-bottom: 5px;
+  overflow-wrap: anywhere;
 }
 
 .profile-role {
   color: #bd7b42;
 
   font-size: 16px;
+  overflow-wrap: anywhere;
 }
 
 /* ==========================
@@ -138,7 +143,7 @@ h1 {
 
   display: grid;
 
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 
   gap: 20px;
 
@@ -146,6 +151,7 @@ h1 {
 }
 
 .info-item {
+  min-width: 0;
   background: #f7f1e8;
 
   padding: 22px;
@@ -163,6 +169,7 @@ h1 {
   font-size: 14px;
 
   margin-bottom: 6px;
+  overflow-wrap: anywhere;
 }
 
 .info-item strong {
@@ -170,6 +177,7 @@ h1 {
 
   color: #3e3028;
 
+  overflow-wrap: anywhere;
   word-break: break-word;
 }
 
@@ -183,7 +191,7 @@ h1 {
   }
 
   h1 {
-    font-size: 44px;
+    font-size: clamp(2rem, 9vw, 2.75rem);
   }
 
   .profile-card {
@@ -200,7 +208,10 @@ h1 {
 ========================== */
 
 .edit-profile-btn {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
 
   margin-top: 30px;
 
@@ -223,6 +234,12 @@ h1 {
   background: #3e3028;
 
   transform: translateY(-2px);
+}
+
+.back-dashboard:focus-visible,
+.edit-profile-btn:focus-visible {
+  outline: 3px solid rgba(189, 123, 66, 0.38);
+  outline-offset: 3px;
 }
 
 /* ==========================
@@ -251,7 +268,7 @@ h1 {
 .achievements-grid {
   display: grid;
 
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 
   gap: 20px;
 }
@@ -261,6 +278,7 @@ h1 {
 ========================== */
 
 .achievement-card {
+  min-width: 0;
   display: flex;
 
   align-items: center;
@@ -313,6 +331,8 @@ h1 {
 ========================== */
 
 .achievement-content {
+  flex: 1;
+  min-width: 0;
   text-align: left;
 }
 
@@ -322,6 +342,7 @@ h1 {
   margin-bottom: 5px;
 
   color: #3e3028;
+  overflow-wrap: anywhere;
 }
 
 .achievement-content p {
@@ -332,6 +353,7 @@ h1 {
   line-height: 1.5;
 
   margin-bottom: 8px;
+  overflow-wrap: anywhere;
 }
 
 /* ==========================
@@ -346,6 +368,7 @@ h1 {
   font-weight: 600;
 
   color: #bd7b42;
+  overflow-wrap: anywhere;
 }
 
 /* ==========================
@@ -380,5 +403,51 @@ h1 {
 
   .achievement-card {
     padding: 18px;
+  }
+}
+
+@media (max-width: 480px) {
+  .profile-container {
+    width: calc(100% - 32px);
+    padding: 28px 0 40px;
+  }
+
+  .back-dashboard {
+    margin-bottom: 34px;
+  }
+
+  .profile-card {
+    padding: 24px 16px;
+    border-radius: 20px;
+  }
+
+  .profile-info {
+    gap: 14px;
+  }
+
+  .info-item {
+    padding: 18px 16px;
+    border-radius: 14px;
+  }
+
+  .edit-profile-btn {
+    width: 100%;
+  }
+
+  .achievements-section {
+    margin-top: 40px;
+  }
+
+  .achievement-card {
+    gap: 14px;
+    padding: 16px;
+    border-radius: 16px;
+  }
+
+  .achievement-icon {
+    width: 54px;
+    height: 54px;
+    border-radius: 15px;
+    font-size: 25px;
   }
 }

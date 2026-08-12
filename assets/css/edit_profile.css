@@ -49,7 +49,9 @@ body {
 ========================== */
 
 .back-dashboard {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 
   margin-bottom: 35px;
 
@@ -100,6 +102,7 @@ body {
 ========================== */
 
 .profile-card {
+  min-width: 0;
   background: #fffdf9;
 
   border-radius: 24px;
@@ -155,6 +158,7 @@ body {
 
   font-size: 27px;
   font-weight: 700;
+  overflow-wrap: anywhere;
 }
 
 /* ==========================
@@ -168,6 +172,7 @@ body {
 
   font-size: 15px;
   font-weight: 500;
+  overflow-wrap: anywhere;
 }
 
 /* ==========================
@@ -176,6 +181,7 @@ body {
 
 .profile-card form {
   width: 100%;
+  min-width: 0;
 
   max-width: 650px;
 
@@ -189,6 +195,7 @@ body {
 ========================== */
 
 .profile-form-group {
+  min-width: 0;
   margin-bottom: 24px;
 }
 
@@ -256,6 +263,9 @@ body {
 
 .profile-form-group input[type="file"] {
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  display: block;
 
   padding: 12px;
 
@@ -296,6 +306,7 @@ body {
   font-size: 12px;
 
   line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 /* ==========================
@@ -304,6 +315,7 @@ body {
 
 .profile-actions {
   display: flex;
+  flex-wrap: wrap;
 
   justify-content: center;
   align-items: center;
@@ -318,7 +330,10 @@ body {
 ========================== */
 
 .cancel-profile-btn {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
 
   padding: 13px 25px;
 
@@ -353,6 +368,10 @@ body {
 ========================== */
 
 .edit-profile-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
   padding: 14px 28px;
 
   border: none;
@@ -385,6 +404,15 @@ body {
   transform: translateY(0);
 }
 
+.back-dashboard:focus-visible,
+.cancel-profile-btn:focus-visible,
+.security-profile-btn:focus-visible,
+.edit-profile-btn:focus-visible,
+.profile-form-group input:focus-visible {
+  outline: 3px solid rgba(189, 123, 66, 0.38);
+  outline-offset: 3px;
+}
+
 /* ==========================
    RESPONSIVE
 ========================== */
@@ -397,7 +425,8 @@ body {
   }
 
   .profile-container > h1 {
-    font-size: 38px;
+    font-size: clamp(2rem, 8.5vw, 2.5rem);
+    overflow-wrap: anywhere;
   }
 
   .profile-card {
@@ -411,9 +440,11 @@ body {
 
   .profile-actions {
     flex-direction: column-reverse;
+    align-items: stretch;
   }
 
   .cancel-profile-btn,
+  .security-profile-btn,
   .edit-profile-btn {
     width: 100%;
 
@@ -448,4 +479,55 @@ body {
 .security-profile-btn:hover {
   background: #ead9c5;
   transform: translateY(-2px);
+}
+
+@media (max-width: 700px) {
+  .profile-form-group input[type="text"],
+  .profile-form-group input[type="email"],
+  .profile-form-group input[type="file"] {
+    font-size: 16px;
+  }
+
+  .security-profile-btn {
+    width: 100%;
+    min-height: 48px;
+    text-align: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .profile-container {
+    width: calc(100% - 32px);
+    padding: 28px 0 40px;
+  }
+
+  .back-dashboard {
+    margin-bottom: 28px;
+  }
+
+  .profile-card {
+    padding: 24px 16px;
+    border-radius: 20px;
+  }
+
+  .profile-avatar {
+    width: 96px;
+    height: 96px;
+  }
+
+  .profile-form-group input[type="file"] {
+    padding: 10px;
+  }
+
+  .profile-actions {
+    gap: 12px;
+    margin-top: 26px;
+  }
+
+  .cancel-profile-btn,
+  .security-profile-btn,
+  .edit-profile-btn {
+    min-height: 50px;
+    padding: 12px 16px;
+  }
 }

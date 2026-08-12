@@ -45,7 +45,9 @@ body {
 ========================== */
 
 .back-profile {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 
   margin-bottom: 40px;
 
@@ -157,6 +159,7 @@ body {
 
 .security-card {
   display: flex;
+  min-width: 0;
 
   align-items: center;
 
@@ -209,6 +212,7 @@ body {
 
 .security-card-content {
   flex: 1;
+  min-width: 0;
 }
 
 .security-card h2 {
@@ -217,6 +221,7 @@ body {
   color: #3e3028;
 
   font-size: 22px;
+  overflow-wrap: anywhere;
 }
 
 .security-card p {
@@ -227,6 +232,7 @@ body {
   font-size: 15px;
 
   line-height: 1.6;
+  overflow-wrap: anywhere;
 }
 
 /* ==========================
@@ -234,7 +240,10 @@ body {
 ========================== */
 
 .security-btn {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
 
   padding: 11px 20px;
 
@@ -260,6 +269,12 @@ body {
   box-shadow: 0 7px 16px rgba(189, 123, 66, 0.2);
 }
 
+.back-profile:focus-visible,
+.security-btn:focus-visible {
+  outline: 3px solid rgba(189, 123, 66, 0.38);
+  outline-offset: 3px;
+}
+
 /* ==========================
    MOBILE
 ========================== */
@@ -272,7 +287,8 @@ body {
   }
 
   .security-header h1 {
-    font-size: 38px;
+    font-size: clamp(2rem, 8.5vw, 2.5rem);
+    overflow-wrap: anywhere;
   }
 
   .security-description {
@@ -302,5 +318,33 @@ body {
     width: 100%;
 
     text-align: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .security-container {
+    width: calc(100% - 32px);
+    padding: 28px 0 42px;
+  }
+
+  .back-profile {
+    margin-bottom: 30px;
+  }
+
+  .security-header {
+    margin-bottom: 30px;
+  }
+
+  .security-card {
+    gap: 14px;
+    padding: 20px 18px;
+    border-radius: 18px;
+  }
+
+  .security-card-icon {
+    width: 50px;
+    height: 50px;
+    border-radius: 15px;
+    font-size: 23px;
   }
 }
