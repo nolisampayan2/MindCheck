@@ -25,13 +25,16 @@ promptCards.forEach(card => {
 
     card.addEventListener("click", () => {
 
-        promptCards.forEach(item =>
-            item.classList.remove("selected")
-        );
+        promptCards.forEach(item => {
+            item.classList.remove("selected");
+            item.setAttribute("aria-pressed", "false");
+        });
 
         card.classList.add("selected");
+        card.setAttribute("aria-pressed", "true");
 
         selectedPromptText = card.dataset.prompt;
+        continueBtn.disabled = false;
 
     });
 

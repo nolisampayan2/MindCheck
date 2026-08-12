@@ -211,7 +211,9 @@ $theme
             <div class="prompt-grid">
 
                 <button
+                    type="button"
                     class="prompt-card"
+                    aria-pressed="false"
                     data-prompt="How are you feeling today?">
 
                     <span class="prompt-card-icon">
@@ -226,7 +228,9 @@ $theme
 
 
                 <button
+                    type="button"
                     class="prompt-card"
+                    aria-pressed="false"
                     data-prompt="What has been on your mind lately?">
 
                     <span class="prompt-card-icon">
@@ -241,7 +245,9 @@ $theme
 
 
                 <button
+                    type="button"
                     class="prompt-card"
+                    aria-pressed="false"
                     data-prompt="What is one thing you are grateful for?">
 
                     <span class="prompt-card-icon">
@@ -256,7 +262,9 @@ $theme
 
 
                 <button
+                    type="button"
                     class="prompt-card"
+                    aria-pressed="false"
                     data-prompt="Write freely">
 
                     <span class="prompt-card-icon">
@@ -273,8 +281,10 @@ $theme
 
 
             <button
+                type="button"
                 class="continue-btn"
-                id="continueBtn">
+                id="continueBtn"
+                disabled>
 
                 Continue →
 
