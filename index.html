@@ -37,19 +37,33 @@
           <span>MindCheck</span>
         </a>
 
-        <nav>
-          <ul class="nav-links">
-            <li><a href="#home">Home</a></li>
-            <li><a href="#features">Features</a></li>
-            <li><a href="#about">About</a></li>
-            <li><a href="#contact">Contact</a></li>
-          </ul>
-        </nav>
+        <button
+          class="nav-toggle"
+          type="button"
+          aria-expanded="false"
+          aria-controls="mobile-navigation"
+          aria-label="Open navigation menu"
+        >
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
 
-        <div class="nav-buttons">
-          <a href="auth/login.php" class="btn-login"> Login </a>
+        <div class="mobile-menu" id="mobile-navigation">
+          <nav aria-label="Primary navigation">
+            <ul class="nav-links">
+              <li><a href="#home">Home</a></li>
+              <li><a href="#features">Features</a></li>
+              <li><a href="#about">About</a></li>
+              <li><a href="#contact">Contact</a></li>
+            </ul>
+          </nav>
 
-          <a href="auth/register.php" class="btn-register"> Register </a>
+          <div class="nav-buttons">
+            <a href="auth/login.php" class="btn-login"> Login </a>
+
+            <a href="auth/register.php" class="btn-register"> Register </a>
+          </div>
         </div>
       </div>
     </header>

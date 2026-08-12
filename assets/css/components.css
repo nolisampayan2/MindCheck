@@ -9,6 +9,7 @@
   margin: 20px auto;
 
   border-radius: 25px;
+  position: relative;
 }
 
 .nav-container {
@@ -32,6 +33,14 @@
 
 .logo span {
   font-size: 34px;
+}
+
+.mobile-menu {
+  display: contents;
+}
+
+.nav-toggle {
+  display: none;
 }
 
 .nav-links {
