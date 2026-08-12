@@ -11,6 +11,12 @@ require_once "../database/connection.php";
 
 $user_id = $_SESSION["user_id"];
 
+if (!isset($_SESSION["csrf_token"]) || !is_string($_SESSION["csrf_token"])) {
+    $_SESSION["csrf_token"] = bin2hex(random_bytes(32));
+}
+
+$csrfToken = $_SESSION["csrf_token"];
+
 /* ==========================
    SEARCH + MOOD FILTER
 ========================== */
@@ -396,7 +402,12 @@ $themeClass = strtolower($row["theme"] ?? "default");
 
     <div class="action-buttons">
  <a
-    href="view_journal.php?id=<?php echo $row["id"]; ?>"
+    href="view_journal.php?<?= htmlspecialchars(http_build_query([
+        "id" => $row["id"],
+        "page" => $currentPage,
+        "mood" => $selectedMood,
+        "search" => $search
+    ], "", "&", PHP_QUERY_RFC3986)) ?>"
     class="view-btn">
 
     👁️ View
@@ -406,14 +417,23 @@ $themeClass = strtolower($row["theme"] ?? "default");
             ✏️ Edit
         </a>
 
-        <a
-            href="journal/delete_journal.php?id=<?php echo $row["id"]; ?>"
-            class="delete-btn"
-            onclick="return confirm('Are you sure you want to permanently delete this journal entry?');">
+        <form
+            method="POST"
+            action="journal/delete_journal.php"
+            class="delete-form"
+            onsubmit="return confirm('Are you sure you want to permanently delete this journal entry?');">
 
-            🗑 Delete
+            <input type="hidden" name="journal_id" value="<?= (int)$row["id"] ?>">
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>">
+            <input type="hidden" name="return_page" value="<?= $currentPage ?>">
+            <input type="hidden" name="return_mood" value="<?= htmlspecialchars($selectedMood) ?>">
+            <input type="hidden" name="return_search" value="<?= htmlspecialchars($search) ?>">
 
-        </a>
+            <button type="submit" class="delete-btn">
+                🗑 Delete
+            </button>
+
+        </form>
 
     </div>
 

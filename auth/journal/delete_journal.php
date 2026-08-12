@@ -12,7 +12,25 @@ if (!isset($_SESSION["user_id"])) {
 require_once "../../database/connection.php";
 $user_id = $_SESSION["user_id"];
 
-$journal_id = (int)($_GET["id"] ?? 0);
+if ($_SERVER["REQUEST_METHOD"] !== "POST") {
+    http_response_code(405);
+    header("Allow: POST");
+    exit("Method Not Allowed");
+}
+
+$submittedToken = $_POST["csrf_token"] ?? null;
+$sessionToken = $_SESSION["csrf_token"] ?? null;
+
+if (
+    !is_string($submittedToken) ||
+    !is_string($sessionToken) ||
+    !hash_equals($sessionToken, $submittedToken)
+) {
+    http_response_code(403);
+    exit("Invalid request token");
+}
+
+$journal_id = (int)($_POST["journal_id"] ?? 0);
 
 
 $stmt = $conn->prepare(
@@ -35,7 +53,43 @@ $stmt->execute();
 
 $stmt->close();
 
-header("Location: ../history.php");
+$allowedMoods = [
+    "All",
+    "Happy",
+    "Sad",
+    "Anxious",
+    "Calm",
+    "Angry"
+];
+
+$returnPage = isset($_POST["return_page"])
+    ? max(1, (int)$_POST["return_page"])
+    : 1;
+
+$returnMood = isset($_POST["return_mood"]) && is_string($_POST["return_mood"])
+    ? $_POST["return_mood"]
+    : "All";
+
+if (!in_array($returnMood, $allowedMoods, true)) {
+    $returnMood = "All";
+}
+
+$returnSearch = isset($_POST["return_search"]) && is_string($_POST["return_search"])
+    ? trim($_POST["return_search"])
+    : "";
+
+$historyQuery = http_build_query(
+    [
+        "page" => $returnPage,
+        "mood" => $returnMood,
+        "search" => $returnSearch
+    ],
+    "",
+    "&",
+    PHP_QUERY_RFC3986
+);
+
+header("Location: ../history.php?" . $historyQuery);
 
 exit;
 

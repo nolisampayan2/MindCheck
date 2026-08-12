@@ -13,6 +13,25 @@ require_once "../database/connection.php";
 
 $user_id = $_SESSION["user_id"];
 
+if (!isset($_SESSION["csrf_token"]) || !is_string($_SESSION["csrf_token"])) {
+    $_SESSION["csrf_token"] = bin2hex(random_bytes(32));
+}
+
+$csrfToken = $_SESSION["csrf_token"];
+
+$allowedReturnMoods = ["All", "Happy", "Sad", "Anxious", "Calm", "Angry"];
+$returnPage = isset($_GET["page"]) ? max(1, (int)$_GET["page"]) : 1;
+$returnMood = isset($_GET["mood"]) && is_string($_GET["mood"])
+    ? $_GET["mood"]
+    : "All";
+$returnSearch = isset($_GET["search"]) && is_string($_GET["search"])
+    ? trim($_GET["search"])
+    : "";
+
+if (!in_array($returnMood, $allowedReturnMoods, true)) {
+    $returnMood = "All";
+}
+
 
 /* ==========================
    GET JOURNAL ID
@@ -220,13 +239,22 @@ $themeClass = strtolower(
             </a>
 
 
-            <a
-                href="journal/delete_journal.php?id=<?= $journal["id"] ?>"
-                class="delete-btn"
-                onclick="return confirm('Are you sure you want to permanently delete this journal entry?');"
+            <form
+                method="POST"
+                action="journal/delete_journal.php"
+                class="delete-form"
+                onsubmit="return confirm('Are you sure you want to permanently delete this journal entry?');"
             >
-                🗑 Delete
-            </a>
+                <input type="hidden" name="journal_id" value="<?= (int)$journal["id"] ?>">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>">
+                <input type="hidden" name="return_page" value="<?= $returnPage ?>">
+                <input type="hidden" name="return_mood" value="<?= htmlspecialchars($returnMood) ?>">
+                <input type="hidden" name="return_search" value="<?= htmlspecialchars($returnSearch) ?>">
+
+                <button type="submit" class="delete-btn">
+                    🗑 Delete
+                </button>
+            </form>
 
         </div>
 
