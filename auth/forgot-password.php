@@ -1,5 +1,7 @@
 <?php
 
+session_start();
+
 require_once "../database/connection.php";
 
 $message = "";
@@ -20,13 +22,77 @@ $questions = [
 
 ];
 
+$resetAuthorizationLifetime = 15 * 60;
+
+function clearPasswordResetAuthorization(): void
+{
+    unset($_SESSION["password_reset"]);
+}
+
+function getValidPasswordResetAuthorization(): ?array
+{
+    $authorization = $_SESSION["password_reset"] ?? null;
+
+    if (
+        !is_array($authorization) ||
+        !isset(
+            $authorization["user_id"],
+            $authorization["email"],
+            $authorization["security_question"],
+            $authorization["expires_at"],
+            $authorization["csrf_token"]
+        ) ||
+        !is_int($authorization["user_id"]) ||
+        $authorization["user_id"] < 1 ||
+        !is_string($authorization["email"]) ||
+        !is_string($authorization["security_question"]) ||
+        !is_int($authorization["expires_at"]) ||
+        !is_string($authorization["csrf_token"]) ||
+        $authorization["expires_at"] <= time()
+    ) {
+        clearPasswordResetAuthorization();
+        return null;
+    }
+
+    return $authorization;
+}
+
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
-    $email = trim($_POST["email"]);
+    $email = isset($_POST["email"]) && is_string($_POST["email"])
+        ? trim($_POST["email"])
+        : "";
+
+    if (isset($_POST["cancel_password_reset"])) {
+        $authorization = getValidPasswordResetAuthorization();
+        $submittedCsrfToken = $_POST["csrf_token"] ?? null;
+
+        if ($authorization === null) {
+            clearPasswordResetAuthorization();
+            session_regenerate_id(true);
+            header("Location: login.php");
+            exit;
+        }
+
+        if (
+            !is_string($submittedCsrfToken) ||
+            !hash_equals($authorization["csrf_token"], $submittedCsrfToken)
+        ) {
+            http_response_code(403);
+            exit("Invalid request token");
+        }
+
+        clearPasswordResetAuthorization();
+        session_regenerate_id(true);
+        header("Location: login.php");
+        exit;
+    }
 
 
     // STEP 1: FIND ACCOUNT
     if (isset($_POST["find_account"])) {
+
+        clearPasswordResetAuthorization();
 
         $sql = "SELECT security_question
                 FROM users
@@ -60,9 +126,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     // STEP 2: VERIFY SECURITY ANSWER
     if (isset($_POST["verify_answer"])) {
 
-        $security_answer = trim($_POST["security_answer"]);
+        clearPasswordResetAuthorization();
 
-        $sql = "SELECT security_question, security_answer
+        $security_answer = isset($_POST["security_answer"]) && is_string($_POST["security_answer"])
+            ? trim($_POST["security_answer"])
+            : "";
+
+        $sql = "SELECT user_id, email, security_question, security_answer
                 FROM users
                 WHERE email = ?";
 
@@ -87,9 +157,21 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 $security_answer_hash
             )) {
 
+                session_regenerate_id(true);
+
+                $_SESSION["password_reset"] = [
+                    "user_id" => (int)$user["user_id"],
+                    "email" => $user["email"],
+                    "security_question" => $user["security_question"],
+                    "expires_at" => time() + $resetAuthorizationLifetime,
+                    "csrf_token" => bin2hex(random_bytes(32))
+                ];
+
                 $message = "Security answer verified successfully!";
 
                 $show_reset_form = true;
+
+                $email = $user["email"];
 
             } else {
 
@@ -111,62 +193,126 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     // STEP 3: RESET PASSWORD
     if (isset($_POST["reset_password"])) {
 
-        $new_password = $_POST["new_password"];
+        $authorization = getValidPasswordResetAuthorization();
 
-        $confirm_password = $_POST["confirm_password"];
+        $submittedCsrfToken = $_POST["csrf_token"] ?? null;
 
-
-        if ($new_password !== $confirm_password) {
-
-            $message = "Passwords do not match.";
-
-            $show_reset_form = true;
-
-        } elseif (strlen($new_password) < 8) {
-
-            $message = "Password must be at least 8 characters.";
-
-            $show_reset_form = true;
-
+        if (
+            $authorization === null ||
+            !is_string($submittedCsrfToken) ||
+            !hash_equals($authorization["csrf_token"], $submittedCsrfToken)
+        ) {
+            clearPasswordResetAuthorization();
+            $message = "Your password reset session is invalid or has expired. Please start again.";
         } else {
 
-            $hashed_password = password_hash(
-                $new_password,
-                PASSWORD_DEFAULT
-            );
+            $email = $authorization["email"];
+            $security_question = $authorization["security_question"];
+            $show_reset_form = true;
 
-            $sql = "UPDATE users
-                    SET password = ?
-                    WHERE email = ?";
+            $new_password = isset($_POST["new_password"]) && is_string($_POST["new_password"])
+                ? $_POST["new_password"]
+                : "";
 
-            $stmt = $conn->prepare($sql);
+            $confirm_password = isset($_POST["confirm_password"]) && is_string($_POST["confirm_password"])
+                ? $_POST["confirm_password"]
+                : "";
 
-            $stmt->bind_param(
-                "ss",
-                $hashed_password,
-                $email
-            );
 
-            if ($stmt->execute()) {
+            if ($new_password !== $confirm_password) {
 
-                $message = "Password reset successfully! You can now login.";
+                $message = "Passwords do not match.";
 
-                $security_question = "";
+            } elseif (strlen($new_password) < 8) {
 
-                $show_reset_form = false;
+                $message = "Password must be at least 8 characters.";
 
             } else {
 
-                $message = "Something went wrong. Please try again.";
+                $hashed_password = password_hash(
+                    $new_password,
+                    PASSWORD_DEFAULT
+                );
+
+                $conn->begin_transaction();
+
+                $passwordUpdated = false;
+                $tokensRevoked = false;
+
+                $sql = "UPDATE users
+                        SET password = ?
+                        WHERE user_id = ?";
+
+                $stmt = $conn->prepare($sql);
+
+                $stmt->bind_param(
+                    "si",
+                    $hashed_password,
+                    $authorization["user_id"]
+                );
+
+                $passwordUpdated = $stmt->execute() && $stmt->affected_rows === 1;
+                $stmt->close();
+
+                if ($passwordUpdated) {
+                    $tokenStmt = $conn->prepare(
+                        "DELETE FROM remember_tokens
+                         WHERE user_id = ?"
+                    );
+
+                    $tokenStmt->bind_param(
+                        "i",
+                        $authorization["user_id"]
+                    );
+
+                    $tokensRevoked = $tokenStmt->execute();
+                    $tokenStmt->close();
+                }
+
+                if ($passwordUpdated && $tokensRevoked) {
+                    $conn->commit();
+
+                    clearPasswordResetAuthorization();
+                    session_regenerate_id(true);
+
+                    setcookie(
+                        "remember_token",
+                        "",
+                        [
+                            "expires" => time() - 3600,
+                            "path" => "/",
+                            "secure" => false,
+                            "httponly" => true,
+                            "samesite" => "Lax"
+                        ]
+                    );
+
+                    $message = "Password reset successfully! You can now login.";
+                    $security_question = "";
+                    $email = "";
+                    $show_reset_form = false;
+                } else {
+                    $conn->rollback();
+                    clearPasswordResetAuthorization();
+                    $security_question = "";
+                    $email = "";
+                    $show_reset_form = false;
+                    $message = "Something went wrong. Please start the password reset again.";
+                }
 
             }
-
-            $stmt->close();
-
         }
 
     }
 
+}
+
+$activeResetAuthorization = getValidPasswordResetAuthorization();
+
+if ($activeResetAuthorization !== null && $message !== "Password reset successfully! You can now login.") {
+    $email = $activeResetAuthorization["email"];
+    $security_question = $activeResetAuthorization["security_question"];
+    $show_reset_form = true;
 }
 
 ?>
@@ -351,8 +497,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                                     <input
                                         type="hidden"
-                                        name="email"
-                                        value="<?php echo htmlspecialchars($email); ?>">
+                                        name="csrf_token"
+                                        value="<?php echo htmlspecialchars($activeResetAuthorization["csrf_token"] ?? ""); ?>">
 
 
                                     <div class="input-group">
@@ -413,13 +559,33 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                 <!-- BACK TO LOGIN -->
 
-                <a
-                    href="login.php"
-                    class="back-login">
+                <?php if ($activeResetAuthorization !== null): ?>
 
-                    ← Back to Login
+                    <form method="POST" class="cancel-reset-form">
+                        <input
+                            type="hidden"
+                            name="csrf_token"
+                            value="<?php echo htmlspecialchars($activeResetAuthorization["csrf_token"]); ?>">
 
-                </a>
+                        <button
+                            type="submit"
+                            name="cancel_password_reset"
+                            class="back-login">
+                            ← Back to Login
+                        </button>
+                    </form>
+
+                <?php else: ?>
+
+                    <a
+                        href="login.php"
+                        class="back-login">
+
+                        ← Back to Login
+
+                    </a>
+
+                <?php endif; ?>
 
             </div>
 
