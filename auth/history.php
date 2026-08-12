@@ -254,9 +254,14 @@ $result = $stmt->get_result();
 
     <div class="search-box">
 
-        <span class="search-icon">🔍</span>
+        <label for="history-search-input" class="visually-hidden">
+            Search journal entries
+        </label>
+
+        <span class="search-icon" aria-hidden="true">🔍</span>
 
         <input
+            id="history-search-input"
             type="text"
             name="search"
             placeholder="Search your journal entries..."
@@ -290,37 +295,43 @@ $result = $stmt->get_result();
 
         <a
     href="?mood=All<?= $search !== '' ? '&search=' . urlencode($search) : '' ?>"
-    class="<?= $selectedMood == 'All' ? 'active-filter' : '' ?>">
+    class="<?= $selectedMood == 'All' ? 'active-filter' : '' ?>"
+    <?= $selectedMood == 'All' ? 'aria-current="true"' : '' ?>>
     🌈 All
 </a>
 
 <a
     href="?mood=Happy<?= $search !== '' ? '&search=' . urlencode($search) : '' ?>"
-    class="<?= $selectedMood == 'Happy' ? 'active-filter' : '' ?>">
+    class="<?= $selectedMood == 'Happy' ? 'active-filter' : '' ?>"
+    <?= $selectedMood == 'Happy' ? 'aria-current="true"' : '' ?>>
     😊 Happy
 </a>
 
 <a
     href="?mood=Sad<?= $search !== '' ? '&search=' . urlencode($search) : '' ?>"
-    class="<?= $selectedMood == 'Sad' ? 'active-filter' : '' ?>">
+    class="<?= $selectedMood == 'Sad' ? 'active-filter' : '' ?>"
+    <?= $selectedMood == 'Sad' ? 'aria-current="true"' : '' ?>>
     😢 Sad
 </a>
 
 <a
     href="?mood=Anxious<?= $search !== '' ? '&search=' . urlencode($search) : '' ?>"
-    class="<?= $selectedMood == 'Anxious' ? 'active-filter' : '' ?>">
+    class="<?= $selectedMood == 'Anxious' ? 'active-filter' : '' ?>"
+    <?= $selectedMood == 'Anxious' ? 'aria-current="true"' : '' ?>>
     😰 Anxious
 </a>
 
 <a
     href="?mood=Calm<?= $search !== '' ? '&search=' . urlencode($search) : '' ?>"
-    class="<?= $selectedMood == 'Calm' ? 'active-filter' : '' ?>">
+    class="<?= $selectedMood == 'Calm' ? 'active-filter' : '' ?>"
+    <?= $selectedMood == 'Calm' ? 'aria-current="true"' : '' ?>>
     😌 Calm
 </a>
 
 <a
     href="?mood=Angry<?= $search !== '' ? '&search=' . urlencode($search) : '' ?>"
-    class="<?= $selectedMood == 'Angry' ? 'active-filter' : '' ?>">
+    class="<?= $selectedMood == 'Angry' ? 'active-filter' : '' ?>"
+    <?= $selectedMood == 'Angry' ? 'aria-current="true"' : '' ?>>
     😡 Angry
 </a>
 
@@ -412,8 +423,6 @@ $themeClass = strtolower($row["theme"] ?? "default");
     <?php echo htmlspecialchars($row["prompt"]); ?>
 </h2>
 
-</div>
-
 
                 <p class="journal-text">
 
@@ -428,7 +437,9 @@ $themeClass = strtolower($row["theme"] ?? "default");
                 </p>
 
 
-                <small class="entry-date">
+                <time
+                    class="entry-date"
+                    datetime="<?= htmlspecialchars(date("c", strtotime($row["created_at"]))) ?>">
 
                     <?php
 
@@ -439,7 +450,7 @@ $themeClass = strtolower($row["theme"] ?? "default");
 
                     ?>
 
-                </small>
+                </time>
 
             </article>
 
@@ -473,7 +484,7 @@ $themeClass = strtolower($row["theme"] ?? "default");
 
 <?php if ($totalEntries > 0): ?>
 
-    <div class="history-pagination">
+    <nav class="history-pagination" aria-label="Journal history pagination">
 
         <p class="pagination-info">
 
@@ -512,7 +523,8 @@ $themeClass = strtolower($row["theme"] ?? "default");
 
                     <a
                         href="?page=<?= $page ?>&mood=<?= urlencode($selectedMood) ?>&search=<?= urlencode($search) ?>"
-                        class="page-btn <?= $page == $currentPage ? 'active-page' : '' ?>">
+                        class="page-btn <?= $page == $currentPage ? 'active-page' : '' ?>"
+                        <?= $page == $currentPage ? 'aria-current="page"' : '' ?>>
 
                         <?= $page ?>
 
@@ -538,7 +550,7 @@ $themeClass = strtolower($row["theme"] ?? "default");
 
         <?php endif; ?>
 
-    </div>
+    </nav>
 
 <?php endif; ?>
 </main>
