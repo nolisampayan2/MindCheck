@@ -147,12 +147,12 @@ body {
 
 .journal-entry.dark .edit-btn {
   background: #403d5e;
-  border: 2px solid #7d6cff;
+  border: 2px solid #9188d8;
   color: white;
 }
 
 .journal-entry.dark .edit-btn:hover {
-  background: #7d6cff;
+  background: #9188d8;
   color: white;
 }
 
@@ -360,23 +360,23 @@ body {
 
 .journal-entry.default,
 .journal-entry.calm {
-  background: #f7fcf8;
-  border-left: 8px solid #48c9b0;
+  background: linear-gradient(135deg, #fffdf7, #f1f4ec);
+  border-left: 8px solid #71866a;
 }
 
 .journal-entry.ocean {
-  background: linear-gradient(180deg, #f7fdff, #e7f7ff);
-  border-left: 8px solid #4ea5d9;
+  background: linear-gradient(135deg, #fbfeff, #e8f4f9);
+  border-left: 8px solid #397ea3;
 }
 
 .journal-entry.blossom {
-  background: #fff5fa;
-  border-left: 8px solid #d88cb3;
+  background: linear-gradient(135deg, #fffafd, #f8eaf0);
+  border-left: 8px solid #a8657f;
 }
 
 .journal-entry.sunny {
-  background: #fffceb;
-  border-left: 8px solid #f2b84b;
+  background: linear-gradient(135deg, #fffdf6, #f8efd5);
+  border-left: 8px solid #b17a2d;
 }
 
 /* ==========================
@@ -384,8 +384,8 @@ body {
 ========================== */
 
 .journal-entry.dark {
-  background: #2b2c38;
-  border-left: 8px solid #7d6cff;
+  background: linear-gradient(135deg, #292b3d, #242538);
+  border-left: 8px solid #9188d8;
   color: #ffffff;
 }
 
@@ -448,12 +448,12 @@ body {
 
 .journal-entry.dark .view-btn {
   background: #403d5e;
-  border: 2px solid #7d6cff;
+  border: 2px solid #9188d8;
   color: #b9b3ff;
 }
 
 .journal-entry.dark .view-btn:hover {
-  background: #7d6cff;
+  background: #9188d8;
   color: white;
 
   transform: translateY(-2px);
