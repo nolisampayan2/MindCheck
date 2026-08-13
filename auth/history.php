@@ -14,8 +14,12 @@ $csrfToken = $_SESSION["csrf_token"];
    SEARCH + MOOD FILTER
 ========================== */
 
-$selectedMood = $_GET["mood"] ?? "All";
-$search = trim($_GET["search"] ?? "");
+$selectedMood = isset($_GET["mood"]) && is_string($_GET["mood"])
+    ? $_GET["mood"]
+    : "All";
+$search = isset($_GET["search"]) && is_string($_GET["search"])
+    ? trim($_GET["search"])
+    : "";
 
 
 /* ==========================
@@ -39,7 +43,8 @@ $allowedMoods = [
     "Sad",
     "Anxious",
     "Calm",
-    "Angry"
+    "Angry",
+    "Neutral"
 ];
 
 if (!in_array($selectedMood, $allowedMoods, true)) {
@@ -50,6 +55,15 @@ if (!in_array($selectedMood, $allowedMoods, true)) {
 /* ==========================
    BUILD SEARCH CONDITIONS
 ========================== */
+
+$effectiveEmotionSQL = "
+    CASE
+        WHEN ai_analysis_status = 'complete'
+        AND BINARY ai_emotion IN ('Happy', 'Sad', 'Anxious', 'Angry', 'Calm', 'Neutral')
+        THEN ai_emotion
+        ELSE mood
+    END
+";
 
 $conditions = [
     "user_id = ?"
@@ -87,7 +101,7 @@ if ($search !== "") {
 
 if ($selectedMood !== "All") {
 
-    $conditions[] = "mood = ?";
+    $conditions[] = "($effectiveEmotionSQL) = ?";
 
     $types .= "s";
 
@@ -159,7 +173,10 @@ $sql = "
         journal_text,
         mood,
         theme,
-        created_at
+        created_at,
+        ai_emotion,
+        ai_analysis_status,
+        ($effectiveEmotionSQL) AS effective_emotion
 
     FROM journal_entries
 
@@ -334,6 +351,13 @@ $result = $stmt->get_result();
     😡 Angry
 </a>
 
+<a
+    href="?mood=Neutral<?= $search !== '' ? '&search=' . urlencode($search) : '' ?>"
+    class="<?= $selectedMood == 'Neutral' ? 'active-filter' : '' ?>"
+    <?= $selectedMood == 'Neutral' ? 'aria-current="true"' : '' ?>>
+    😐 Neutral
+</a>
+
     </div>
 
 
@@ -349,7 +373,14 @@ $result = $stmt->get_result();
 
             <?php
 
-            $borderClass = strtolower($row["mood"] ?? "neutral");
+            $effectiveEmotion = in_array(
+                $row["effective_emotion"] ?? "",
+                array_slice($allowedMoods, 1),
+                true
+            )
+                ? $row["effective_emotion"]
+                : "Neutral";
+            $borderClass = strtolower($effectiveEmotion);
 $themeClass = strtolower($row["theme"] ?? "default");
 
             ?>
@@ -362,7 +393,7 @@ $themeClass = strtolower($row["theme"] ?? "default");
 
         <?php
 
-        switch ($row["mood"]) {
+        switch ($effectiveEmotion) {
 
             case "Happy":
                 echo "😊 Happy";
