@@ -27,7 +27,12 @@ $stmt->close();
 $achievementStmt = $conn->prepare("
     SELECT
         COUNT(*) AS total_entries,
-        COUNT(DISTINCT mood) AS unique_moods
+        COUNT(DISTINCT CASE
+            WHEN ai_analysis_status = 'complete'
+            AND BINARY ai_emotion IN ('Happy', 'Sad', 'Anxious', 'Angry', 'Calm', 'Neutral')
+            THEN ai_emotion
+            ELSE mood
+        END) AS unique_moods
     FROM journal_entries
     WHERE user_id = ?
 ");
