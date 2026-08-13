@@ -1,8 +1,31 @@
 <?php
 
 require_once __DIR__ . "/../includes/auth_bootstrap.php";
+require_once __DIR__ . "/../includes/journal_ai_service.php";
 
 $user_id = $_SESSION["user_id"];
+
+const JOURNAL_MAX_CHARACTERS = 5000;
+
+$allowedPrompts = [
+    "How are you feeling today?",
+    "What has been on your mind lately?",
+    "What is one thing you are grateful for?",
+    "Write freely",
+];
+$allowedThemes = ["default", "ocean", "blossom", "dark", "sunny"];
+
+if (!isset($_SESSION["csrf_token"]) || !is_string($_SESSION["csrf_token"])) {
+    $_SESSION["csrf_token"] = bin2hex(random_bytes(32));
+}
+if ($_SERVER["REQUEST_METHOD"] !== "POST" && (!isset($_SESSION["journal_submission_nonce"]) || !is_string($_SESSION["journal_submission_nonce"]))) {
+    $_SESSION["journal_submission_nonce"] = bin2hex(random_bytes(32));
+}
+$csrfToken = $_SESSION["csrf_token"];
+$formError = null;
+$formSuccess = isset($_GET["saved"]) && $_GET["saved"] === "1"
+    ? "Journal entry saved successfully."
+    : null;
 
 function detectMood($text)
 {
@@ -84,53 +107,113 @@ function detectMood($text)
 }
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    $submittedCsrf = $_POST["csrf_token"] ?? null;
+    $submittedNonce = $_POST["submission_nonce"] ?? null;
+    $sessionNonce = $_SESSION["journal_submission_nonce"] ?? null;
+    $prompt = is_string($_POST["prompt"] ?? null) ? $_POST["prompt"] : "";
+    $journal_text = is_string($_POST["journal_text"] ?? null) ? trim($_POST["journal_text"]) : "";
+    $theme = is_string($_POST["theme"] ?? null) ? $_POST["theme"] : "";
 
-    $prompt = $_POST["prompt"] ?? "";
-    $journal_text = trim($_POST["journal_text"] ?? "");
-    $mood = detectMood($journal_text);
-    $theme = $_POST["theme"] ?? "default";
-
-    if (empty($journal_text)) {
-
-        echo "<script>
-                alert('Please write something before saving.');
-              </script>";
-
+    if (!is_string($submittedCsrf) || !hash_equals($csrfToken, $submittedCsrf)) {
+        http_response_code(403);
+        $formError = "Your session token was invalid. Please try again.";
+    } elseif (!is_string($submittedNonce) || !is_string($sessionNonce) || !hash_equals($sessionNonce, $submittedNonce)) {
+        http_response_code(409);
+        $formError = "This journal submission has already been used. Please submit again.";
+        $_SESSION["journal_submission_nonce"] = bin2hex(random_bytes(32));
+    } elseif ($journal_text === "") {
+        $formError = "Please write something before saving.";
+    } elseif (mb_strlen($journal_text) > JOURNAL_MAX_CHARACTERS) {
+        $formError = "Your journal entry must be 5,000 characters or fewer.";
+    } elseif (!in_array($prompt, $allowedPrompts, true)) {
+        $formError = "Please choose one of the available reflection prompts.";
+    } elseif (!in_array($theme, $allowedThemes, true)) {
+        $formError = "Please choose one of the available journal themes.";
     } else {
+        unset($_SESSION["journal_submission_nonce"]);
+        $mood = detectMood($journal_text);
+        $aiEnabled = isJournalAiEnabled();
+        $analysisStatus = $aiEnabled ? "pending" : "disabled";
+        $journalId = 0;
+        $journalSaved = false;
 
-        $stmt = $conn->prepare(
-"INSERT INTO journal_entries
-(user_id, prompt, journal_text, mood, theme)
-VALUES (?, ?, ?, ?, ?)"
-);
-
-        $stmt->bind_param(
-"issss",
-$user_id,
-$prompt,
-$journal_text,
-$mood,
-$theme
-);
-
-        if ($stmt->execute()) {
-
-            echo "<script>
-                    alert('Journal entry saved successfully! 💚');
-                    window.location.href = 'journal.php';
-                  </script>";
-
-        } else {
-
-            echo "Error saving journal entry.";
-
+        try {
+            $stmt = $conn->prepare(
+                "INSERT INTO journal_entries
+                    (user_id, prompt, journal_text, mood, theme, ai_analysis_status)
+                 VALUES (?, ?, ?, ?, ?, ?)"
+            );
+            if ($stmt !== false) {
+                $stmt->bind_param("isssss", $user_id, $prompt, $journal_text, $mood, $theme, $analysisStatus);
+                $journalSaved = $stmt->execute();
+                if ($journalSaved) {
+                    $journalId = mysqli_insert_id($conn);
+                }
+                $stmt->close();
+            }
+        } catch (Throwable $exception) {
+            $journalSaved = false;
         }
 
-        $stmt->close();
+        if (!$journalSaved || $journalId <= 0) {
+            $_SESSION["journal_submission_nonce"] = bin2hex(random_bytes(32));
+            $formError = "Your journal could not be saved. Please try again.";
+        } else {
+            if ($aiEnabled) {
+                $analysis = analyzeJournalText($journal_text);
+                $analysisStored = false;
 
+                if ($analysis["ok"] === true) {
+                    try {
+                        $aiEmotion = $analysis["data"]["emotion"];
+                        $aiSummary = $analysis["data"]["summary"];
+                        $aiReflection = $analysis["data"]["reflection"];
+                        $aiModel = $analysis["model"];
+                        $aiPromptVersion = $analysis["prompt_version"];
+                        $analysisStmt = $conn->prepare(
+                            "UPDATE journal_entries
+                             SET ai_emotion = ?, ai_summary = ?, ai_reflection = ?,
+                                 ai_analysis_status = 'complete', ai_analyzed_at = NOW(),
+                                 ai_model = ?, ai_prompt_version = ?
+                             WHERE id = ? AND user_id = ?"
+                        );
+                        if ($analysisStmt !== false) {
+                            $analysisStmt->bind_param("sssssii", $aiEmotion, $aiSummary, $aiReflection, $aiModel, $aiPromptVersion, $journalId, $user_id);
+                            $analysisStored = $analysisStmt->execute() && $analysisStmt->affected_rows === 1;
+                            $analysisStmt->close();
+                        }
+                    } catch (Throwable $exception) {
+                        $analysisStored = false;
+                    }
+                }
+
+                if (!$analysisStored) {
+                    try {
+                        $failedStmt = $conn->prepare(
+                            "UPDATE journal_entries SET ai_analysis_status = 'failed'
+                             WHERE id = ? AND user_id = ? AND ai_analysis_status <> 'complete'"
+                        );
+                        if ($failedStmt !== false) {
+                            $failedStmt->bind_param("ii", $journalId, $user_id);
+                            $failedStmt->execute();
+                            $failedStmt->close();
+                        }
+                    } catch (Throwable $exception) {
+                        // The journal is already saved; leave its non-complete state intact.
+                    }
+                }
+            }
+
+            header("Location: journal.php?saved=1", true, 303);
+            exit;
+        }
     }
-
 }
+
+if (!isset($_SESSION["journal_submission_nonce"]) || !is_string($_SESSION["journal_submission_nonce"])) {
+    $_SESSION["journal_submission_nonce"] = bin2hex(random_bytes(32));
+}
+$submissionNonce = $_SESSION["journal_submission_nonce"];
 
 ?>
 
@@ -179,7 +262,11 @@ $theme
              PROMPT SCREEN
         ========================== -->
 
-        <section class="prompt-section" id="promptScreen">
+        <section class="prompt-section" id="promptScreen"<?= $formError !== null ? ' style="display: none;"' : '' ?>>
+
+            <?php if ($formSuccess !== null): ?>
+                <p class="form-success" role="status"><?= htmlspecialchars($formSuccess) ?></p>
+            <?php endif; ?>
 
             <div class="prompt-icon">
                 🌱
@@ -292,22 +379,30 @@ $theme
 
        <section
     class="writing-section"
-    id="writingScreen">
+    id="writingScreen"<?= $formError !== null ? ' style="display: block;"' : '' ?>>
 
     <form method="POST">
+
+        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>">
+        <input type="hidden" name="submission_nonce" value="<?= htmlspecialchars($submissionNonce) ?>">
+
+        <?php if ($formError !== null): ?>
+            <p class="form-error" role="alert"><?= htmlspecialchars($formError) ?></p>
+        <?php endif; ?>
 
         <!-- Hidden Prompt -->
 
         <input
             type="hidden"
             name="prompt"
-            id="promptInput">
+            id="promptInput"
+            value="<?= htmlspecialchars($prompt ?? '') ?>">
 
             <input
     type="hidden"
     name="theme"
     id="themeInput"
-    value="default">
+    value="<?= htmlspecialchars($theme ?? 'default') ?>">
 
         <p class="section-tag">
             🌿 Your space to reflect
@@ -326,7 +421,7 @@ $theme
             </span>
 
             <h2 id="selectedPrompt">
-                How are you feeling today?
+                <?= htmlspecialchars(isset($prompt) && $prompt !== "" ? $prompt : "How are you feeling today?") ?>
             </h2>
 
         </div>
@@ -390,7 +485,8 @@ $theme
     <textarea
         id="journalText"
         name="journal_text"
-        placeholder="Start writing your thoughts here..."></textarea>
+        maxlength="<?= JOURNAL_MAX_CHARACTERS ?>"
+        placeholder="Start writing your thoughts here..."><?= htmlspecialchars($journal_text ?? '') ?></textarea>
 
 </div>
 
