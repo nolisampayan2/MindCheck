@@ -1,8 +1,18 @@
 <?php
 
 require_once __DIR__ . "/../includes/auth_bootstrap.php";
+require_once __DIR__ . "/../includes/journal_ai_service.php";
 
 $user_id = $_SESSION["user_id"];
+
+const EDIT_JOURNAL_MAX_CHARACTERS = 5000;
+
+if (!isset($_SESSION["csrf_token"]) || !is_string($_SESSION["csrf_token"])) {
+    $_SESSION["csrf_token"] = bin2hex(random_bytes(32));
+}
+
+$csrfToken = $_SESSION["csrf_token"];
+$formError = null;
 
 if (!isset($_GET["id"])) {
     header("Location: ../history.php");
@@ -17,7 +27,15 @@ SELECT
     prompt,
     journal_text,
     mood,
-    theme
+    theme,
+    ai_analysis_status,
+    ai_emotion,
+    ai_summary,
+    ai_reflection,
+    ai_analyzed_at,
+    ai_model,
+    ai_prompt_version,
+    updated_at
 FROM journal_entries
 WHERE id = ?
 AND user_id = ?
@@ -118,37 +136,142 @@ function detectMood($text)
    UPDATE JOURNAL
 ========================== */
 
-if ($_SERVER["REQUEST_METHOD"] == "POST") {
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    $submittedCsrf = $_POST["csrf_token"] ?? null;
+    $submittedText = is_string($_POST["journal_text"] ?? null)
+        ? trim($_POST["journal_text"])
+        : "";
 
-    $journal_text = trim($_POST["journal_text"]);
-
-$mood = detectMood($journal_text);
-
-    if (!empty($journal_text)) {
-
-       $update = $conn->prepare("
-UPDATE journal_entries
-SET
-    journal_text = ?,
-    mood = ?
-WHERE id = ?
-AND user_id = ?
-");
-
-        $update->bind_param(
-    "ssii",
-    $journal_text,
-    $mood,
-    $journal_id,
-    $user_id
-);
-
-        $update->execute();
-
-        header("Location: ../history.php");
+    if (!is_string($submittedCsrf) || !hash_equals($csrfToken, $submittedCsrf)) {
+        http_response_code(403);
+        $formError = "Your session token was invalid. Please try again.";
+    } elseif ($submittedText === "") {
+        $formError = "Please write something before saving.";
+    } elseif (mb_strlen($submittedText) > EDIT_JOURNAL_MAX_CHARACTERS) {
+        $formError = "Your journal entry must be 5,000 characters or fewer.";
+    } elseif ($submittedText === $journal["journal_text"]) {
+        header("Location: ../history.php", true, 303);
         exit;
+    } else {
+        $previousText = $journal["journal_text"];
+        $mood = detectMood($submittedText);
+        $aiEnabled = isJournalAiEnabled();
+        $analysisStatus = $aiEnabled ? "pending" : "disabled";
+        $editSaved = false;
 
+        try {
+            $update = $conn->prepare(
+                "UPDATE journal_entries
+                 SET journal_text = ?,
+                     mood = ?,
+                     ai_analysis_status = ?,
+                     updated_at = NOW()
+                 WHERE id = ?
+                 AND user_id = ?
+                 AND journal_text = ?"
+            );
+
+            if ($update !== false) {
+                $update->bind_param(
+                    "sssiis",
+                    $submittedText,
+                    $mood,
+                    $analysisStatus,
+                    $journal_id,
+                    $user_id,
+                    $previousText
+                );
+                $editSaved = $update->execute() && $update->affected_rows === 1;
+                $update->close();
+            }
+        } catch (Throwable $exception) {
+            $editSaved = false;
+        }
+
+        if (!$editSaved) {
+            $formError = "Your journal changes could not be saved. Please try again.";
+        } else {
+            if ($aiEnabled) {
+                $analysis = analyzeJournalText($submittedText);
+                $analysisStored = false;
+
+                if ($analysis["ok"] === true) {
+                    try {
+                        $aiEmotion = $analysis["data"]["emotion"];
+                        $aiSummary = $analysis["data"]["summary"];
+                        $aiReflection = $analysis["data"]["reflection"];
+                        $aiModel = $analysis["model"];
+                        $aiPromptVersion = $analysis["prompt_version"];
+                        $analysisUpdate = $conn->prepare(
+                            "UPDATE journal_entries
+                             SET ai_emotion = ?,
+                                 ai_summary = ?,
+                                 ai_reflection = ?,
+                                 ai_analysis_status = 'complete',
+                                 ai_analyzed_at = NOW(),
+                                 ai_model = ?,
+                                 ai_prompt_version = ?
+                             WHERE id = ?
+                             AND user_id = ?
+                             AND journal_text = ?
+                             AND ai_analysis_status = 'pending'"
+                        );
+
+                        if ($analysisUpdate !== false) {
+                            $analysisUpdate->bind_param(
+                                "sssssiis",
+                                $aiEmotion,
+                                $aiSummary,
+                                $aiReflection,
+                                $aiModel,
+                                $aiPromptVersion,
+                                $journal_id,
+                                $user_id,
+                                $submittedText
+                            );
+                            $analysisStored =
+                                $analysisUpdate->execute() &&
+                                $analysisUpdate->affected_rows === 1;
+                            $analysisUpdate->close();
+                        }
+                    } catch (Throwable $exception) {
+                        $analysisStored = false;
+                    }
+                }
+
+                if (!$analysisStored) {
+                    try {
+                        $failedUpdate = $conn->prepare(
+                            "UPDATE journal_entries
+                             SET ai_analysis_status = 'failed'
+                             WHERE id = ?
+                             AND user_id = ?
+                             AND journal_text = ?
+                             AND ai_analysis_status = 'pending'"
+                        );
+
+                        if ($failedUpdate !== false) {
+                            $failedUpdate->bind_param(
+                                "iis",
+                                $journal_id,
+                                $user_id,
+                                $submittedText
+                            );
+                            $failedUpdate->execute();
+                            $failedUpdate->close();
+                        }
+                    } catch (Throwable $exception) {
+                        // The edited journal is already safe; preserve its non-complete state.
+                    }
+                }
+            }
+
+            header("Location: ../history.php", true, 303);
+            exit;
+        }
     }
+
+    $journal["journal_text"] = $submittedText;
 }
 ?>
 <!DOCTYPE html>
@@ -171,6 +294,12 @@ AND user_id = ?
     </p>
 
     <form method="POST">
+
+        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>">
+
+        <?php if ($formError !== null): ?>
+            <p class="form-error" role="alert"><?= htmlspecialchars($formError) ?></p>
+        <?php endif; ?>
 
         <label>Prompt</label>
 
@@ -237,7 +366,8 @@ switch ($journal["mood"]) {
 
 
         <textarea
-            name="journal_text"><?php echo htmlspecialchars($journal["journal_text"]); ?></textarea>
+            name="journal_text"
+            maxlength="<?= EDIT_JOURNAL_MAX_CHARACTERS ?>"><?php echo htmlspecialchars($journal["journal_text"]); ?></textarea>
 
         <div class="button-group">
 
