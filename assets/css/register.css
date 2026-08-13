@@ -478,6 +478,21 @@ body {
   transform: translateY(-2px);
 }
 
+.optional-label {
+  margin-left: 0.35rem;
+  color: #8c7a6f;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.input-group small {
+  display: block;
+  margin-top: 0.4rem;
+  color: #7a6b62;
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
 .register-btn:focus-visible,
 .login-link a:focus-visible,
 .back-home:focus-visible,

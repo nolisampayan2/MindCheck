@@ -5,7 +5,7 @@ require_once __DIR__ . "/includes/auth_bootstrap.php";
 $user_id = $_SESSION["user_id"];
 
 $stmt = $conn->prepare(
-    "SELECT full_name, student_id, email, profile_image, created_at
+    "SELECT full_name, student_id, email, profile_image, created_at, gender, birth_year
      FROM users
      WHERE user_id = ?"
 );
@@ -181,6 +181,33 @@ for ($i = 1; $i < count($journal_dates); $i++) {
                         <?php echo htmlspecialchars($user["full_name"]); ?>
                     </strong>
                     
+
+                </div>
+
+                <div class="info-item">
+
+                    <span>Gender</span>
+
+                    <strong>
+                        <?php
+                        $display_gender = $user["gender"] === "Prefer not to say"
+                            ? "Not disclosed"
+                            : ($user["gender"] ?? "Not provided");
+                        echo htmlspecialchars($display_gender, ENT_QUOTES, 'UTF-8');
+                        ?>
+                    </strong>
+
+                </div>
+
+                <div class="info-item">
+
+                    <span>Birth Year</span>
+
+                    <strong>
+                        <?php echo $user["birth_year"] === null
+                            ? "Not provided"
+                            : htmlspecialchars((string) $user["birth_year"], ENT_QUOTES, 'UTF-8'); ?>
+                    </strong>
 
                 </div>
 

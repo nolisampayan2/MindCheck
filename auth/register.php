@@ -4,6 +4,12 @@ require_once "../database/connection.php";
 
 $message = "";
 $registration_success = false;
+$allowed_genders = ["Male", "Female", "Non-binary", "Prefer not to say"];
+$current_year = (int) date("Y");
+$minimum_birth_year = $current_year - 100;
+$maximum_birth_year = $current_year - 10;
+$gender_input = "";
+$birth_year_input = "";
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
@@ -14,13 +20,47 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $confirm_password = $_POST["confirm_password"];
     $security_question = trim($_POST["security_question"]);
     $security_answer = trim($_POST["security_answer"]);
+    $gender_input = is_string($_POST["gender"] ?? null)
+        ? trim($_POST["gender"])
+        : "";
+    $birth_year_input = is_string($_POST["birth_year"] ?? null)
+        ? trim($_POST["birth_year"])
+        : "";
+
+    $gender = null;
+    $birth_year = null;
+    $demographic_error = "";
+
+    if ($gender_input !== "") {
+        if (!in_array($gender_input, $allowed_genders, true)) {
+            $demographic_error = "Please select a valid gender option.";
+        } else {
+            $gender = $gender_input;
+        }
+    }
+
+    if ($demographic_error === "" && $birth_year_input !== "") {
+        if (preg_match('/^\d{4}$/D', $birth_year_input) !== 1) {
+            $demographic_error = "Birth year must contain exactly four digits.";
+        } else {
+            $birth_year = (int) $birth_year_input;
+
+            if ($birth_year < $minimum_birth_year || $birth_year > $maximum_birth_year) {
+                $demographic_error = "Birth year must be between {$minimum_birth_year} and {$maximum_birth_year}.";
+            }
+        }
+    }
 
 
     /* ==========================
        CHECK PASSWORD
     ========================== */
 
-    if ($password !== $confirm_password) {
+    if ($demographic_error !== "") {
+
+        $message = $demographic_error;
+
+    } elseif ($password !== $confirm_password) {
 
         $message = "Passwords do not match.";
 
@@ -111,19 +151,21 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             ========================== */
 
             $sql = "INSERT INTO users
-            (full_name, student_id, email, password, security_question, security_answer)
-            VALUES (?, ?, ?, ?, ?, ?)";
+            (full_name, student_id, email, password, security_question, security_answer, gender, birth_year)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
 
             $stmt = $conn->prepare($sql);
 
             $stmt->bind_param(
-                "ssssss",
+                "sssssssi",
                 $full_name,
                 $student_id,
                 $email,
                 $hashed_password,
                 $security_question,
-                $hashed_security_answer
+                $hashed_security_answer,
+                $gender,
+                $birth_year
             );
 
 
@@ -279,6 +321,55 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                             name="email"
                             placeholder="Enter your email"
                             required>
+
+                    </div>
+
+                    <!-- Password -->
+                    <div class="input-group">
+
+                        <label for="gender">
+                            Gender <span class="optional-label">Optional</span>
+                        </label>
+
+                        <div class="select-wrapper">
+
+                            <select id="gender" name="gender">
+                                <option value="">Select an option</option>
+                                <?php foreach ($allowed_genders as $gender_option): ?>
+                                    <option
+                                        value="<?= htmlspecialchars($gender_option, ENT_QUOTES, 'UTF-8') ?>"
+                                        <?= $gender_input === $gender_option ? 'selected' : '' ?>>
+                                        <?= htmlspecialchars($gender_option, ENT_QUOTES, 'UTF-8') ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+
+                            <span class="select-arrow" aria-hidden="true">▼</span>
+
+                        </div>
+
+                    </div>
+
+                    <div class="input-group">
+
+                        <label for="birth-year">
+                            Birth Year <span class="optional-label">Optional</span>
+                        </label>
+
+                        <input
+                            type="text"
+                            id="birth-year"
+                            name="birth_year"
+                            value="<?= htmlspecialchars($birth_year_input, ENT_QUOTES, 'UTF-8') ?>"
+                            inputmode="numeric"
+                            pattern="[0-9]{4}"
+                            maxlength="4"
+                            placeholder="<?= $minimum_birth_year ?>–<?= $maximum_birth_year ?>"
+                            aria-describedby="birth-year-help">
+
+                        <small id="birth-year-help">
+                            Enter a year from <?= $minimum_birth_year ?> to <?= $maximum_birth_year ?>, or leave blank.
+                        </small>
 
                     </div>
 

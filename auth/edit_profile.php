@@ -3,6 +3,16 @@
 require_once __DIR__ . "/includes/auth_bootstrap.php";
 
 $user_id = $_SESSION["user_id"];
+$allowed_genders = ["Male", "Female", "Non-binary", "Prefer not to say"];
+$current_year = (int) date("Y");
+$minimum_birth_year = $current_year - 100;
+$maximum_birth_year = $current_year - 10;
+
+if (!isset($_SESSION["edit_profile_csrf_token"]) || !is_string($_SESSION["edit_profile_csrf_token"])) {
+    $_SESSION["edit_profile_csrf_token"] = bin2hex(random_bytes(32));
+}
+
+$edit_profile_csrf_token = $_SESSION["edit_profile_csrf_token"];
 
 
 // ==========================
@@ -11,9 +21,28 @@ $user_id = $_SESSION["user_id"];
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
+    $submitted_csrf_token = $_POST["csrf_token"] ?? null;
+
+    if (
+        !is_string($submitted_csrf_token) ||
+        !hash_equals($edit_profile_csrf_token, $submitted_csrf_token)
+    ) {
+        http_response_code(403);
+        exit("The profile update request could not be completed.");
+    }
+
     $full_name = trim($_POST["full_name"] ?? "");
     $student_id = trim($_POST["student_id"] ?? "");
     $email = trim($_POST["email"] ?? "");
+    $gender_input = is_string($_POST["gender"] ?? null)
+        ? trim($_POST["gender"])
+        : "";
+    $birth_year_input = is_string($_POST["birth_year"] ?? null)
+        ? trim($_POST["birth_year"])
+        : "";
+
+    $gender = null;
+    $birth_year = null;
 
     // ==========================
     // BASIC VALIDATION
@@ -29,6 +58,26 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         die("Please enter a valid email address.");
+    }
+
+    if ($gender_input !== "") {
+        if (!in_array($gender_input, $allowed_genders, true)) {
+            die("Please select a valid gender option.");
+        }
+
+        $gender = $gender_input;
+    }
+
+    if ($birth_year_input !== "") {
+        if (preg_match('/^\d{4}$/D', $birth_year_input) !== 1) {
+            die("Birth year must contain exactly four digits.");
+        }
+
+        $birth_year = (int) $birth_year_input;
+
+        if ($birth_year < $minimum_birth_year || $birth_year > $maximum_birth_year) {
+            die("Birth year must be between {$minimum_birth_year} and {$maximum_birth_year}.");
+        }
     }
 
 
@@ -206,16 +255,20 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
              SET full_name = ?,
                  student_id = ?,
                  email = ?,
-                 profile_image = ?
+                 profile_image = ?,
+                 gender = ?,
+                 birth_year = ?
              WHERE user_id = ?"
         );
 
         $stmt->bind_param(
-            "ssssi",
+            "sssssii",
             $full_name,
             $student_id,
             $email,
             $image_path,
+            $gender,
+            $birth_year,
             $user_id
         );
 
@@ -225,15 +278,19 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             "UPDATE users
              SET full_name = ?,
                  student_id = ?,
-                 email = ?
+                 email = ?,
+                 gender = ?,
+                 birth_year = ?
              WHERE user_id = ?"
         );
 
         $stmt->bind_param(
-            "sssi",
+            "ssssii",
             $full_name,
             $student_id,
             $email,
+            $gender,
+            $birth_year,
             $user_id
         );
     }
@@ -278,7 +335,9 @@ $stmt = $conn->prepare(
         student_id,
         email,
         created_at,
-        profile_image
+        profile_image,
+        gender,
+        birth_year
      FROM users
      WHERE user_id = ?"
 );
@@ -368,6 +427,11 @@ $stmt->close();
         method="POST"
         enctype="multipart/form-data">
 
+        <input
+            type="hidden"
+            name="csrf_token"
+            value="<?php echo htmlspecialchars($edit_profile_csrf_token, ENT_QUOTES, 'UTF-8'); ?>">
+
 
         <!-- ==========================
              PROFILE IMAGE
@@ -387,6 +451,51 @@ $stmt->close();
 
             <small>
                 JPG, PNG, or WEBP. Maximum 5MB.
+            </small>
+
+        </div>
+
+        <div class="profile-form-group">
+
+            <label for="gender">
+                Gender <span class="optional-label">Optional</span>
+            </label>
+
+            <select id="gender" name="gender">
+                <option value="">Select an option</option>
+                <?php foreach ($allowed_genders as $gender_option): ?>
+                    <option
+                        value="<?php echo htmlspecialchars($gender_option, ENT_QUOTES, 'UTF-8'); ?>"
+                        <?php echo ($user["gender"] ?? "") === $gender_option ? "selected" : ""; ?>>
+                        <?php echo htmlspecialchars($gender_option, ENT_QUOTES, 'UTF-8'); ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+
+            <small>
+                Optional. You can change or clear this later.
+            </small>
+
+        </div>
+
+        <div class="profile-form-group">
+
+            <label for="birth_year">
+                Birth Year <span class="optional-label">Optional</span>
+            </label>
+
+            <input
+                type="text"
+                id="birth_year"
+                name="birth_year"
+                value="<?php echo htmlspecialchars((string) ($user["birth_year"] ?? ""), ENT_QUOTES, 'UTF-8'); ?>"
+                inputmode="numeric"
+                pattern="[0-9]{4}"
+                maxlength="4"
+                placeholder="<?php echo $minimum_birth_year; ?>–<?php echo $maximum_birth_year; ?>">
+
+            <small>
+                Enter a year from <?php echo $minimum_birth_year; ?> to <?php echo $maximum_birth_year; ?>, or leave blank.
             </small>
 
         </div>

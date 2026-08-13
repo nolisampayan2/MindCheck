@@ -219,7 +219,8 @@ body {
 ========================== */
 
 .profile-form-group input[type="text"],
-.profile-form-group input[type="email"] {
+.profile-form-group input[type="email"],
+.profile-form-group select {
   width: 100%;
 
   padding: 14px 16px;
@@ -249,7 +250,8 @@ body {
 ========================== */
 
 .profile-form-group input[type="text"]:focus,
-.profile-form-group input[type="email"]:focus {
+.profile-form-group input[type="email"]:focus,
+.profile-form-group select:focus {
   border-color: #bd7b42;
 
   background: #fffdf9;
@@ -307,6 +309,26 @@ body {
 
   line-height: 1.5;
   overflow-wrap: anywhere;
+}
+
+.profile-form-group select {
+  appearance: none;
+  background-image:
+    linear-gradient(45deg, transparent 50%, #8c6e56 50%),
+    linear-gradient(135deg, #8c6e56 50%, transparent 50%);
+  background-position:
+    calc(100% - 18px) 50%,
+    calc(100% - 12px) 50%;
+  background-size: 6px 6px, 6px 6px;
+  background-repeat: no-repeat;
+  padding-right: 2.5rem;
+}
+
+.optional-label {
+  margin-left: 0.35rem;
+  color: #8c7a6f;
+  font-size: 0.75rem;
+  font-weight: 500;
 }
 
 /* ==========================
@@ -484,7 +506,8 @@ body {
 @media (max-width: 700px) {
   .profile-form-group input[type="text"],
   .profile-form-group input[type="email"],
-  .profile-form-group input[type="file"] {
+  .profile-form-group input[type="file"],
+  .profile-form-group select {
     font-size: 16px;
   }
 
