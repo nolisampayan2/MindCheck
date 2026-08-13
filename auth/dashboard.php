@@ -538,6 +538,10 @@ $moodTimeline = array_reverse($moodTimeline);
                 History
             </a>
 
+            <a href="announcements.php">
+                Announcements
+            </a>
+
             <a href="profile.php" class="profile-menu">
 
     <?php if (!empty($profile_image)): ?>

@@ -18,57 +18,92 @@ function studentAnnouncementsPageUrl(int $page): string
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Announcements | MindCheck</title>
+    <link rel="stylesheet" href="../assets/css/announcements.css">
 </head>
-<body>
-<main>
-    <header>
-        <a href="dashboard.php">&larr; Back to Dashboard</a>
-        <p>MindCheck community information</p>
-        <h1>Announcements</h1>
-        <p>Stay informed about wellness programs, guidance activities, workshops, and school events.</p>
+<body class="student-announcements-page">
+<header class="announcements-navbar">
+    <a class="announcements-brand" href="dashboard.php" aria-label="MindCheck Dashboard">
+        <span class="announcements-brand-icon" aria-hidden="true">&#127807;</span>
+        <span>MindCheck</span>
+    </a>
+    <nav aria-label="Announcements navigation">
+        <a href="dashboard.php">Dashboard</a>
+        <a href="announcements.php" aria-current="page">Announcements</a>
+    </nav>
+</header>
+
+<main class="announcements-container">
+    <header class="announcements-hero">
+        <div>
+            <p class="announcements-eyebrow">Community updates</p>
+            <h1>Announcements</h1>
+            <p>Stay informed about wellness programs, guidance activities, workshops, and school events.</p>
+        </div>
+        <div class="announcements-hero-art" aria-hidden="true">
+            <span></span><span></span><span></span>
+        </div>
     </header>
 
     <?php if ($announcementList['total'] === 0): ?>
-        <section role="status" aria-labelledby="no-announcements-heading">
-            <h2 id="no-announcements-heading">No announcements available</h2>
-            <p>There are no published announcements at this time.</p>
+        <section class="announcements-empty" role="status" aria-labelledby="no-announcements-heading">
+            <span class="announcements-empty-icon" aria-hidden="true">&#128226;</span>
+            <h2 id="no-announcements-heading">No announcements are available right now.</h2>
+            <p>Check back later for new MindCheck community updates.</p>
         </section>
     <?php else: ?>
-        <section aria-labelledby="published-announcements-heading">
-            <h2 id="published-announcements-heading">Published announcements</h2>
-            <p>
-                Showing <?= $announcementList['first_result'] ?>&ndash;<?= $announcementList['last_result'] ?>
-                of <?= $announcementList['total'] ?> announcements.
+        <section class="announcements-section" aria-labelledby="published-announcements-heading">
+            <header class="announcements-section-header">
+                <div>
+                    <p class="announcements-eyebrow">Latest information</p>
+                    <h2 id="published-announcements-heading">Published announcements</h2>
+                </div>
+                <span class="announcements-count">
+                    <?= $announcementList['total'] ?> <?= $announcementList['total'] === 1 ? 'announcement' : 'announcements' ?>
+                </span>
+            </header>
+
+            <p class="announcements-results">
+                Showing <strong><?= $announcementList['first_result'] ?>&ndash;<?= $announcementList['last_result'] ?></strong>
+                of <strong><?= $announcementList['total'] ?></strong> announcements.
             </p>
 
-            <?php foreach ($announcementList['announcements'] as $announcement): ?>
-                <article>
-                    <header>
+            <div class="announcement-list">
+            <?php foreach ($announcementList['announcements'] as $index => $announcement): ?>
+                <article class="announcement-card" style="--announcement-order: <?= $index ?>">
+                    <span class="announcement-card-icon" aria-hidden="true">&#128226;</span>
+                    <div class="announcement-card-content">
+                    <header class="announcement-card-header">
                         <h3><?= htmlspecialchars($announcement['title'], ENT_QUOTES, 'UTF-8') ?></h3>
-                        <p>
-                            Published
+                        <p class="announcement-date">
+                            <span>Published</span>
                             <time datetime="<?= htmlspecialchars((new DateTimeImmutable($announcement['published_at']))->format('Y-m-d\TH:i:s'), ENT_QUOTES, 'UTF-8') ?>">
                                 <?= htmlspecialchars((new DateTimeImmutable($announcement['published_at']))->format('M j, Y'), ENT_QUOTES, 'UTF-8') ?>
                             </time>
                         </p>
                     </header>
-                    <p><?= nl2br(htmlspecialchars($announcement['content'], ENT_QUOTES, 'UTF-8'), false) ?></p>
+                    <p class="announcement-body"><?= nl2br(htmlspecialchars($announcement['content'], ENT_QUOTES, 'UTF-8'), false) ?></p>
+                    </div>
                 </article>
             <?php endforeach; ?>
+            </div>
         </section>
 
         <?php if ($announcementList['total_pages'] > 1): ?>
-            <nav aria-label="Announcement pages">
+            <nav class="announcements-pagination" aria-label="Announcement pages">
                 <?php if ($announcementList['page'] > 1): ?>
-                    <a href="<?= htmlspecialchars(studentAnnouncementsPageUrl($announcementList['page'] - 1), ENT_QUOTES, 'UTF-8') ?>">Previous</a>
+                    <a class="announcement-page-link" href="<?= htmlspecialchars(studentAnnouncementsPageUrl($announcementList['page'] - 1), ENT_QUOTES, 'UTF-8') ?>">Previous</a>
                 <?php endif; ?>
-                <span>Page <?= $announcementList['page'] ?> of <?= $announcementList['total_pages'] ?></span>
+                <span class="announcement-page-status">Page <?= $announcementList['page'] ?> of <?= $announcementList['total_pages'] ?></span>
                 <?php if ($announcementList['page'] < $announcementList['total_pages']): ?>
-                    <a href="<?= htmlspecialchars(studentAnnouncementsPageUrl($announcementList['page'] + 1), ENT_QUOTES, 'UTF-8') ?>">Next</a>
+                    <a class="announcement-page-link" href="<?= htmlspecialchars(studentAnnouncementsPageUrl($announcementList['page'] + 1), ENT_QUOTES, 'UTF-8') ?>">Next</a>
                 <?php endif; ?>
             </nav>
         <?php endif; ?>
     <?php endif; ?>
+
+    <footer class="announcements-footer">
+        <p>MindCheck &middot; Supporting a caring and informed school community.</p>
+    </footer>
 </main>
 </body>
 </html>
