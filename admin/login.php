@@ -94,29 +94,76 @@ $csrfToken = adminCsrfToken();
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MindCheck Admin Login</title>
+    <meta name="color-scheme" content="light">
+    <title>MindCheck Administration | Sign In</title>
+    <link rel="stylesheet" href="<?= htmlspecialchars(dirname(adminUrl()) . '/assets/css/admin/login.css', ENT_QUOTES, 'UTF-8') ?>">
 </head>
-<body>
-<main>
-    <h1>MindCheck Admin</h1>
-    <p>Authorized administrators only.</p>
+<body class="admin-login-page">
+<main class="admin-login-shell">
+    <section class="admin-login-card" aria-labelledby="admin-login-heading">
+        <div class="admin-brand" aria-label="MindCheck Administration">
+            <span class="admin-brand-mark" aria-hidden="true">
+                <span class="brand-leaf brand-leaf--left"></span>
+                <span class="brand-leaf brand-leaf--right"></span>
+                <span class="brand-stem"></span>
+            </span>
+            <span class="admin-brand-copy">
+                <strong>MindCheck</strong>
+                <small>Administration</small>
+            </span>
+        </div>
 
-    <?php if ($message !== ''): ?>
-        <p role="alert"><?= htmlspecialchars($message, ENT_QUOTES, 'UTF-8') ?></p>
-    <?php endif; ?>
+        <header class="admin-login-header">
+            <p class="admin-login-eyebrow">Secure admin portal</p>
+            <h1 id="admin-login-heading">MindCheck Administration</h1>
+            <p>Authorized administrators only</p>
+        </header>
 
-    <form method="POST" action="<?= htmlspecialchars(adminUrl('login.php'), ENT_QUOTES, 'UTF-8') ?>">
-        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+        <?php if ($message !== ''): ?>
+            <div class="admin-login-alert" role="alert">
+                <span aria-hidden="true">!</span>
+                <p><?= htmlspecialchars($message, ENT_QUOTES, 'UTF-8') ?></p>
+            </div>
+        <?php endif; ?>
 
-        <label for="admin-email">Email</label>
-        <input id="admin-email" name="email" type="email" autocomplete="username" required
-               value="<?= htmlspecialchars($email, ENT_QUOTES, 'UTF-8') ?>">
+        <form class="admin-login-form" method="POST" action="<?= htmlspecialchars(adminUrl('login.php'), ENT_QUOTES, 'UTF-8') ?>">
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
 
-        <label for="admin-password">Password</label>
-        <input id="admin-password" name="password" type="password" autocomplete="current-password" required>
+            <div class="admin-login-field">
+                <label for="admin-email">Email address</label>
+                <div class="admin-input-wrap">
+                    <span class="admin-input-icon" aria-hidden="true">@</span>
+                    <input id="admin-email" name="email" type="email" autocomplete="username" required
+                           value="<?= htmlspecialchars($email, ENT_QUOTES, 'UTF-8') ?>"
+                           placeholder="admin@example.com">
+                </div>
+            </div>
 
-        <button type="submit">Sign in</button>
-    </form>
+            <div class="admin-login-field">
+                <label for="admin-password">Password</label>
+                <div class="admin-input-wrap">
+                    <span class="admin-input-icon admin-input-icon--key" aria-hidden="true"></span>
+                    <input id="admin-password" name="password" type="password" autocomplete="current-password" required
+                           placeholder="Enter your password">
+                </div>
+            </div>
+
+            <button class="admin-login-button" type="submit">
+                <span>Sign In</span>
+                <span aria-hidden="true">&#8594;</span>
+            </button>
+        </form>
+
+        <footer class="admin-login-footer">
+            <span class="privacy-mark" aria-hidden="true"></span>
+            <p><strong>Protected access</strong><small>Your session is kept separate from student accounts.</small></p>
+        </footer>
+    </section>
+
+    <p class="admin-login-caption">MindCheck &middot; A calm space for responsible administration</p>
 </main>
+
+<div class="login-decoration login-decoration--top" aria-hidden="true"></div>
+<div class="login-decoration login-decoration--bottom" aria-hidden="true"></div>
 </body>
 </html>
