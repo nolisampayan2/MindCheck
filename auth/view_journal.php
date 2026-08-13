@@ -49,7 +49,14 @@ $stmt = $conn->prepare("
         journal_text,
         mood,
         theme,
-        created_at
+        created_at,
+        ai_emotion,
+        ai_summary,
+        ai_reflection,
+        ai_analysis_status,
+        ai_analyzed_at,
+        ai_model,
+        ai_prompt_version
     FROM journal_entries
     WHERE id = ?
     AND user_id = ?
@@ -89,9 +96,27 @@ $stmt->close();
    MOOD DISPLAY
 ========================== */
 
+$allowedEmotions = ["Happy", "Sad", "Anxious", "Angry", "Calm", "Neutral"];
+$hasCompleteAiAnalysis = ($journal["ai_analysis_status"] ?? "not_analyzed") === "complete"
+    && in_array($journal["ai_emotion"] ?? "", $allowedEmotions, true);
+$effectiveEmotion = $hasCompleteAiAnalysis
+    ? $journal["ai_emotion"]
+    : ($journal["mood"] ?? "Neutral");
+
+if (!in_array($effectiveEmotion, $allowedEmotions, true)) {
+    $effectiveEmotion = "Neutral";
+}
+
+$analysisStatus = $journal["ai_analysis_status"] ?? "not_analyzed";
+$analysisUnavailableMessage = match ($analysisStatus) {
+    "pending" => "Analysis is still unavailable.",
+    "failed" => "A supportive reflection is temporarily unavailable.",
+    default => "No AI reflection is available for this journal.",
+};
+
 $moodEmoji = "😐";
 
-switch ($journal["mood"]) {
+switch ($effectiveEmotion) {
 
     case "Happy":
         $moodEmoji = "😊";
@@ -181,7 +206,7 @@ $themeClass = strtolower(
 
             <?= $moodEmoji ?>
 
-            <?= htmlspecialchars($journal["mood"] ?? "Neutral") ?>
+            <?= htmlspecialchars($effectiveEmotion, ENT_QUOTES, "UTF-8") ?>
 
         </div>
 
@@ -256,8 +281,7 @@ $themeClass = strtolower(
 
 
     <!-- ==========================
-         AI REFLECTION
-         COMING SOON
+         SAVED AI REFLECTION
     ========================== -->
 
     <section class="reflection-card">
@@ -266,14 +290,26 @@ $themeClass = strtolower(
             🌿 MindCheck Reflection
         </p>
 
-        <h2>
-            Your reflection will appear here.
-        </h2>
+        <?php if ($hasCompleteAiAnalysis): ?>
 
-        <p>
-            We're going to add a supportive AI reflection
-            to your journal entries next.
-        </p>
+            <div class="analysis-block">
+                <h2>Summary</h2>
+                <p><?= htmlspecialchars($journal["ai_summary"] ?? "", ENT_QUOTES, "UTF-8") ?></p>
+            </div>
+
+            <div class="analysis-block">
+                <h2>Supportive reflection</h2>
+                <p><?= htmlspecialchars($journal["ai_reflection"] ?? "", ENT_QUOTES, "UTF-8") ?></p>
+            </div>
+
+        <?php else: ?>
+
+            <h2>Supportive reflection</h2>
+            <p class="reflection-placeholder">
+                <?= htmlspecialchars($analysisUnavailableMessage, ENT_QUOTES, "UTF-8") ?>
+            </p>
+
+        <?php endif; ?>
 
     </section>
 

@@ -395,6 +395,19 @@ body {
   overflow-wrap: anywhere;
 }
 
+.analysis-block + .analysis-block {
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid #eadfd5;
+}
+
+.analysis-block p {
+  color: #5f5047;
+  font-size: 18px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+
 .reflection-card p {
   overflow-wrap: anywhere;
 }
