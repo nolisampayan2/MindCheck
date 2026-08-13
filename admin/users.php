@@ -34,8 +34,9 @@ function adminUsersPageUrl(int $page, string $search, string $gender): string
     <meta name="color-scheme" content="light">
     <title>Student Accounts | MindCheck Admin</title>
     <link rel="stylesheet" href="<?= htmlspecialchars($appBasePath . '/assets/css/admin/dashboard.css', ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="stylesheet" href="<?= htmlspecialchars($appBasePath . '/assets/css/admin/users.css', ENT_QUOTES, 'UTF-8') ?>">
 </head>
-<body>
+<body class="admin-users-page">
 <a class="skip-link" href="#main-content">Skip to student accounts</a>
 
 <div class="admin-shell">
@@ -88,28 +89,39 @@ function adminUsersPageUrl(int $page, string $search, string $gender): string
             </div>
         </header>
 
-        <main class="dashboard-main" id="main-content">
-            <section class="welcome-panel" aria-labelledby="users-heading">
+        <main class="dashboard-main users-main" id="main-content">
+            <section class="welcome-panel users-hero" aria-labelledby="users-heading">
                 <div>
                     <p class="eyebrow">Account directory</p>
                     <h1 id="users-heading">Student Accounts</h1>
                     <p>View and search registered student account information. Journals and emotional history are not available here.</p>
                 </div>
+                <div class="users-hero-mark" aria-hidden="true"><span></span><span></span><span></span></div>
             </section>
 
-            <section class="dashboard-card" aria-labelledby="user-search-heading">
-                <h2 id="user-search-heading">Find students</h2>
-                <form method="GET" action="<?= htmlspecialchars(adminUrl('users.php'), ENT_QUOTES, 'UTF-8') ?>">
+            <section class="dashboard-card users-toolbar-card" aria-labelledby="user-search-heading">
+                <div class="users-section-heading">
                     <div>
-                        <label for="student-search">Name, student ID, or email</label>
-                        <input
-                            id="student-search"
-                            name="search"
-                            type="search"
-                            maxlength="<?= ADMIN_USERS_MAX_SEARCH_LENGTH ?>"
-                            value="<?= htmlspecialchars($parameters['search'], ENT_QUOTES, 'UTF-8') ?>">
+                        <p class="eyebrow">Directory tools</p>
+                        <h2 id="user-search-heading">Find students</h2>
                     </div>
-                    <div>
+                    <p>Search account information without accessing private journals.</p>
+                </div>
+                <form class="users-search-form" method="GET" action="<?= htmlspecialchars(adminUrl('users.php'), ENT_QUOTES, 'UTF-8') ?>">
+                    <div class="users-field users-field--search">
+                        <label for="student-search">Name, student ID, or email</label>
+                        <div class="users-search-input">
+                            <span aria-hidden="true">⌕</span>
+                            <input
+                                id="student-search"
+                                name="search"
+                                type="search"
+                                maxlength="<?= ADMIN_USERS_MAX_SEARCH_LENGTH ?>"
+                                placeholder="Search student accounts"
+                                value="<?= htmlspecialchars($parameters['search'], ENT_QUOTES, 'UTF-8') ?>">
+                        </div>
+                    </div>
+                    <div class="users-field users-field--filter">
                         <label for="gender-filter">Gender</label>
                         <select id="gender-filter" name="gender">
                             <?php foreach (adminUserGenderFilters() as $filter): ?>
@@ -119,33 +131,38 @@ function adminUsersPageUrl(int $page, string $search, string $gender): string
                             <?php endforeach; ?>
                         </select>
                     </div>
-                    <button type="submit">Search</button>
+                    <button class="users-search-button" type="submit">Search</button>
                     <?php if ($parameters['search'] !== '' || $parameters['gender'] !== 'All'): ?>
-                        <a href="<?= htmlspecialchars(adminUrl('users.php'), ENT_QUOTES, 'UTF-8') ?>">Clear</a>
+                        <a class="users-clear-button" href="<?= htmlspecialchars(adminUrl('users.php'), ENT_QUOTES, 'UTF-8') ?>">Clear</a>
                     <?php endif; ?>
                 </form>
             </section>
 
-            <section class="dashboard-card" aria-labelledby="student-list-heading">
+            <section class="dashboard-card users-list-card" aria-labelledby="student-list-heading">
                 <header class="card-header">
                     <div>
                         <p class="eyebrow">Registered accounts</p>
                         <h2 id="student-list-heading">Students</h2>
                     </div>
-                    <span class="aggregate-badge"><?= $userList['total'] ?> matching</span>
+                    <span class="users-count-badge"><?= $userList['total'] ?> matching</span>
                 </header>
 
                 <?php if ($userList['total'] === 0): ?>
+                    <div class="users-empty-state" role="status">
+                        <span class="users-empty-icon" aria-hidden="true">♙</span>
                     <?php if ($parameters['search'] === '' && $parameters['gender'] === 'All'): ?>
+                        <h3>No student accounts yet</h3>
                         <p>No student accounts have been registered yet.</p>
                     <?php else: ?>
+                        <h3>No matching students</h3>
                         <p>No students match the current search and filters.</p>
-                        <p><a href="<?= htmlspecialchars(adminUrl('users.php'), ENT_QUOTES, 'UTF-8') ?>">Clear search and filters</a></p>
+                        <a class="users-empty-action" href="<?= htmlspecialchars(adminUrl('users.php'), ENT_QUOTES, 'UTF-8') ?>">Clear search and filters</a>
                     <?php endif; ?>
+                    </div>
                 <?php else: ?>
-                    <p>Showing <?= $userList['first_result'] ?>–<?= $userList['last_result'] ?> of <?= $userList['total'] ?> students.</p>
-                    <div tabindex="0" aria-label="Scrollable student account table">
-                        <table>
+                    <p class="users-results-summary">Showing <strong><?= $userList['first_result'] ?>–<?= $userList['last_result'] ?></strong> of <strong><?= $userList['total'] ?></strong> students.</p>
+                    <div class="users-table-wrap" tabindex="0" aria-label="Scrollable student account table">
+                        <table class="users-table">
                             <thead>
                                 <tr>
                                     <th scope="col">Full name</th>
@@ -162,8 +179,8 @@ function adminUsersPageUrl(int $page, string $search, string $gender): string
                                     <td><?= htmlspecialchars($student['full_name'], ENT_QUOTES, 'UTF-8') ?></td>
                                     <td><?= htmlspecialchars($student['student_id'], ENT_QUOTES, 'UTF-8') ?></td>
                                     <td><?= htmlspecialchars($student['email'], ENT_QUOTES, 'UTF-8') ?></td>
-                                    <td><?= htmlspecialchars(adminUserGenderDisplay($student['gender']), ENT_QUOTES, 'UTF-8') ?></td>
-                                    <td><?= $student['birth_year'] === null ? 'Not provided' : (int)$student['birth_year'] ?></td>
+                                    <td><span class="demographic-value <?= $student['gender'] === null || $student['gender'] === 'Prefer not to say' ? 'is-neutral' : '' ?>"><?= htmlspecialchars(adminUserGenderDisplay($student['gender']), ENT_QUOTES, 'UTF-8') ?></span></td>
+                                    <td><span class="demographic-value <?= $student['birth_year'] === null ? 'is-neutral' : '' ?>"><?= $student['birth_year'] === null ? 'Not provided' : (int)$student['birth_year'] ?></span></td>
                                     <td><?= htmlspecialchars((new DateTimeImmutable($student['created_at']))->format('M j, Y'), ENT_QUOTES, 'UTF-8') ?></td>
                                 </tr>
                             <?php endforeach; ?>
@@ -171,14 +188,36 @@ function adminUsersPageUrl(int $page, string $search, string $gender): string
                         </table>
                     </div>
 
+                    <div class="users-mobile-list" aria-label="Student accounts">
+                        <?php foreach ($userList['users'] as $index => $student): ?>
+                            <article class="student-account-card" style="--student-order: <?= $index ?>">
+                                <header>
+                                    <span class="student-avatar" aria-hidden="true"><?= htmlspecialchars(mb_strtoupper(mb_substr($student['full_name'], 0, 1, 'UTF-8'), 'UTF-8'), ENT_QUOTES, 'UTF-8') ?></span>
+                                    <div>
+                                        <h3><?= htmlspecialchars($student['full_name'], ENT_QUOTES, 'UTF-8') ?></h3>
+                                        <p><?= htmlspecialchars($student['student_id'], ENT_QUOTES, 'UTF-8') ?></p>
+                                    </div>
+                                </header>
+                                <dl>
+                                    <div><dt>Full Name</dt><dd><?= htmlspecialchars($student['full_name'], ENT_QUOTES, 'UTF-8') ?></dd></div>
+                                    <div><dt>Student ID</dt><dd><?= htmlspecialchars($student['student_id'], ENT_QUOTES, 'UTF-8') ?></dd></div>
+                                    <div class="student-email"><dt>Email</dt><dd><?= htmlspecialchars($student['email'], ENT_QUOTES, 'UTF-8') ?></dd></div>
+                                    <div><dt>Gender</dt><dd class="<?= $student['gender'] === null || $student['gender'] === 'Prefer not to say' ? 'is-neutral' : '' ?>"><?= htmlspecialchars(adminUserGenderDisplay($student['gender']), ENT_QUOTES, 'UTF-8') ?></dd></div>
+                                    <div><dt>Birth Year</dt><dd class="<?= $student['birth_year'] === null ? 'is-neutral' : '' ?>"><?= $student['birth_year'] === null ? 'Not provided' : (int)$student['birth_year'] ?></dd></div>
+                                    <div><dt>Joined</dt><dd><?= htmlspecialchars((new DateTimeImmutable($student['created_at']))->format('M j, Y'), ENT_QUOTES, 'UTF-8') ?></dd></div>
+                                </dl>
+                            </article>
+                        <?php endforeach; ?>
+                    </div>
+
                     <?php if ($userList['total_pages'] > 1): ?>
-                        <nav aria-label="Student account pages">
+                        <nav class="users-pagination" aria-label="Student account pages">
                             <?php if ($userList['page'] > 1): ?>
-                                <a href="<?= htmlspecialchars(adminUsersPageUrl($userList['page'] - 1, $parameters['search'], $parameters['gender']), ENT_QUOTES, 'UTF-8') ?>">Previous</a>
+                                <a class="pagination-link" href="<?= htmlspecialchars(adminUsersPageUrl($userList['page'] - 1, $parameters['search'], $parameters['gender']), ENT_QUOTES, 'UTF-8') ?>">Previous</a>
                             <?php endif; ?>
-                            <span>Page <?= $userList['page'] ?> of <?= $userList['total_pages'] ?></span>
+                            <span class="pagination-status">Page <?= $userList['page'] ?> of <?= $userList['total_pages'] ?></span>
                             <?php if ($userList['page'] < $userList['total_pages']): ?>
-                                <a href="<?= htmlspecialchars(adminUsersPageUrl($userList['page'] + 1, $parameters['search'], $parameters['gender']), ENT_QUOTES, 'UTF-8') ?>">Next</a>
+                                <a class="pagination-link" href="<?= htmlspecialchars(adminUsersPageUrl($userList['page'] + 1, $parameters['search'], $parameters['gender']), ENT_QUOTES, 'UTF-8') ?>">Next</a>
                             <?php endif; ?>
                         </nav>
                     <?php endif; ?>
