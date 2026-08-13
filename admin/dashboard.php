@@ -63,12 +63,8 @@ $emotionClassNames = [
             <a class="nav-item" href="<?= htmlspecialchars(adminUrl('announcements.php'), ENT_QUOTES, 'UTF-8') ?>">
                 <span class="nav-icon" aria-hidden="true">◇</span><span>Announcements</span>
             </a>
-            <?php foreach (['Content' => '▤', 'Reports' => '▥'] as $label => $icon): ?>
-                <span class="nav-item is-placeholder" aria-disabled="true" title="Coming in a future admin batch">
-                    <span class="nav-icon" aria-hidden="true"><?= $icon ?></span><span><?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?></span>
-                    <small>Soon</small>
-                </span>
-            <?php endforeach; ?>
+            <a class="nav-item" href="<?= htmlspecialchars(adminUrl('content.php'), ENT_QUOTES, 'UTF-8') ?>"><span class="nav-icon" aria-hidden="true">▤</span><span>Content</span></a>
+            <span class="nav-item is-placeholder" aria-disabled="true" title="Coming in a future admin batch"><span class="nav-icon" aria-hidden="true">▥</span><span>Reports</span><small>Soon</small></span>
         </nav>
 
         <div class="sidebar-footer">
