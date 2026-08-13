@@ -2,18 +2,16 @@
 
 require_once __DIR__ . "/../includes/auth_bootstrap.php";
 require_once __DIR__ . "/../includes/journal_ai_service.php";
+require_once __DIR__ . "/../includes/journal_prompts.php";
 
 $user_id = $_SESSION["user_id"];
 
 const JOURNAL_MAX_CHARACTERS = 5000;
 
-$allowedPrompts = [
-    "How are you feeling today?",
-    "What has been on your mind lately?",
-    "What is one thing you are grateful for?",
-    "Write freely",
-];
 $allowedThemes = ["default", "ocean", "blossom", "dark", "sunny"];
+$activePrompts = fetchActiveJournalPrompts($conn);
+$selectedCatalogPrompt = null;
+$submittedPromptId = null;
 
 if (!isset($_SESSION["csrf_token"]) || !is_string($_SESSION["csrf_token"])) {
     $_SESSION["csrf_token"] = bin2hex(random_bytes(32));
@@ -110,7 +108,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $submittedCsrf = $_POST["csrf_token"] ?? null;
     $submittedNonce = $_POST["submission_nonce"] ?? null;
     $sessionNonce = $_SESSION["journal_submission_nonce"] ?? null;
-    $prompt = is_string($_POST["prompt"] ?? null) ? $_POST["prompt"] : "";
+    $submittedPromptId = parseJournalPromptId($_POST["prompt_id"] ?? null);
+    if ($submittedPromptId !== null) {
+        $selectedCatalogPrompt = findActiveJournalPrompt($conn, $submittedPromptId);
+    }
     $journal_text = is_string($_POST["journal_text"] ?? null) ? trim($_POST["journal_text"]) : "";
     $theme = is_string($_POST["theme"] ?? null) ? $_POST["theme"] : "";
 
@@ -125,7 +126,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $formError = "Please write something before saving.";
     } elseif (mb_strlen($journal_text) > JOURNAL_MAX_CHARACTERS) {
         $formError = "Your journal entry must be 5,000 characters or fewer.";
-    } elseif (!in_array($prompt, $allowedPrompts, true)) {
+    } elseif ($submittedPromptId === null || $selectedCatalogPrompt === null) {
         $formError = "Please choose one of the available reflection prompts.";
     } elseif (!in_array($theme, $allowedThemes, true)) {
         $formError = "Please choose one of the available journal themes.";
@@ -136,16 +137,21 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $analysisStatus = $aiEnabled ? "pending" : "disabled";
         $journalId = 0;
         $journalSaved = false;
+        $promptUnavailableAtInsert = false;
 
         try {
             $stmt = $conn->prepare(
                 "INSERT INTO journal_entries
-                    (user_id, prompt, journal_text, mood, theme, ai_analysis_status)
-                 VALUES (?, ?, ?, ?, ?, ?)"
+                    (user_id, prompt_id, prompt, journal_text, mood, theme, ai_analysis_status)
+                 SELECT ?, prompt_id, prompt_text, ?, ?, ?, ?
+                 FROM journal_prompts
+                 WHERE prompt_id = ? AND BINARY status = 'active'"
             );
             if ($stmt !== false) {
-                $stmt->bind_param("isssss", $user_id, $prompt, $journal_text, $mood, $theme, $analysisStatus);
-                $journalSaved = $stmt->execute();
+                $stmt->bind_param("issssi", $user_id, $journal_text, $mood, $theme, $analysisStatus, $submittedPromptId);
+                $insertExecuted = $stmt->execute();
+                $journalSaved = $insertExecuted && $stmt->affected_rows === 1;
+                $promptUnavailableAtInsert = $insertExecuted && $stmt->affected_rows === 0;
                 if ($journalSaved) {
                     $journalId = mysqli_insert_id($conn);
                 }
@@ -157,7 +163,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         if (!$journalSaved || $journalId <= 0) {
             $_SESSION["journal_submission_nonce"] = bin2hex(random_bytes(32));
-            $formError = "Your journal could not be saved. Please try again.";
+            $selectedCatalogPrompt = null;
+            $submittedPromptId = null;
+            $formError = $promptUnavailableAtInsert
+                ? "That reflection prompt is no longer available. Please choose another prompt and try again."
+                : "Your journal could not be saved. Please try again.";
         } else {
             if ($aiEnabled) {
                 $analysis = analyzeJournalText($journal_text);
@@ -278,10 +288,14 @@ $submissionNonce = $_SESSION["journal_submission_nonce"];
              PROMPT SCREEN
         ========================== -->
 
-        <section class="prompt-section" id="promptScreen"<?= $formError !== null ? ' style="display: none;"' : '' ?>>
+        <section class="prompt-section" id="promptScreen"<?= $formError !== null && $selectedCatalogPrompt !== null ? ' style="display: none;"' : '' ?>>
 
             <?php if ($formSuccess !== null): ?>
                 <p class="form-success" role="status"><?= htmlspecialchars($formSuccess) ?></p>
+            <?php endif; ?>
+
+            <?php if ($formError !== null && $selectedCatalogPrompt === null): ?>
+                <p class="form-error" role="alert"><?= htmlspecialchars($formError) ?></p>
             <?php endif; ?>
 
             <div class="prompt-icon">
@@ -304,87 +318,38 @@ $submissionNonce = $_SESSION["journal_submission_nonce"];
 
             <!-- PROMPT OPTIONS -->
 
-            <div class="prompt-grid">
+            <?php if ($activePrompts === []): ?>
+                <p class="form-error" role="status">
+                    Reflection prompts are temporarily unavailable. Please try again later.
+                </p>
+            <?php else: ?>
+                <div class="prompt-grid">
+                    <?php foreach ($activePrompts as $catalogPrompt): ?>
+                        <button
+                            type="button"
+                            class="prompt-card"
+                            aria-pressed="false"
+                            data-prompt-id="<?= htmlspecialchars((string) $catalogPrompt["prompt_id"], ENT_QUOTES, "UTF-8") ?>"
+                            data-prompt-text="<?= htmlspecialchars((string) $catalogPrompt["prompt_text"], ENT_QUOTES, "UTF-8") ?>">
+                            <span class="prompt-card-icon">
+                                <?= htmlspecialchars((string) $catalogPrompt["icon"], ENT_QUOTES, "UTF-8") ?>
+                            </span>
+                            <span>
+                                <strong><?= htmlspecialchars((string) $catalogPrompt["title"], ENT_QUOTES, "UTF-8") ?></strong><br>
+                                <?= htmlspecialchars((string) $catalogPrompt["prompt_text"], ENT_QUOTES, "UTF-8") ?>
+                            </span>
+                        </button>
+                    <?php endforeach; ?>
+                </div>
 
                 <button
                     type="button"
-                    class="prompt-card"
-                    aria-pressed="false"
-                    data-prompt="How are you feeling today?">
-
-                    <span class="prompt-card-icon">
-                        💭
-                    </span>
-
-                    <span>
-                        How are you feeling today?
-                    </span>
-
+                    class="continue-btn"
+                    id="continueBtn"
+                    disabled>
+                    Continue →
                 </button>
-
-
-                <button
-                    type="button"
-                    class="prompt-card"
-                    aria-pressed="false"
-                    data-prompt="What has been on your mind lately?">
-
-                    <span class="prompt-card-icon">
-                        🌿
-                    </span>
-
-                    <span>
-                        What has been on your mind lately?
-                    </span>
-
-                </button>
-
-
-                <button
-                    type="button"
-                    class="prompt-card"
-                    aria-pressed="false"
-                    data-prompt="What is one thing you are grateful for?">
-
-                    <span class="prompt-card-icon">
-                        ✨
-                    </span>
-
-                    <span>
-                        What is one thing you are grateful for?
-                    </span>
-
-                </button>
-
-
-                <button
-                    type="button"
-                    class="prompt-card"
-                    aria-pressed="false"
-                    data-prompt="Write freely">
-
-                    <span class="prompt-card-icon">
-                        📝
-                    </span>
-
-                    <span>
-                        Write freely
-                    </span>
-
-                </button>
-
-            </div>
-
-
-            <button
-                type="button"
-                class="continue-btn"
-                id="continueBtn"
-                disabled>
-
-                Continue →
-
-            </button>
+            <?php endif; ?>
 
         </section>
 
@@ -395,7 +360,7 @@ $submissionNonce = $_SESSION["journal_submission_nonce"];
 
        <section
     class="writing-section"
-    id="writingScreen"<?= $formError !== null ? ' style="display: block;"' : '' ?>>
+    id="writingScreen"<?= $formError !== null && $selectedCatalogPrompt !== null ? ' style="display: block;"' : '' ?>>
 
     <form method="POST">
 
@@ -410,9 +375,9 @@ $submissionNonce = $_SESSION["journal_submission_nonce"];
 
         <input
             type="hidden"
-            name="prompt"
+            name="prompt_id"
             id="promptInput"
-            value="<?= htmlspecialchars($prompt ?? '') ?>">
+            value="<?= htmlspecialchars($submittedPromptId === null ? '' : (string) $submittedPromptId) ?>">
 
             <input
     type="hidden"
@@ -437,7 +402,7 @@ $submissionNonce = $_SESSION["journal_submission_nonce"];
             </span>
 
             <h2 id="selectedPrompt">
-                <?= htmlspecialchars(isset($prompt) && $prompt !== "" ? $prompt : "How are you feeling today?") ?>
+                <?= htmlspecialchars($selectedCatalogPrompt === null ? "Choose a reflection prompt" : (string) $selectedCatalogPrompt["prompt_text"]) ?>
             </h2>
 
         </div>

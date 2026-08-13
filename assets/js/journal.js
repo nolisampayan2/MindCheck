@@ -15,6 +15,7 @@ const selectedPrompt = document.getElementById("selectedPrompt");
 const promptInput = document.getElementById("promptInput");
 
 let selectedPromptText = "";
+let selectedPromptId = "";
 
 
 // ==========================
@@ -33,7 +34,8 @@ promptCards.forEach(card => {
         card.classList.add("selected");
         card.setAttribute("aria-pressed", "true");
 
-        selectedPromptText = card.dataset.prompt;
+        selectedPromptText = card.dataset.promptText;
+        selectedPromptId = card.dataset.promptId;
         continueBtn.disabled = false;
 
     });
@@ -45,9 +47,10 @@ promptCards.forEach(card => {
 // CONTINUE BUTTON
 // ==========================
 
-continueBtn.addEventListener("click", () => {
+if (continueBtn) {
+    continueBtn.addEventListener("click", () => {
 
-    if (selectedPromptText === "") {
+    if (selectedPromptText === "" || selectedPromptId === "") {
 
         alert("Please choose a reflection prompt first.");
 
@@ -57,13 +60,14 @@ continueBtn.addEventListener("click", () => {
 
     selectedPrompt.textContent = selectedPromptText;
 
-    promptInput.value = selectedPromptText;
+    promptInput.value = selectedPromptId;
 
     promptScreen.style.display = "none";
 
     writingScreen.style.display = "block";
 
-});
+    });
+}
 
 
 // ==========================
