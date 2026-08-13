@@ -57,7 +57,13 @@ function adminUsersPageUrl(int $page, string $search, string $gender): string
             <a class="nav-item is-active" href="<?= htmlspecialchars(adminUrl('users.php'), ENT_QUOTES, 'UTF-8') ?>" aria-current="page">
                 <span class="nav-icon" aria-hidden="true">♙</span><span>Users</span>
             </a>
-            <?php foreach (['Analytics' => '⌁', 'Announcements' => '◇', 'Content' => '▤', 'Reports' => '▥'] as $label => $icon): ?>
+            <span class="nav-item is-placeholder" aria-disabled="true" title="Coming in a future admin batch">
+                <span class="nav-icon" aria-hidden="true">⌁</span><span>Analytics</span><small>Soon</small>
+            </span>
+            <a class="nav-item" href="<?= htmlspecialchars(adminUrl('announcements.php'), ENT_QUOTES, 'UTF-8') ?>">
+                <span class="nav-icon" aria-hidden="true">◇</span><span>Announcements</span>
+            </a>
+            <?php foreach (['Content' => '▤', 'Reports' => '▥'] as $label => $icon): ?>
                 <span class="nav-item is-placeholder" aria-disabled="true" title="Coming in a future admin batch">
                     <span class="nav-icon" aria-hidden="true"><?= $icon ?></span><span><?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?></span>
                     <small>Soon</small>
