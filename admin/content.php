@@ -22,10 +22,12 @@ $appBasePath = dirname(adminUrl());
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light">
     <title>Journal Prompts | MindCheck Admin</title>
     <link rel="stylesheet" href="<?= htmlspecialchars($appBasePath . '/assets/css/admin/dashboard.css', ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="stylesheet" href="<?= htmlspecialchars($appBasePath . '/assets/css/admin/content.css', ENT_QUOTES, 'UTF-8') ?>">
 </head>
-<body>
+<body class="admin-content-page">
 <a class="skip-link" href="#main-content">Skip to prompt management</a>
 <div class="admin-shell">
     <div class="sidebar-backdrop" data-sidebar-backdrop hidden></div>
@@ -48,36 +50,61 @@ $appBasePath = dirname(adminUrl());
             <div class="header-title"><p>Administration</p><strong>Content</strong></div>
             <div class="admin-identity"><span class="admin-avatar" aria-hidden="true"><?= htmlspecialchars($adminInitial, ENT_QUOTES, 'UTF-8') ?></span><span class="admin-details"><strong><?= htmlspecialchars($adminName, ENT_QUOTES, 'UTF-8') ?></strong><small>Administrator</small></span><form method="POST" action="<?= htmlspecialchars(adminUrl('logout.php'), ENT_QUOTES, 'UTF-8') ?>"><input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"><button class="logout-button" type="submit">Log out</button></form></div>
         </header>
-        <main class="dashboard-main" id="main-content">
-            <section class="welcome-panel" aria-labelledby="content-heading"><div><p class="eyebrow">Public journaling resources</p><h1 id="content-heading">Journal Prompt Management</h1><p>Manage the global prompt catalog without accessing student journals or private reflections.</p></div></section>
-            <?php if ($message !== ''): ?><p role="status"><?= htmlspecialchars($message, ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
-            <section class="dashboard-card" aria-labelledby="prompt-list-heading">
-                <header class="card-header"><div><p class="eyebrow">Prompt catalog</p><h2 id="prompt-list-heading">Available prompts</h2></div><a href="<?= htmlspecialchars(adminUrl('content_prompt_form.php'), ENT_QUOTES, 'UTF-8') ?>">Create prompt</a></header>
+        <main class="dashboard-main content-main" id="main-content">
+            <section class="welcome-panel content-hero" aria-labelledby="content-heading">
+                <div><p class="eyebrow">Public journaling resources</p><h1 id="content-heading">Journal Prompt Management</h1><p>Shape the global reflection catalog without accessing student journals or private reflections.</p></div>
+                <div class="content-hero-mark" aria-hidden="true"><span>✦</span><span>☘</span></div>
+            </section>
+            <?php if ($message !== ''): ?><p class="content-flash" role="status"><span aria-hidden="true">✓</span><?= htmlspecialchars($message, ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
+            <section class="dashboard-card content-list-card" aria-labelledby="prompt-list-heading">
+                <header class="card-header content-card-header">
+                    <div><p class="eyebrow">Prompt catalog</p><h2 id="prompt-list-heading">Available prompts</h2><p class="content-card-description">Active prompts appear in this order on the student Journal page.</p></div>
+                    <a class="content-create-button" href="<?= htmlspecialchars(adminUrl('content_prompt_form.php'), ENT_QUOTES, 'UTF-8') ?>"><span aria-hidden="true">+</span>Create Prompt</a>
+                </header>
                 <?php if ($prompts === []): ?>
-                    <p>No prompts are available. Create at least one prompt before student integration.</p>
+                    <div class="content-empty" role="status"><span aria-hidden="true">✦</span><h3>No prompts are available</h3><p>Create at least one prompt to keep the student reflection catalog available.</p></div>
                 <?php else: ?>
-                    <div style="overflow-x:auto">
-                    <table>
-                        <thead><tr><th>Order</th><th>Icon</th><th>Title</th><th>Prompt text</th><th>Key</th><th>Status</th><th>Actions</th></tr></thead>
+                    <div class="content-table-wrap" tabindex="0" aria-label="Scrollable journal prompt table">
+                    <table class="content-table">
+                        <thead><tr><th scope="col">Order</th><th scope="col">Icon</th><th scope="col">Title</th><th scope="col">Prompt text</th><th scope="col">Prompt key</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
                         <tbody>
                         <?php foreach ($prompts as $index => $prompt): ?>
                             <tr>
-                                <td><?= $prompt['display_order'] ?></td><td><?= htmlspecialchars($prompt['icon'], ENT_QUOTES, 'UTF-8') ?></td>
-                                <td><?= htmlspecialchars($prompt['title'], ENT_QUOTES, 'UTF-8') ?></td><td><?= htmlspecialchars($prompt['prompt_text'], ENT_QUOTES, 'UTF-8') ?></td>
-                                <td><code><?= htmlspecialchars($prompt['prompt_key'], ENT_QUOTES, 'UTF-8') ?></code></td><td><?= htmlspecialchars(ucfirst($prompt['status']), ENT_QUOTES, 'UTF-8') ?></td>
-                                <td>
-                                    <a href="<?= htmlspecialchars(adminUrl('content_prompt_form.php') . '?' . http_build_query(['id'=>$prompt['prompt_id']]), ENT_QUOTES, 'UTF-8') ?>">Edit</a>
+                                <td><span class="content-order"><?= $prompt['display_order'] ?></span></td><td><span class="content-icon" aria-label="Prompt icon"><?= htmlspecialchars($prompt['icon'], ENT_QUOTES, 'UTF-8') ?></span></td>
+                                <td class="content-title-cell"><?= htmlspecialchars($prompt['title'], ENT_QUOTES, 'UTF-8') ?></td><td class="content-text-cell"><?= htmlspecialchars($prompt['prompt_text'], ENT_QUOTES, 'UTF-8') ?></td>
+                                <td><code class="content-key"><?= htmlspecialchars($prompt['prompt_key'], ENT_QUOTES, 'UTF-8') ?></code></td><td><span class="content-status content-status--<?= htmlspecialchars($prompt['status'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars(ucfirst($prompt['status']), ENT_QUOTES, 'UTF-8') ?></span></td>
+                                <td><div class="content-actions">
+                                    <a class="content-action content-action--edit" href="<?= htmlspecialchars(adminUrl('content_prompt_form.php') . '?' . http_build_query(['id'=>$prompt['prompt_id']]), ENT_QUOTES, 'UTF-8') ?>">Edit</a>
                                     <?php foreach ([['move_up','Move up',$index === 0],['move_down','Move down',$index === count($prompts)-1],[$prompt['status']==='active'?'deactivate':'activate',$prompt['status']==='active'?'Deactivate':'Activate',false]] as [$action,$label,$disabled]): ?>
-                                        <form method="POST" action="<?= htmlspecialchars(adminUrl('content_prompt_action.php'), ENT_QUOTES, 'UTF-8') ?>" style="display:inline">
+                                        <form method="POST" action="<?= htmlspecialchars(adminUrl('content_prompt_action.php'), ENT_QUOTES, 'UTF-8') ?>">
                                             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"><input type="hidden" name="prompt_id" value="<?= $prompt['prompt_id'] ?>"><input type="hidden" name="action" value="<?= $action ?>">
-                                            <button type="submit" <?= $disabled ? 'disabled' : '' ?>><?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?></button>
+                                            <button class="content-action content-action--<?= htmlspecialchars($action, ENT_QUOTES, 'UTF-8') ?>" type="submit" <?= $disabled ? 'disabled' : '' ?>><?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?></button>
                                         </form>
                                     <?php endforeach; ?>
-                                </td>
+                                </div></td>
                             </tr>
                         <?php endforeach; ?>
                         </tbody>
                     </table>
+                    </div>
+
+                    <div class="content-mobile-list" aria-label="Journal prompt records">
+                        <?php foreach ($prompts as $index => $prompt): ?>
+                            <article class="content-mobile-card" style="--content-order: <?= $index ?>">
+                                <header><div class="content-mobile-identity"><span class="content-icon" aria-hidden="true"><?= htmlspecialchars($prompt['icon'], ENT_QUOTES, 'UTF-8') ?></span><div><p>Order <?= $prompt['display_order'] ?></p><h3><?= htmlspecialchars($prompt['title'], ENT_QUOTES, 'UTF-8') ?></h3></div></div><span class="content-status content-status--<?= htmlspecialchars($prompt['status'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars(ucfirst($prompt['status']), ENT_QUOTES, 'UTF-8') ?></span></header>
+                                <p class="content-mobile-text"><?= htmlspecialchars($prompt['prompt_text'], ENT_QUOTES, 'UTF-8') ?></p>
+                                <dl><div><dt>Prompt key</dt><dd><code class="content-key"><?= htmlspecialchars($prompt['prompt_key'], ENT_QUOTES, 'UTF-8') ?></code></dd></div></dl>
+                                <div class="content-actions">
+                                    <a class="content-action content-action--edit" href="<?= htmlspecialchars(adminUrl('content_prompt_form.php') . '?' . http_build_query(['id'=>$prompt['prompt_id']]), ENT_QUOTES, 'UTF-8') ?>">Edit</a>
+                                    <?php foreach ([['move_up','Move Up',$index === 0],['move_down','Move Down',$index === count($prompts)-1],[$prompt['status']==='active'?'deactivate':'activate',$prompt['status']==='active'?'Deactivate':'Activate',false]] as [$action,$label,$disabled]): ?>
+                                        <form method="POST" action="<?= htmlspecialchars(adminUrl('content_prompt_action.php'), ENT_QUOTES, 'UTF-8') ?>">
+                                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"><input type="hidden" name="prompt_id" value="<?= $prompt['prompt_id'] ?>"><input type="hidden" name="action" value="<?= $action ?>">
+                                            <button class="content-action content-action--<?= htmlspecialchars($action, ENT_QUOTES, 'UTF-8') ?>" type="submit" <?= $disabled ? 'disabled' : '' ?>><?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?></button>
+                                        </form>
+                                    <?php endforeach; ?>
+                                </div>
+                            </article>
+                        <?php endforeach; ?>
                     </div>
                 <?php endif; ?>
             </section>
