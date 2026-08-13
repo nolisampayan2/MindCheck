@@ -55,13 +55,22 @@ if ($currentHour < 12) {
    MOOD SUMMARY
 ========================== */
 
+$effectiveEmotionSQL = "
+    CASE
+        WHEN ai_analysis_status = 'complete'
+        AND BINARY ai_emotion IN ('Happy', 'Sad', 'Anxious', 'Angry', 'Calm', 'Neutral')
+        THEN ai_emotion
+        ELSE mood
+    END
+";
+
 $moodCounts = [];
 
 $sql = "
-SELECT mood, COUNT(*) AS total
+SELECT ($effectiveEmotionSQL) AS effective_emotion, COUNT(*) AS total
 FROM journal_entries
 WHERE user_id = ?
-GROUP BY mood
+GROUP BY effective_emotion
 ";
 
 $stmt = $conn->prepare($sql);
@@ -77,7 +86,7 @@ $result = $stmt->get_result();
 
 while ($row = $result->fetch_assoc()) {
 
-    $moodCounts[$row["mood"]] = $row["total"];
+    $moodCounts[$row["effective_emotion"]] = $row["total"];
 
 }
 
@@ -132,6 +141,12 @@ switch ($topMood) {
 
         break;
 
+    case "Neutral":
+        $growthMessage =
+            "Your recent entries often reflect a neutral state. Keep writing whenever you want to notice patterns over time.";
+
+        break;
+
     default:
         $growthMessage =
             "Start journaling regularly to discover your emotional patterns.";
@@ -146,7 +161,7 @@ $currentMood = "No Mood Yet";
 $currentEmoji = "😐";
 
 $stmt = $conn->prepare("
-SELECT mood
+SELECT ($effectiveEmotionSQL) AS effective_emotion
 FROM journal_entries
 WHERE user_id = ?
 ORDER BY created_at DESC
@@ -160,9 +175,9 @@ $result = $stmt->get_result();
 
 if ($row = $result->fetch_assoc()) {
 
-    if (!empty($row["mood"])) {
+    if (!empty($row["effective_emotion"])) {
 
-        $currentMood = $row["mood"];
+        $currentMood = $row["effective_emotion"];
 
         switch ($currentMood) {
 
@@ -259,7 +274,7 @@ $journalDates = [];
 $stmt = $conn->prepare("
     SELECT
         DATE(created_at) AS journal_date,
-        mood
+        ($effectiveEmotionSQL) AS effective_emotion
     FROM journal_entries
     WHERE user_id = ?
     ORDER BY created_at DESC
@@ -292,7 +307,7 @@ while ($row = $result->fetch_assoc()) {
         // keep the first/latest one.
         if (!isset($calendarEntries[$row["journal_date"]])) {
 
-            $calendarEntries[$row["journal_date"]] = $row["mood"];
+            $calendarEntries[$row["journal_date"]] = $row["effective_emotion"];
 
         }
 
@@ -432,7 +447,7 @@ $moodTimeline = [];
 $stmt = $conn->prepare("
     SELECT
         DATE(created_at) AS journal_date,
-        mood
+        ($effectiveEmotionSQL) AS effective_emotion
     FROM journal_entries
     WHERE user_id = ?
     ORDER BY created_at DESC
@@ -453,7 +468,7 @@ while ($row = $result->fetch_assoc()) {
     // Keep only the latest mood for each date
     if (!isset($moodTimeline[$row["journal_date"]])) {
 
-        $moodTimeline[$row["journal_date"]] = $row["mood"];
+        $moodTimeline[$row["journal_date"]] = $row["effective_emotion"];
 
     }
 
@@ -886,7 +901,8 @@ $moodTimeline = array_reverse($moodTimeline);
                 "Calm" => "😌",
                 "Sad" => "😢",
                 "Anxious" => "😰",
-                "Angry" => "😡"
+                "Angry" => "😡",
+                "Neutral" => "😐"
             ];
 
             foreach ($emotions as $emotion => $emoji):
