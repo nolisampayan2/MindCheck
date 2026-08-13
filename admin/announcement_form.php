@@ -83,6 +83,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $isEditing = $announcementId !== null;
 $appBasePath = dirname(adminUrl());
+$adminName = (string)$_SESSION['admin_name'];
+$adminInitial = mb_strtoupper(mb_substr($adminName, 0, 1, 'UTF-8'), 'UTF-8');
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -92,49 +94,65 @@ $appBasePath = dirname(adminUrl());
     <meta name="color-scheme" content="light">
     <title><?= $isEditing ? 'Edit' : 'Create' ?> Announcement | MindCheck Admin</title>
     <link rel="stylesheet" href="<?= htmlspecialchars($appBasePath . '/assets/css/admin/dashboard.css', ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="stylesheet" href="<?= htmlspecialchars($appBasePath . '/assets/css/admin/announcements.css', ENT_QUOTES, 'UTF-8') ?>">
 </head>
-<body>
-<main class="dashboard-main" id="main-content">
-    <section class="welcome-panel" aria-labelledby="announcement-form-heading">
-        <div>
-            <p class="eyebrow">Announcement workflow</p>
-            <h1 id="announcement-form-heading"><?= $isEditing ? 'Edit announcement' : 'Create announcement' ?></h1>
-            <p>Use plain text for general wellness programs, activities, workshops, and events.</p>
-        </div>
-    </section>
+<body class="admin-announcements-page">
+<a class="skip-link" href="#main-content">Skip to announcement form</a>
+<div class="admin-shell">
+    <div class="sidebar-backdrop" data-sidebar-backdrop hidden></div>
+    <aside class="admin-sidebar" id="admin-sidebar" aria-label="Admin navigation">
+        <div class="sidebar-brand"><span class="brand-mark" aria-hidden="true">M</span><span><strong>MindCheck</strong><small>Administration</small></span><button class="sidebar-close" type="button" data-sidebar-close aria-label="Close navigation"><span aria-hidden="true">&times;</span></button></div>
+        <nav class="sidebar-nav" aria-label="Primary admin navigation">
+            <p class="nav-label">Workspace</p>
+            <a class="nav-item" href="<?= htmlspecialchars(adminUrl('dashboard.php'), ENT_QUOTES, 'UTF-8') ?>"><span class="nav-icon" aria-hidden="true">&#8962;</span><span>Dashboard</span></a>
+            <a class="nav-item" href="<?= htmlspecialchars(adminUrl('users.php'), ENT_QUOTES, 'UTF-8') ?>"><span class="nav-icon" aria-hidden="true">&#9817;</span><span>Users</span></a>
+            <span class="nav-item is-placeholder" aria-disabled="true" title="Coming in a future admin batch"><span class="nav-icon" aria-hidden="true">&#8961;</span><span>Analytics</span><small>Soon</small></span>
+            <a class="nav-item is-active" href="<?= htmlspecialchars(adminUrl('announcements.php'), ENT_QUOTES, 'UTF-8') ?>" aria-current="page"><span class="nav-icon" aria-hidden="true">&#9671;</span><span>Announcements</span></a>
+            <?php foreach (['Content' => '&#9644;', 'Reports' => '&#9645;'] as $label => $icon): ?><span class="nav-item is-placeholder" aria-disabled="true" title="Coming in a future admin batch"><span class="nav-icon" aria-hidden="true"><?= $icon ?></span><span><?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?></span><small>Soon</small></span><?php endforeach; ?>
+        </nav>
+        <div class="sidebar-footer"><div class="privacy-note"><span aria-hidden="true">&#9672;</span><p><strong>Privacy protected</strong><small>Public wellness content only</small></p></div></div>
+    </aside>
 
-    <section class="dashboard-card">
-        <p><a href="<?= htmlspecialchars(adminUrl('announcements.php'), ENT_QUOTES, 'UTF-8') ?>">Back to announcements</a></p>
+    <div class="admin-workspace">
+        <header class="admin-header">
+            <button class="menu-toggle" type="button" data-sidebar-toggle aria-controls="admin-sidebar" aria-expanded="false"><span class="menu-lines" aria-hidden="true"></span><span class="sr-only">Open navigation</span></button>
+            <div class="header-title"><p>Administration</p><strong><?= $isEditing ? 'Edit Announcement' : 'Create Announcement' ?></strong></div>
+            <div class="admin-identity"><span class="admin-avatar" aria-hidden="true"><?= htmlspecialchars($adminInitial, ENT_QUOTES, 'UTF-8') ?></span><span class="admin-details"><strong><?= htmlspecialchars($adminName, ENT_QUOTES, 'UTF-8') ?></strong><small>Administrator</small></span><form method="POST" action="<?= htmlspecialchars(adminUrl('logout.php'), ENT_QUOTES, 'UTF-8') ?>"><input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"><button class="logout-button" type="submit" aria-label="Log out of MindCheck Admin">Log out</button></form></div>
+        </header>
 
-        <?php if ($errors !== []): ?>
-            <div role="alert">
-                <p>The announcement could not be saved:</p>
-                <ul><?php foreach ($errors as $error): ?><li><?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?></li><?php endforeach; ?></ul>
-            </div>
-        <?php endif; ?>
+        <main class="dashboard-main announcement-form-main" id="main-content">
+            <section class="welcome-panel announcement-form-hero" aria-labelledby="announcement-form-heading">
+                <div><p class="eyebrow">Announcement workflow</p><h1 id="announcement-form-heading"><?= $isEditing ? 'Edit announcement' : 'Create announcement' ?></h1><p>Share clear, supportive information about wellness programs, activities, workshops, and events.</p></div>
+                <div class="announcement-form-hero-mark" aria-hidden="true">&#9671;</div>
+            </section>
 
-        <?php if ($isEditing && $announcement !== null): ?>
-            <p>Current status: <strong><?= htmlspecialchars(ucfirst($announcement['status']), ENT_QUOTES, 'UTF-8') ?></strong></p>
-        <?php endif; ?>
+            <section class="dashboard-card announcement-form-card">
+                <div class="announcement-form-heading">
+                    <div><p class="eyebrow"><?= $isEditing ? 'Update content' : 'New draft' ?></p><h2><?= $isEditing ? 'Announcement details' : 'Prepare an announcement' ?></h2></div>
+                    <?php if ($isEditing && $announcement !== null): ?><span class="announcement-status announcement-status--<?= htmlspecialchars($announcement['status'], ENT_QUOTES, 'UTF-8') ?>">Current status: <?= htmlspecialchars(ucfirst($announcement['status']), ENT_QUOTES, 'UTF-8') ?></span><?php endif; ?>
+                </div>
 
-        <form method="POST" action="<?= htmlspecialchars(adminUrl('announcement_form.php') . ($isEditing ? '?' . http_build_query(['id' => $announcementId]) : ''), ENT_QUOTES, 'UTF-8') ?>">
-            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
-            <input type="hidden" name="mode" value="<?= $isEditing ? 'edit' : 'create' ?>">
-            <?php if ($isEditing): ?><input type="hidden" name="announcement_id" value="<?= $announcementId ?>"><?php endif; ?>
+                <?php if ($errors !== []): ?><div class="announcement-form-alert" role="alert"><strong>The announcement could not be saved.</strong><ul><?php foreach ($errors as $error): ?><li><?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?></li><?php endforeach; ?></ul></div><?php endif; ?>
 
-            <p>
-                <label for="announcement-title">Title</label><br>
-                <input id="announcement-title" name="title" type="text" maxlength="<?= ADMIN_ANNOUNCEMENT_TITLE_MAX_LENGTH ?>" required value="<?= htmlspecialchars($title, ENT_QUOTES, 'UTF-8') ?>">
-                <br><small>Maximum 150 characters.</small>
-            </p>
-            <p>
-                <label for="announcement-content">Content</label><br>
-                <textarea id="announcement-content" name="content" maxlength="<?= ADMIN_ANNOUNCEMENT_CONTENT_MAX_LENGTH ?>" rows="12" required><?= htmlspecialchars($content, ENT_QUOTES, 'UTF-8') ?></textarea>
-                <br><small>Plain text only, maximum 5,000 characters.</small>
-            </p>
-            <button type="submit"><?= $isEditing ? 'Save changes' : 'Save draft' ?></button>
-        </form>
-    </section>
-</main>
+                <form class="announcement-editor" method="POST" action="<?= htmlspecialchars(adminUrl('announcement_form.php') . ($isEditing ? '?' . http_build_query(['id' => $announcementId]) : ''), ENT_QUOTES, 'UTF-8') ?>">
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                    <input type="hidden" name="mode" value="<?= $isEditing ? 'edit' : 'create' ?>">
+                    <?php if ($isEditing): ?><input type="hidden" name="announcement_id" value="<?= $announcementId ?>"><?php endif; ?>
+
+                    <div class="announcement-field">
+                        <div class="announcement-label-row"><label for="announcement-title">Title</label><small>Maximum 150 characters</small></div>
+                        <input id="announcement-title" name="title" type="text" maxlength="<?= ADMIN_ANNOUNCEMENT_TITLE_MAX_LENGTH ?>" required value="<?= htmlspecialchars($title, ENT_QUOTES, 'UTF-8') ?>" placeholder="Enter a clear announcement title">
+                    </div>
+                    <div class="announcement-field">
+                        <div class="announcement-label-row"><label for="announcement-content">Content</label><small>Plain text only &middot; Maximum 5,000 characters</small></div>
+                        <textarea id="announcement-content" name="content" maxlength="<?= ADMIN_ANNOUNCEMENT_CONTENT_MAX_LENGTH ?>" rows="12" required placeholder="Write the announcement content here."><?= htmlspecialchars($content, ENT_QUOTES, 'UTF-8') ?></textarea>
+                    </div>
+                    <div class="announcement-form-actions"><button class="announcement-save-button" type="submit"><?= $isEditing ? 'Save Changes' : 'Save Draft' ?></button><a class="announcement-cancel-button" href="<?= htmlspecialchars(adminUrl('announcements.php'), ENT_QUOTES, 'UTF-8') ?>">Cancel</a></div>
+                </form>
+            </section>
+        </main>
+    </div>
+</div>
+<script src="<?= htmlspecialchars($appBasePath . '/assets/js/admin/dashboard.js', ENT_QUOTES, 'UTF-8') ?>" defer></script>
 </body>
 </html>

@@ -40,8 +40,9 @@ function adminAnnouncementDate(?string $value): string
     <meta name="color-scheme" content="light">
     <title>Announcements | MindCheck Admin</title>
     <link rel="stylesheet" href="<?= htmlspecialchars($appBasePath . '/assets/css/admin/dashboard.css', ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="stylesheet" href="<?= htmlspecialchars($appBasePath . '/assets/css/admin/announcements.css', ENT_QUOTES, 'UTF-8') ?>">
 </head>
-<body>
+<body class="admin-announcements-page">
 <a class="skip-link" href="#main-content">Skip to announcements</a>
 <div class="admin-shell">
     <div class="sidebar-backdrop" data-sidebar-backdrop hidden></div>
@@ -78,44 +79,46 @@ function adminAnnouncementDate(?string $value): string
             </div>
         </header>
 
-        <main class="dashboard-main" id="main-content">
-            <section class="welcome-panel" aria-labelledby="announcements-heading">
+        <main class="dashboard-main announcements-main" id="main-content">
+            <section class="welcome-panel announcements-hero" aria-labelledby="announcements-heading">
                 <div><p class="eyebrow">Community information</p><h1 id="announcements-heading">Announcements</h1><p>Create and manage general wellness programs, activities, workshops, and events without accessing student journals.</p></div>
+                <div class="announcements-hero-mark" aria-hidden="true"><span></span><span></span><span></span></div>
             </section>
-            <?php if ($message !== ''): ?><p role="status"><?= htmlspecialchars($message, ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
+            <?php if ($message !== ''): ?><p class="announcement-flash" role="status"><span aria-hidden="true">&#10003;</span><?= htmlspecialchars($message, ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
 
-            <section class="dashboard-card" aria-labelledby="announcement-list-heading">
-                <header class="card-header">
+            <section class="dashboard-card announcements-list-card" aria-labelledby="announcement-list-heading">
+                <header class="card-header announcements-card-header">
                     <div><p class="eyebrow">Publishing workflow</p><h2 id="announcement-list-heading">Announcement records</h2></div>
-                    <a href="<?= htmlspecialchars(adminUrl('announcement_form.php'), ENT_QUOTES, 'UTF-8') ?>">Create announcement</a>
+                    <a class="announcement-create-button" href="<?= htmlspecialchars(adminUrl('announcement_form.php'), ENT_QUOTES, 'UTF-8') ?>"><span aria-hidden="true">+</span>Create Announcement</a>
                 </header>
 
-                <form method="GET" action="<?= htmlspecialchars(adminUrl('announcements.php'), ENT_QUOTES, 'UTF-8') ?>">
-                    <label for="announcement-status">Status</label>
+                <form class="announcement-filter" method="GET" action="<?= htmlspecialchars(adminUrl('announcements.php'), ENT_QUOTES, 'UTF-8') ?>">
+                    <label for="announcement-status">Filter by status</label>
                     <select id="announcement-status" name="status">
                         <?php foreach (adminAnnouncementStatusFilters() as $filter): ?>
                             <option value="<?= htmlspecialchars($filter, ENT_QUOTES, 'UTF-8') ?>" <?= $parameters['status'] === $filter ? 'selected' : '' ?>><?= htmlspecialchars($filter, ENT_QUOTES, 'UTF-8') ?></option>
                         <?php endforeach; ?>
                     </select>
-                    <button type="submit">Filter</button>
+                    <button type="submit">Apply Filter</button>
+                    <?php if ($parameters['status'] !== 'All'): ?><a href="<?= htmlspecialchars(adminUrl('announcements.php'), ENT_QUOTES, 'UTF-8') ?>">Clear</a><?php endif; ?>
                 </form>
 
                 <?php if ($announcementList['total'] === 0): ?>
-                    <div role="status"><h3><?= $parameters['status'] === 'All' ? 'No announcements yet' : 'No matching announcements' ?></h3><p><?= $parameters['status'] === 'All' ? 'Create the first announcement to begin.' : 'No announcements have the selected status.' ?></p></div>
+                    <div class="announcements-empty" role="status"><span aria-hidden="true">&#9671;</span><h3><?= $parameters['status'] === 'All' ? 'No announcements yet' : 'No matching announcements' ?></h3><p><?= $parameters['status'] === 'All' ? 'Create the first announcement to begin.' : 'No announcements have the selected status.' ?></p></div>
                 <?php else: ?>
-                    <p>Showing <?= $announcementList['first_result'] ?>&ndash;<?= $announcementList['last_result'] ?> of <?= $announcementList['total'] ?> announcements.</p>
-                    <div tabindex="0" aria-label="Scrollable announcements table">
-                        <table>
+                    <p class="announcement-results">Showing <strong><?= $announcementList['first_result'] ?>&ndash;<?= $announcementList['last_result'] ?></strong> of <strong><?= $announcementList['total'] ?></strong> announcements.</p>
+                    <div class="announcements-table-wrap" tabindex="0" aria-label="Scrollable announcements table">
+                        <table class="announcements-table">
                             <thead><tr><th scope="col">Title</th><th scope="col">Status</th><th scope="col">Created</th><th scope="col">Published</th><th scope="col">Actions</th></tr></thead>
                             <tbody>
                             <?php foreach ($announcementList['announcements'] as $announcement): ?>
                                 <tr>
-                                    <td><?= htmlspecialchars($announcement['title'], ENT_QUOTES, 'UTF-8') ?></td>
-                                    <td><?= htmlspecialchars(ucfirst($announcement['status']), ENT_QUOTES, 'UTF-8') ?></td>
+                                    <td class="announcement-title-cell"><?= htmlspecialchars($announcement['title'], ENT_QUOTES, 'UTF-8') ?></td>
+                                    <td><span class="announcement-status announcement-status--<?= htmlspecialchars($announcement['status'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars(ucfirst($announcement['status']), ENT_QUOTES, 'UTF-8') ?></span></td>
                                     <td><?= htmlspecialchars(adminAnnouncementDate($announcement['created_at']), ENT_QUOTES, 'UTF-8') ?></td>
                                     <td><?= htmlspecialchars(adminAnnouncementDate($announcement['published_at']), ENT_QUOTES, 'UTF-8') ?></td>
-                                    <td>
-                                        <a href="<?= htmlspecialchars(adminUrl('announcement_form.php') . '?' . http_build_query(['id' => $announcement['announcement_id']]), ENT_QUOTES, 'UTF-8') ?>">Edit</a>
+                                    <td><div class="announcement-actions">
+                                        <a class="announcement-action announcement-action--edit" href="<?= htmlspecialchars(adminUrl('announcement_form.php') . '?' . http_build_query(['id' => $announcement['announcement_id']]), ENT_QUOTES, 'UTF-8') ?>">Edit</a>
                                         <?php
                                         $actions = match ($announcement['status']) {
                                             'draft' => ['publish' => 'Publish', 'archive' => 'Archive'],
@@ -129,20 +132,52 @@ function adminAnnouncementDate(?string $value): string
                                                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
                                                 <input type="hidden" name="announcement_id" value="<?= $announcement['announcement_id'] ?>">
                                                 <input type="hidden" name="action" value="<?= htmlspecialchars($action, ENT_QUOTES, 'UTF-8') ?>">
-                                                <button type="submit"><?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?></button>
+                                                <button class="announcement-action announcement-action--<?= htmlspecialchars($action, ENT_QUOTES, 'UTF-8') ?>" type="submit"><?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?></button>
                                             </form>
                                         <?php endforeach; ?>
-                                    </td>
+                                    </div></td>
                                 </tr>
                             <?php endforeach; ?>
                             </tbody>
                         </table>
                     </div>
+
+                    <div class="announcements-mobile-list" aria-label="Announcement records">
+                        <?php foreach ($announcementList['announcements'] as $index => $announcement): ?>
+                            <article class="announcement-mobile-card" style="--announcement-order: <?= $index ?>">
+                                <header><span class="announcement-status announcement-status--<?= htmlspecialchars($announcement['status'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars(ucfirst($announcement['status']), ENT_QUOTES, 'UTF-8') ?></span><h3><?= htmlspecialchars($announcement['title'], ENT_QUOTES, 'UTF-8') ?></h3></header>
+                                <dl>
+                                    <div><dt>Created</dt><dd><?= htmlspecialchars(adminAnnouncementDate($announcement['created_at']), ENT_QUOTES, 'UTF-8') ?></dd></div>
+                                    <div><dt>Published</dt><dd><?= htmlspecialchars(adminAnnouncementDate($announcement['published_at']), ENT_QUOTES, 'UTF-8') ?></dd></div>
+                                </dl>
+                                <div class="announcement-actions">
+                                    <a class="announcement-action announcement-action--edit" href="<?= htmlspecialchars(adminUrl('announcement_form.php') . '?' . http_build_query(['id' => $announcement['announcement_id']]), ENT_QUOTES, 'UTF-8') ?>">Edit</a>
+                                    <?php
+                                    $mobileActions = match ($announcement['status']) {
+                                        'draft' => ['publish' => 'Publish', 'archive' => 'Archive'],
+                                        'published' => ['unpublish' => 'Unpublish', 'archive' => 'Archive'],
+                                        'archived' => ['restore' => 'Restore'],
+                                        default => [],
+                                    };
+                                    foreach ($mobileActions as $action => $label):
+                                    ?>
+                                        <form method="POST" action="<?= htmlspecialchars(adminUrl('announcement_action.php'), ENT_QUOTES, 'UTF-8') ?>">
+                                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                                            <input type="hidden" name="announcement_id" value="<?= $announcement['announcement_id'] ?>">
+                                            <input type="hidden" name="action" value="<?= htmlspecialchars($action, ENT_QUOTES, 'UTF-8') ?>">
+                                            <button class="announcement-action announcement-action--<?= htmlspecialchars($action, ENT_QUOTES, 'UTF-8') ?>" type="submit"><?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?></button>
+                                        </form>
+                                    <?php endforeach; ?>
+                                </div>
+                            </article>
+                        <?php endforeach; ?>
+                    </div>
+
                     <?php if ($announcementList['total_pages'] > 1): ?>
-                        <nav aria-label="Announcement pages">
-                            <?php if ($announcementList['page'] > 1): ?><a href="<?= htmlspecialchars(adminAnnouncementsPageUrl($announcementList['page'] - 1, $parameters['status']), ENT_QUOTES, 'UTF-8') ?>">Previous</a><?php endif; ?>
-                            <span>Page <?= $announcementList['page'] ?> of <?= $announcementList['total_pages'] ?></span>
-                            <?php if ($announcementList['page'] < $announcementList['total_pages']): ?><a href="<?= htmlspecialchars(adminAnnouncementsPageUrl($announcementList['page'] + 1, $parameters['status']), ENT_QUOTES, 'UTF-8') ?>">Next</a><?php endif; ?>
+                        <nav class="announcements-pagination" aria-label="Announcement pages">
+                            <?php if ($announcementList['page'] > 1): ?><a class="announcement-page-link" href="<?= htmlspecialchars(adminAnnouncementsPageUrl($announcementList['page'] - 1, $parameters['status']), ENT_QUOTES, 'UTF-8') ?>">Previous</a><?php endif; ?>
+                            <span class="announcement-page-status">Page <?= $announcementList['page'] ?> of <?= $announcementList['total_pages'] ?></span>
+                            <?php if ($announcementList['page'] < $announcementList['total_pages']): ?><a class="announcement-page-link" href="<?= htmlspecialchars(adminAnnouncementsPageUrl($announcementList['page'] + 1, $parameters['status']), ENT_QUOTES, 'UTF-8') ?>">Next</a><?php endif; ?>
                         </nav>
                     <?php endif; ?>
                 <?php endif; ?>
