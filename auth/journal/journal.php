@@ -175,10 +175,23 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                              SET ai_emotion = ?, ai_summary = ?, ai_reflection = ?,
                                  ai_analysis_status = 'complete', ai_analyzed_at = NOW(),
                                  ai_model = ?, ai_prompt_version = ?
-                             WHERE id = ? AND user_id = ?"
+                             WHERE id = ?
+                             AND user_id = ?
+                             AND journal_text = ?
+                             AND ai_analysis_status = 'pending'"
                         );
                         if ($analysisStmt !== false) {
-                            $analysisStmt->bind_param("sssssii", $aiEmotion, $aiSummary, $aiReflection, $aiModel, $aiPromptVersion, $journalId, $user_id);
+                            $analysisStmt->bind_param(
+                                "sssssiis",
+                                $aiEmotion,
+                                $aiSummary,
+                                $aiReflection,
+                                $aiModel,
+                                $aiPromptVersion,
+                                $journalId,
+                                $user_id,
+                                $journal_text
+                            );
                             $analysisStored = $analysisStmt->execute() && $analysisStmt->affected_rows === 1;
                             $analysisStmt->close();
                         }
@@ -191,10 +204,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     try {
                         $failedStmt = $conn->prepare(
                             "UPDATE journal_entries SET ai_analysis_status = 'failed'
-                             WHERE id = ? AND user_id = ? AND ai_analysis_status <> 'complete'"
+                             WHERE id = ?
+                             AND user_id = ?
+                             AND journal_text = ?
+                             AND ai_analysis_status = 'pending'"
                         );
                         if ($failedStmt !== false) {
-                            $failedStmt->bind_param("ii", $journalId, $user_id);
+                            $failedStmt->bind_param("iis", $journalId, $user_id, $journal_text);
                             $failedStmt->execute();
                             $failedStmt->close();
                         }

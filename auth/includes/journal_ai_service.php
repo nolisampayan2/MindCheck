@@ -62,6 +62,10 @@ function validateJournalAiOutput(mixed $output): array
     }
 
     foreach (['summary', 'reflection'] as $field) {
+        if (preg_match('/^[\p{Z}\s]*$/u', $output[$field]) === 1) {
+            return journalAiValidationFailure('INVALID_STRUCTURE');
+        }
+
         if (preg_match('/[<>]/u', $output[$field]) || preg_match('/[\r\n\t]/u', $output[$field])) {
             return journalAiValidationFailure('INVALID_STRUCTURE');
         }
@@ -101,8 +105,8 @@ function analyzeJournalText(string $journalText): array
         'type' => 'object',
         'properties' => [
             'emotion' => ['type' => 'string', 'enum' => JOURNAL_AI_EMOTIONS],
-            'summary' => ['type' => 'string', 'maxLength' => 200],
-            'reflection' => ['type' => 'string', 'maxLength' => 400],
+            'summary' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 200],
+            'reflection' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 400],
         ],
         'required' => ['emotion', 'summary', 'reflection'],
         'additionalProperties' => false,
