@@ -12,6 +12,16 @@ $periods = adminAnalyticsPeriods();
 $adminName = (string)$_SESSION['admin_name'];
 $adminInitial = mb_strtoupper(mb_substr($adminName, 0, 1, 'UTF-8'), 'UTF-8');
 $appBasePath = dirname(adminUrl());
+$maxEmotionCount = max(1, ...array_values($analytics['emotion_distribution']));
+$maxActivityCount = max(1, ...array_column($analytics['activity_trend'], 'count'));
+$emotionClassNames = [
+    'Happy' => 'happy',
+    'Sad' => 'sad',
+    'Anxious' => 'anxious',
+    'Angry' => 'angry',
+    'Calm' => 'calm',
+    'Neutral' => 'neutral',
+];
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -21,8 +31,9 @@ $appBasePath = dirname(adminUrl());
     <meta name="color-scheme" content="light">
     <title>Analytics | MindCheck Admin</title>
     <link rel="stylesheet" href="<?= htmlspecialchars($appBasePath . '/assets/css/admin/dashboard.css', ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="stylesheet" href="<?= htmlspecialchars($appBasePath . '/assets/css/admin/analytics.css', ENT_QUOTES, 'UTF-8') ?>">
 </head>
-<body>
+<body class="admin-analytics-page">
 <a class="skip-link" href="#main-content">Skip to analytics content</a>
 
 <div class="admin-shell">
@@ -60,79 +71,95 @@ $appBasePath = dirname(adminUrl());
             </div>
         </header>
 
-        <main class="dashboard-main" id="main-content">
-            <section class="welcome-panel" aria-labelledby="analytics-heading">
+        <main class="dashboard-main analytics-main" id="main-content">
+            <section class="welcome-panel analytics-hero" aria-labelledby="analytics-heading">
                 <div>
                     <p class="eyebrow">Aggregate insights</p>
                     <h1 id="analytics-heading">Journal activity and recorded emotions</h1>
                     <p>Review privacy-preserving totals and trends without accessing individual student journals.</p>
                 </div>
+                <div class="analytics-hero-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
             </section>
 
-            <section class="dashboard-card" aria-labelledby="period-heading">
-                <header class="card-header">
+            <section class="dashboard-card analytics-filter-card" aria-labelledby="period-heading">
+                <div class="analytics-filter-heading">
                     <div><p class="eyebrow">Reporting period</p><h2 id="period-heading">Choose a date range</h2></div>
-                </header>
-                <form method="GET" action="<?= htmlspecialchars(adminUrl('analytics.php'), ENT_QUOTES, 'UTF-8') ?>">
-                    <label for="analytics-period">Period</label>
-                    <select id="analytics-period" name="period">
-                        <?php foreach ($periods as $value => $label): ?>
-                            <option value="<?= htmlspecialchars($value, ENT_QUOTES, 'UTF-8') ?>" <?= $selectedPeriod === $value ? 'selected' : '' ?>><?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?></option>
-                        <?php endforeach; ?>
-                    </select>
+                    <p><span aria-hidden="true">&#128197;</span> <?= htmlspecialchars((new DateTimeImmutable($analytics['period_start']))->format('M j, Y'), ENT_QUOTES, 'UTF-8') ?> &ndash; <?= htmlspecialchars((new DateTimeImmutable($analytics['period_end']))->format('M j, Y'), ENT_QUOTES, 'UTF-8') ?></p>
+                </div>
+                <form class="analytics-filter-form" method="GET" action="<?= htmlspecialchars(adminUrl('analytics.php'), ENT_QUOTES, 'UTF-8') ?>">
+                    <div class="analytics-filter-field">
+                        <label for="analytics-period">Reporting period</label>
+                        <select id="analytics-period" name="period">
+                            <?php foreach ($periods as $value => $label): ?>
+                                <option value="<?= htmlspecialchars($value, ENT_QUOTES, 'UTF-8') ?>" <?= $selectedPeriod === $value ? 'selected' : '' ?>><?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
                     <button type="submit">Apply period</button>
                 </form>
-                <p><?= htmlspecialchars($analytics['period_start'], ENT_QUOTES, 'UTF-8') ?> through <?= htmlspecialchars($analytics['period_end'], ENT_QUOTES, 'UTF-8') ?></p>
             </section>
 
-            <section class="stats-grid" aria-label="Analytics summary">
+            <section class="analytics-stats" aria-label="Analytics summary">
                 <?php
                 $summaryCards = [
-                    ['Total Students', $analytics['total_students'], 'All time'],
-                    ['Total Journals', $analytics['total_journals'], 'All time'],
-                    ['Journals Today', $analytics['journals_today'], 'Current calendar day'],
-                    ['Journals in Selected Period', $analytics['journals_in_period'], $analytics['period_label']],
-                    ['Average Journal Entries per Day', number_format((float)$analytics['average_journals_per_day'], 2), 'Calendar-day average'],
-                    ['Dominant Recorded Emotion', $analytics['dominant_emotion'] ?? 'No data', $analytics['period_label']],
+                    ['Total Students', $analytics['total_students'], 'All time', 'all-time', '&#9817;'],
+                    ['Total Journals', $analytics['total_journals'], 'All time', 'all-time', '&#9644;'],
+                    ['Journals Today', $analytics['journals_today'], 'Current calendar day', 'period', '&#9675;'],
+                    ['Journals in Selected Period', $analytics['journals_in_period'], $analytics['period_label'], 'period', '&#9638;'],
+                    ['Average Entries per Day', number_format((float)$analytics['average_journals_per_day'], 2), 'Includes zero-activity days', 'period', '&#8764;'],
+                    ['Dominant Recorded Emotion', $analytics['dominant_emotion'] ?? 'No data', $analytics['period_label'], 'period', '&#9825;'],
                 ];
-                foreach ($summaryCards as $index => [$label, $value, $note]):
+                foreach ($summaryCards as $index => [$label, $value, $note, $scope, $icon]):
                 ?>
-                    <article class="stat-card" style="--card-order: <?= $index ?>">
+                    <article class="analytics-stat analytics-stat--<?= $scope ?>" style="--card-order: <?= $index ?>">
+                        <span class="analytics-stat-icon" aria-hidden="true"><?= $icon ?></span>
                         <div><p><?= htmlspecialchars((string)$label, ENT_QUOTES, 'UTF-8') ?></p><strong><?= htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8') ?></strong><small><?= htmlspecialchars((string)$note, ENT_QUOTES, 'UTF-8') ?></small></div>
                     </article>
                 <?php endforeach; ?>
             </section>
 
-            <div class="dashboard-grid">
-                <section class="dashboard-card" aria-labelledby="analytics-emotions-heading">
+            <div class="analytics-grid">
+                <section class="dashboard-card analytics-emotion-card" aria-labelledby="analytics-emotions-heading">
                     <header class="card-header"><div><p class="eyebrow">Selected period</p><h2 id="analytics-emotions-heading">Aggregate Emotion Distribution</h2></div><span class="aggregate-badge">Aggregate only</span></header>
-                    <table>
-                        <thead><tr><th scope="col">Emotion</th><th scope="col">Journal count</th></tr></thead>
-                        <tbody>
-                        <?php foreach ($analytics['emotion_distribution'] as $emotion => $count): ?>
-                            <tr><th scope="row"><?= htmlspecialchars($emotion, ENT_QUOTES, 'UTF-8') ?></th><td><?= (int)$count ?></td></tr>
-                        <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                    <p>Comparable journal emotions: <?= (int)$analytics['comparable_emotion_count'] ?></p>
+                    <div class="analytics-emotions" role="list" aria-label="Aggregate counts for six recorded emotions">
+                    <?php foreach ($analytics['emotion_distribution'] as $emotion => $count):
+                        $emotionClass = $emotionClassNames[$emotion] ?? 'neutral';
+                        $width = ((int)$count / $maxEmotionCount) * 100;
+                    ?>
+                        <div class="analytics-emotion-row" role="listitem">
+                            <div class="analytics-emotion-label"><span class="analytics-emotion-dot analytics-emotion-dot--<?= $emotionClass ?>" aria-hidden="true"></span><span><?= htmlspecialchars($emotion, ENT_QUOTES, 'UTF-8') ?></span></div>
+                            <strong><?= (int)$count ?></strong>
+                            <div class="analytics-emotion-track" aria-hidden="true"><span class="analytics-emotion-fill analytics-emotion-fill--<?= $emotionClass ?>" style="--bar-size: <?= number_format($width, 2, '.', '') ?>%"></span></div>
+                        </div>
+                    <?php endforeach; ?>
+                    </div>
+                    <p class="analytics-comparable">Comparable journal emotions: <strong><?= (int)$analytics['comparable_emotion_count'] ?></strong></p>
                 </section>
 
-                <section class="dashboard-card" aria-labelledby="analytics-activity-heading">
+                <section class="dashboard-card analytics-activity-card" aria-labelledby="analytics-activity-heading">
                     <header class="card-header"><div><p class="eyebrow">Selected period</p><h2 id="analytics-activity-heading">Journal Activity</h2></div><span class="period-badge"><?= htmlspecialchars($analytics['period_label'], ENT_QUOTES, 'UTF-8') ?></span></header>
-                    <table>
-                        <thead><tr><th scope="col">Date</th><th scope="col">Journal count</th></tr></thead>
-                        <tbody>
-                        <?php foreach ($analytics['activity_trend'] as $activity): ?>
-                            <tr><th scope="row"><?= htmlspecialchars((new DateTimeImmutable($activity['date']))->format('M j, Y'), ENT_QUOTES, 'UTF-8') ?></th><td><?= (int)$activity['count'] ?></td></tr>
-                        <?php endforeach; ?>
-                        </tbody>
-                    </table>
+                    <p class="analytics-chart-intro">Daily aggregate journal counts. Zero-activity dates remain visible.</p>
+                    <div class="analytics-activity analytics-activity--<?= htmlspecialchars($selectedPeriod, ENT_QUOTES, 'UTF-8') ?>" role="list" aria-label="Daily aggregate journal activity">
+                    <?php foreach ($analytics['activity_trend'] as $activity):
+                        $date = new DateTimeImmutable($activity['date']);
+                        $height = ((int)$activity['count'] / $maxActivityCount) * 100;
+                    ?>
+                        <div class="analytics-day" role="listitem" aria-label="<?= htmlspecialchars($date->format('F j, Y') . ': ' . (int)$activity['count'] . ' journal entries', ENT_QUOTES, 'UTF-8') ?>">
+                            <strong><?= (int)$activity['count'] ?></strong>
+                            <div class="analytics-day-track" aria-hidden="true"><span style="--bar-size: <?= number_format($height, 2, '.', '') ?>%"></span></div>
+                            <time datetime="<?= htmlspecialchars($activity['date'], ENT_QUOTES, 'UTF-8') ?>"><span><?= htmlspecialchars($date->format('M'), ENT_QUOTES, 'UTF-8') ?></span><?= htmlspecialchars($date->format('j'), ENT_QUOTES, 'UTF-8') ?></time>
+                        </div>
+                    <?php endforeach; ?>
+                    </div>
                 </section>
             </div>
 
-            <section class="dashboard-card" aria-label="Analytics privacy and methodology">
-                <p><strong>Privacy and methodology:</strong> Analytics are aggregate, non-diagnostic summaries and do not provide access to individual journal entries. Daily averages include zero-activity calendar days.</p>
+            <section class="analytics-methodology" aria-label="Analytics privacy and methodology">
+                <span aria-hidden="true">&#9672;</span>
+                <p><strong>Privacy and methodology</strong> Analytics are aggregate, non-diagnostic summaries and do not provide access to individual journal entries. Daily averages include zero-activity calendar days.</p>
             </section>
+
+            <footer class="dashboard-footer"><p>MindCheck Admin &middot; Aggregate insights designed with student privacy in mind.</p></footer>
         </main>
     </div>
 </div>
