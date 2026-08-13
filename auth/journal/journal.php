@@ -385,37 +385,28 @@ $submissionNonce = $_SESSION["journal_submission_nonce"];
     id="themeInput"
     value="<?= htmlspecialchars($theme ?? 'default') ?>">
 
-        <p class="section-tag">
-            🌿 Your space to reflect
-        </p>
-
-        <h1>
-            Take a moment for yourself
-        </h1>
-
-        <!-- Selected Prompt -->
-
-        <div class="selected-prompt">
-
-            <span class="prompt-label">
-                Today's Reflection
-            </span>
-
-            <h2 id="selectedPrompt">
-                <?= htmlspecialchars($selectedCatalogPrompt === null ? "Choose a reflection prompt" : (string) $selectedCatalogPrompt["prompt_text"]) ?>
-            </h2>
-
-        </div>
-
-        <!-- Journal -->
+        <header class="writing-intro">
+            <p class="section-tag">🌿 Your private reflection space</p>
+            <h1>Let your thoughts unfold</h1>
+            <p>Take your time. There is no perfect way to begin.</p>
+        </header>
 
         <div class="journal-paper">
 
-    <div class="theme-switcher">
+    <header class="journal-paper-header">
+        <div class="selected-prompt">
+            <span class="prompt-label">A thought to begin with</span>
+            <h2 id="selectedPrompt">
+                <?= htmlspecialchars($selectedCatalogPrompt === null ? "Choose a reflection prompt" : (string) $selectedCatalogPrompt["prompt_text"]) ?>
+            </h2>
+        </div>
 
-        <p class="theme-title">
-            🎨 Choose your writing theme
-        </p>
+        <div class="theme-switcher" aria-labelledby="theme-title">
+
+        <div class="theme-heading">
+            <p class="theme-title" id="theme-title">Choose your journal style</p>
+            <span aria-hidden="true">✦</span>
+        </div>
 
         <div class="theme-buttons">
 
@@ -461,23 +452,26 @@ $submissionNonce = $_SESSION["journal_submission_nonce"];
 
         </div>
 
-    </div>
+        </div>
+    </header>
 
-    <textarea
-        id="journalText"
-        name="journal_text"
-        maxlength="<?= JOURNAL_MAX_CHARACTERS ?>"
-        placeholder="Start writing your thoughts here..."><?= htmlspecialchars($journal_text ?? '') ?></textarea>
+    <div class="writing-canvas">
+        <label class="visually-hidden" for="journalText">Write your journal reflection</label>
+        <textarea
+            id="journalText"
+            name="journal_text"
+            maxlength="<?= JOURNAL_MAX_CHARACTERS ?>"
+            placeholder="Begin wherever feels natural..."><?= htmlspecialchars($journal_text ?? '') ?></textarea>
+        <p class="writing-note">Your reflection stays private to your MindCheck account.</p>
+    </div>
 
 </div>
 
-        <button
-            type="submit"
-            class="save-journal-btn">
-
-            Save Journal Entry 💾
-
-        </button>
+        <div class="reflection-actions">
+            <button type="submit" class="save-journal-btn">
+                Finish Reflection <span aria-hidden="true">→</span>
+            </button>
+        </div>
 
     </form>
 

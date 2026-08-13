@@ -667,6 +667,430 @@ body:has(#promptScreen:not([style*="display: none"])) .back-dashboard:hover {
   }
 }
 
+/* ==========================
+   PAPER EDITOR EXPERIENCE
+========================== */
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.writing-section {
+  max-width: 920px;
+  padding: 34px 0 56px;
+}
+
+.writing-intro {
+  max-width: 680px;
+  margin: 0 auto 28px;
+  text-align: center;
+}
+
+.writing-section .writing-intro .section-tag {
+  margin-bottom: 9px;
+  text-align: center;
+}
+
+.writing-section .writing-intro h1 {
+  margin-bottom: 10px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(2.1rem, 5vw, 3.15rem);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
+.writing-intro > p:last-child {
+  margin: 0;
+  color: var(--text-light);
+  font-size: 0.96rem;
+  line-height: 1.7;
+}
+
+.journal-paper,
+.journal-paper:has(
+    .theme-btn[data-theme="blossom"].active,
+    .theme-btn[data-theme="dark"].active,
+    .theme-btn[data-theme="sunny"].active
+  ),
+.journal-paper:has(
+    .theme-btn[data-theme="default"].active,
+    .theme-btn[data-theme="ocean"].active
+  ) {
+  --decoration-reserve-top: 0px;
+  --decoration-reserve-bottom: 0px;
+  padding: 0;
+  border-radius: 24px;
+  overflow: hidden;
+  transition: background-color 220ms ease, border-color 220ms ease,
+    box-shadow 220ms ease;
+}
+
+.journal-paper:focus-within {
+  border-color: var(--accent);
+  box-shadow: var(--paper-shadow, 0 10px 30px rgba(62, 48, 40, 0.06)),
+    0 0 0 3px var(--focus-ring);
+}
+
+.journal-paper::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: 0 auto 0 26px;
+  width: 1px;
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  pointer-events: none;
+}
+
+.journal-paper::after,
+.journal-paper:has(
+    .theme-btn[data-theme="blossom"].active,
+    .theme-btn[data-theme="dark"].active,
+    .theme-btn[data-theme="sunny"].active
+  )::after {
+  display: block;
+  right: 14px;
+  bottom: 12px;
+  width: clamp(110px, 16vw, 160px);
+  background:
+    radial-gradient(circle at 76% 74%, color-mix(in srgb, var(--accent) 17%, transparent) 0 5%, transparent 6%),
+    radial-gradient(circle at 58% 88%, color-mix(in srgb, var(--accent) 11%, transparent) 0 4%, transparent 5%),
+    radial-gradient(ellipse at 100% 100%, color-mix(in srgb, var(--accent-light) 68%, transparent), transparent 68%);
+  opacity: 0.58;
+  pointer-events: none;
+}
+
+.journal-paper-header {
+  display: grid;
+  gap: 22px;
+  padding: 28px 34px 22px 48px;
+  background: transparent;
+  border-bottom: 1px solid color-mix(in srgb, var(--paper-border) 72%, transparent);
+}
+
+.selected-prompt {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.prompt-label {
+  margin-bottom: 7px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.selected-prompt h2 {
+  max-width: 720px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.2rem, 2.5vw, 1.55rem);
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.theme-switcher {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.theme-switcher::after,
+.journal-paper:has(
+    .theme-btn[data-theme="blossom"].active,
+    .theme-btn[data-theme="dark"].active,
+    .theme-btn[data-theme="sunny"].active
+  ) .theme-switcher::after {
+  content: none;
+  display: none;
+}
+
+.theme-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 11px;
+}
+
+.theme-heading > span {
+  color: var(--accent);
+  font-size: 0.9rem;
+}
+
+.theme-title {
+  margin: 0;
+  color: var(--text-light);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.theme-buttons {
+  gap: 8px;
+}
+
+.theme-btn {
+  min-height: 42px;
+  padding: 7px 14px;
+  border-width: 1px;
+  font-size: 0.82rem;
+  transition: background-color 180ms ease, border-color 180ms ease,
+    box-shadow 180ms ease, transform 180ms ease;
+}
+
+.writing-canvas {
+  position: relative;
+  z-index: 1;
+  padding: 34px 34px 25px 48px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.writing-canvas::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: 34px 34px 66px 48px;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 31px,
+    color-mix(in srgb, var(--paper-border) 78%, var(--text-light) 22%) 31px,
+    color-mix(in srgb, var(--paper-border) 78%, var(--text-light) 22%) 32px
+  );
+  background-position: 0 4px;
+  pointer-events: none;
+}
+
+#journalText {
+  position: relative;
+  z-index: 1;
+  display: block;
+  min-height: 440px;
+  margin: 0;
+  padding: 4px 12px 24px 20px;
+  border: 0;
+  border-radius: 0;
+  appearance: none;
+  resize: vertical;
+  background-color: transparent;
+  background-image: none;
+  color: var(--text);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.08rem;
+  line-height: 2rem;
+  caret-color: var(--accent);
+  box-shadow: none;
+}
+
+#journalText:focus {
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.writing-note {
+  position: relative;
+  z-index: 2;
+  min-height: 28px;
+  margin: 20px 0 0 20px;
+  padding: 7px 118px 0 0;
+  color: var(--text-light);
+  font-size: 0;
+  line-height: 1.5;
+}
+
+.writing-note::before {
+  content: "🔒 Your reflection is private.";
+  font-size: 0.72rem;
+}
+
+.reflection-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 22px;
+}
+
+.save-journal-btn {
+  display: inline-flex;
+  min-height: 50px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 0;
+  padding: 13px 24px;
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--accent) 22%, transparent);
+  transition: background-color 180ms ease, box-shadow 180ms ease,
+    transform 180ms ease;
+}
+
+.save-journal-btn span {
+  font-size: 1.1rem;
+  transition: transform 180ms ease;
+}
+
+.save-journal-btn:hover span {
+  transform: translateX(3px);
+}
+
+@media (max-width: 700px) {
+  .writing-section {
+    padding: 22px 0 42px;
+  }
+
+  .writing-intro {
+    margin-bottom: 22px;
+  }
+
+  .journal-paper-header {
+    padding: 24px 24px 20px 38px;
+  }
+
+  .writing-canvas {
+    padding: 28px 24px 22px 38px;
+  }
+
+  .writing-canvas::before {
+    inset: 28px 24px 66px 38px;
+  }
+
+  #journalText {
+    min-height: 390px;
+    padding-right: 8px;
+    font-size: 1.04rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .writing-section {
+    padding: 4px 0 30px;
+  }
+
+  .writing-intro {
+    margin-bottom: 18px;
+  }
+
+  .writing-section .writing-intro h1 {
+    margin-bottom: 8px;
+    font-size: clamp(1.85rem, 9vw, 2.25rem);
+  }
+
+  .writing-intro > p:last-child {
+    font-size: 0.88rem;
+  }
+
+  .journal-paper,
+  .journal-paper:has(
+      .theme-btn[data-theme="blossom"].active,
+      .theme-btn[data-theme="dark"].active,
+      .theme-btn[data-theme="sunny"].active
+    ),
+  .journal-paper:has(
+      .theme-btn[data-theme="default"].active,
+      .theme-btn[data-theme="ocean"].active
+    ) {
+    border-radius: 18px;
+  }
+
+  .journal-paper::before {
+    left: 17px;
+  }
+
+  .journal-paper-header {
+    gap: 18px;
+    padding: 20px 16px 18px 28px;
+  }
+
+  .selected-prompt h2 {
+    font-size: 1.12rem;
+  }
+
+  .theme-buttons {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .theme-btn {
+    width: 100%;
+    min-height: 44px;
+    padding: 7px 9px;
+    font-size: 0.8rem;
+  }
+
+  .writing-canvas {
+    padding: 24px 14px 20px 28px;
+  }
+
+  .writing-canvas::before {
+    inset: 24px 14px 62px 28px;
+  }
+
+  #journalText {
+    min-height: 360px;
+    padding: 4px 4px 20px 10px;
+    font-size: 1rem;
+    line-height: 2rem;
+  }
+
+  .writing-note {
+    margin-left: 10px;
+    padding: 8px 72px 0 0;
+  }
+
+  .writing-note::before {
+    font-size: 0.68rem;
+  }
+
+  .journal-paper::after,
+  .journal-paper:has(
+      .theme-btn[data-theme="blossom"].active,
+      .theme-btn[data-theme="dark"].active,
+      .theme-btn[data-theme="sunny"].active
+    )::after {
+    right: 5px;
+    bottom: 8px;
+    width: 76px;
+    opacity: 0.42;
+  }
+
+  .reflection-actions {
+    margin-top: 18px;
+  }
+
+  .save-journal-btn {
+    width: 100%;
+    min-height: 52px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .journal-paper,
+  .theme-btn,
+  .save-journal-btn,
+  .save-journal-btn span {
+    transition: none;
+  }
+
+  .theme-btn:hover,
+  .save-journal-btn:hover,
+  .save-journal-btn:hover span {
+    transform: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .prompt-card,
   .continue-btn {
