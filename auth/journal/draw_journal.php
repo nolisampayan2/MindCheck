@@ -1,0 +1,122 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/../includes/auth_bootstrap.php';
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Express Yourself | MindCheck</title>
+    <link rel="stylesheet" href="../../assets/css/drawing_journal.css">
+</head>
+<body>
+    <header class="creative-navbar">
+        <a href="../dashboard.php" class="creative-brand" aria-label="MindCheck Dashboard">
+            <span aria-hidden="true">🌿</span>
+            <span>MindCheck</span>
+        </a>
+
+        <a href="journal.php" class="back-to-prompts">← Journal prompts</a>
+    </header>
+
+    <main class="creative-container">
+        <header class="creative-intro">
+            <p class="section-tag">A private space for visual reflection</p>
+            <h1><span aria-hidden="true">🎨</span> <span class="creative-title-text">Express Yourself</span></h1>
+            <p>Draw, doodle, or explore an idea in your own way. Your artwork is yours to interpret.</p>
+        </header>
+
+        <section class="workspace-shell" aria-labelledby="workspace-title">
+            <h2 id="workspace-title" class="visually-hidden">Creative journal workspace</h2>
+
+            <input class="paper-choice-input" type="radio" name="paper" id="paper-plain" checked>
+            <input class="paper-choice-input" type="radio" name="paper" id="paper-calm">
+            <input class="paper-choice-input" type="radio" name="paper" id="paper-ocean">
+            <input class="paper-choice-input" type="radio" name="paper" id="paper-blossom">
+            <input class="paper-choice-input" type="radio" name="paper" id="paper-dark">
+            <input class="paper-choice-input" type="radio" name="paper" id="paper-sunny">
+
+            <input class="paper-choice-input" type="radio" name="paper_style" id="style-blank" checked>
+            <input class="paper-choice-input" type="radio" name="paper_style" id="style-lined">
+            <input class="paper-choice-input" type="radio" name="paper_style" id="style-dotted">
+            <input class="paper-choice-input" type="radio" name="paper_style" id="style-grid">
+
+            <div class="workspace-controls">
+                <fieldset class="paper-picker">
+                    <legend>Theme</legend>
+                    <div class="paper-options">
+                        <label for="paper-plain">Plain</label>
+                        <label for="paper-calm">🌿 Calm</label>
+                        <label for="paper-ocean">🌊 Ocean</label>
+                        <label for="paper-blossom">🌸 Blossom</label>
+                        <label for="paper-dark">🌙 Dark</label>
+                        <label for="paper-sunny">☀️ Sunny</label>
+                    </div>
+                </fieldset>
+
+                <fieldset class="paper-picker paper-style-picker">
+                    <legend>Page style</legend>
+                    <div class="paper-options paper-style-options">
+                        <label for="style-blank">Blank</label>
+                        <label for="style-lined">Lined</label>
+                        <label for="style-dotted">Dotted</label>
+                        <label for="style-grid">Grid</label>
+                    </div>
+                </fieldset>
+
+            </div>
+
+            <div class="tool-panel" aria-label="Drawing tools coming in the next step">
+                <div class="tool-heading">
+                    <p class="tool-panel-title">Drawing tools</p>
+                    <p class="tool-availability">Available in the next step</p>
+                </div>
+                <div class="tool-buttons">
+                    <button type="button" disabled aria-label="Pen tool, coming soon">✏️ <span>Pen</span></button>
+                    <button type="button" disabled aria-label="Eraser tool, coming soon">◻️ <span>Eraser</span></button>
+
+                    <label class="field-control color-control">
+                        <span>Color</span>
+                        <input type="color" value="#6f4e37" disabled aria-label="Drawing color, coming soon">
+                    </label>
+
+                    <label class="field-control brush-control">
+                        <span>Size</span>
+                        <input type="range" min="1" max="40" value="6" disabled aria-label="Brush size, coming soon">
+                    </label>
+
+                    <span class="tool-divider" aria-hidden="true"></span>
+                    <button type="button" disabled aria-label="Undo, coming soon">↶ <span>Undo</span></button>
+                    <button type="button" disabled aria-label="Redo, coming soon">↷ <span>Redo</span></button>
+                    <button type="button" disabled aria-label="Clear canvas, coming soon">⌫ <span>Clear</span></button>
+                </div>
+            </div>
+
+            <div class="creative-paper">
+                <div class="paper-decoration" aria-hidden="true"></div>
+                <canvas
+                    id="creativeCanvas"
+                    width="1200"
+                    height="1600"
+                    aria-label="Creative journal drawing canvas. Drawing tools are not enabled yet."
+                >
+                    Your browser does not support the drawing canvas.
+                </canvas>
+            </div>
+
+            <div class="workspace-footer">
+                <p class="privacy-note">🔒 Your creative journal is private.</p>
+                <div class="workspace-actions">
+                    <a href="journal.php" class="cancel-creative">Back to prompts</a>
+                    <button type="button" class="finish-creative" disabled>
+                        Finish Creative Journal
+                    </button>
+                </div>
+                <p class="save-note" role="status">Drawing and saving will be enabled in the next step.</p>
+            </div>
+        </section>
+    </main>
+</body>
+</html>

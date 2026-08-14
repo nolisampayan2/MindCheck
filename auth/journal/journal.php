@@ -322,8 +322,10 @@ $submissionNonce = $_SESSION["journal_submission_nonce"];
                 <p class="form-error" role="status">
                     Reflection prompts are temporarily unavailable. Please try again later.
                 </p>
-            <?php else: ?>
-                <div class="prompt-grid">
+            <?php endif; ?>
+
+            <div class="prompt-grid">
+                <?php if ($activePrompts !== []): ?>
                     <?php foreach ($activePrompts as $catalogPrompt): ?>
                         <button
                             type="button"
@@ -340,8 +342,19 @@ $submissionNonce = $_SESSION["journal_submission_nonce"];
                             </span>
                         </button>
                     <?php endforeach; ?>
-                </div>
+                <?php endif; ?>
 
+                <a class="creative-prompt-card" href="draw_journal.php">
+                    <span class="prompt-card-icon" aria-hidden="true">🎨</span>
+                    <span class="creative-prompt-copy">
+                        <strong>Express Yourself</strong>
+                        <span>Draw, doodle, and express yourself creatively.</span>
+                        <span class="creative-prompt-action">Start Drawing →</span>
+                    </span>
+                </a>
+            </div>
+
+            <?php if ($activePrompts !== []): ?>
                 <button
                     type="button"
                     class="continue-btn"
