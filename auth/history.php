@@ -380,16 +380,38 @@ $result = $stmt->get_result();
             )
                 ? $row["effective_emotion"]
                 : "Neutral";
-            $borderClass = strtolower($effectiveEmotion);
-$themeClass = strtolower($row["theme"] ?? "default");
+            $emotionClass = strtolower($effectiveEmotion);
+
+            $allowedThemeClasses = [
+                "default",
+                "calm",
+                "ocean",
+                "blossom",
+                "dark",
+                "sunny"
+            ];
+            $storedTheme = is_string($row["theme"] ?? null)
+                ? $row["theme"]
+                : "";
+            $themeClass = in_array($storedTheme, $allowedThemeClasses, true)
+                ? $storedTheme
+                : "default";
+            $themeDisplay = [
+                "default" => "🌿 Calm",
+                "calm" => "🌿 Calm",
+                "ocean" => "🌊 Ocean",
+                "blossom" => "🌸 Blossom",
+                "dark" => "🌙 Dark",
+                "sunny" => "☀️ Sunny"
+            ][$themeClass];
 
             ?>
 
-            <article class="journal-entry <?= $borderClass ?> <?= $themeClass ?>">
+            <article class="journal-entry <?= htmlspecialchars($themeClass) ?>">
 
-                <div class="entry-top">
+                <div class="entry-meta">
 
-    <span class="entry-label">
+    <span class="entry-label emotion-<?= htmlspecialchars($emotionClass) ?>">
 
         <?php
 
@@ -424,44 +446,11 @@ $themeClass = strtolower($row["theme"] ?? "default");
 
     </span>
 
-    <div class="action-buttons">
- <a
-    href="view_journal.php?<?= htmlspecialchars(http_build_query([
-        "id" => $row["id"],
-        "page" => $currentPage,
-        "mood" => $selectedMood,
-        "search" => $search
-    ], "", "&", PHP_QUERY_RFC3986)) ?>"
-    class="view-btn">
+    <span class="theme-label">
+        <?= htmlspecialchars($themeDisplay) ?>
+    </span>
 
-    👁️ View
-
-</a>
-        <a href="journal/edit_journal.php?id=<?php echo $row["id"]; ?>" class="edit-btn">
-            ✏️ Edit
-        </a>
-
-        <form
-            method="POST"
-            action="journal/delete_journal.php"
-            class="delete-form"
-            onsubmit="return confirm('Are you sure you want to permanently delete this journal entry?');">
-
-            <input type="hidden" name="journal_id" value="<?= (int)$row["id"] ?>">
-            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>">
-            <input type="hidden" name="return_page" value="<?= $currentPage ?>">
-            <input type="hidden" name="return_mood" value="<?= htmlspecialchars($selectedMood) ?>">
-            <input type="hidden" name="return_search" value="<?= htmlspecialchars($search) ?>">
-
-            <button type="submit" class="delete-btn">
-                🗑 Delete
-            </button>
-
-        </form>
-
-    </div>
-
-</div>
+                </div>
 
 <h2>
     <?php echo htmlspecialchars($row["prompt"]); ?>
@@ -481,9 +470,11 @@ $themeClass = strtolower($row["theme"] ?? "default");
                 </p>
 
 
-                <time
-                    class="entry-date"
-                    datetime="<?= htmlspecialchars(date("c", strtotime($row["created_at"]))) ?>">
+                <div class="entry-footer">
+
+                    <time
+                        class="entry-date"
+                        datetime="<?= htmlspecialchars(date("c", strtotime($row["created_at"]))) ?>">
 
                     <?php
 
@@ -494,7 +485,44 @@ $themeClass = strtolower($row["theme"] ?? "default");
 
                     ?>
 
-                </time>
+                    </time>
+
+                    <div class="action-buttons">
+                        <a
+                            href="view_journal.php?<?= htmlspecialchars(http_build_query([
+                                "id" => $row["id"],
+                                "page" => $currentPage,
+                                "mood" => $selectedMood,
+                                "search" => $search
+                            ], "", "&", PHP_QUERY_RFC3986)) ?>"
+                            class="view-btn">
+                            👁️ View
+                        </a>
+
+                        <a href="journal/edit_journal.php?id=<?= (int)$row["id"] ?>" class="edit-btn">
+                            ✏️ Edit
+                        </a>
+
+                        <form
+                            method="POST"
+                            action="journal/delete_journal.php"
+                            class="delete-form"
+                            onsubmit="return confirm('Are you sure you want to permanently delete this journal entry?');">
+
+                            <input type="hidden" name="journal_id" value="<?= (int)$row["id"] ?>">
+                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>">
+                            <input type="hidden" name="return_page" value="<?= $currentPage ?>">
+                            <input type="hidden" name="return_mood" value="<?= htmlspecialchars($selectedMood) ?>">
+                            <input type="hidden" name="return_search" value="<?= htmlspecialchars($search) ?>">
+
+                            <button type="submit" class="delete-btn">
+                                🗑 Delete
+                            </button>
+
+                        </form>
+                    </div>
+
+                </div>
 
             </article>
 
