@@ -58,10 +58,14 @@ if (!in_array($selectedMood, $allowedMoods, true)) {
 
 $effectiveEmotionSQL = "
     CASE
-        WHEN ai_analysis_status = 'complete'
-        AND BINARY ai_emotion IN ('Happy', 'Sad', 'Anxious', 'Angry', 'Calm', 'Neutral')
-        THEN ai_emotion
-        ELSE mood
+        WHEN BINARY entry_type = 'text' THEN
+            CASE
+                WHEN ai_analysis_status = 'complete'
+                AND BINARY ai_emotion IN ('Happy', 'Sad', 'Anxious', 'Angry', 'Calm', 'Neutral')
+                THEN ai_emotion
+                ELSE mood
+            END
+        ELSE NULL
     END
 ";
 
@@ -81,8 +85,11 @@ if ($search !== "") {
 
     $conditions[] = "
         (
-            journal_text LIKE ?
-            OR prompt LIKE ?
+            BINARY entry_type = 'text'
+            AND (
+                journal_text LIKE ?
+                OR prompt LIKE ?
+            )
         )
     ";
 
@@ -101,7 +108,7 @@ if ($search !== "") {
 
 if ($selectedMood !== "All") {
 
-    $conditions[] = "($effectiveEmotionSQL) = ?";
+    $conditions[] = "BINARY entry_type = 'text' AND ($effectiveEmotionSQL) = ?";
 
     $types .= "s";
 
@@ -169,6 +176,7 @@ $offset = ($currentPage - 1) * $entriesPerPage;
 $sql = "
     SELECT
         id,
+        entry_type,
         prompt,
         journal_text,
         mood,
@@ -373,7 +381,8 @@ $result = $stmt->get_result();
 
             <?php
 
-            $effectiveEmotion = in_array(
+            $isDrawing = ($row["entry_type"] ?? "text") === "drawing";
+            $effectiveEmotion = !$isDrawing && in_array(
                 $row["effective_emotion"] ?? "",
                 array_slice($allowedMoods, 1),
                 true
@@ -393,9 +402,11 @@ $result = $stmt->get_result();
             $storedTheme = is_string($row["theme"] ?? null)
                 ? $row["theme"]
                 : "";
-            $themeClass = in_array($storedTheme, $allowedThemeClasses, true)
-                ? $storedTheme
-                : "default";
+            $themeClass = $isDrawing
+                ? "creative"
+                : (in_array($storedTheme, $allowedThemeClasses, true)
+                    ? $storedTheme
+                    : "default");
             $themeDisplay = [
                 "default" => "🌿 Calm",
                 "calm" => "🌿 Calm",
@@ -403,11 +414,25 @@ $result = $stmt->get_result();
                 "blossom" => "🌸 Blossom",
                 "dark" => "🌙 Dark",
                 "sunny" => "☀️ Sunny"
-            ][$themeClass];
+            ][$themeClass] ?? "";
 
             ?>
 
-            <article class="journal-entry <?= htmlspecialchars($themeClass) ?>">
+            <article class="journal-entry <?= htmlspecialchars($themeClass, ENT_QUOTES, "UTF-8") ?>">
+
+                <?php if ($isDrawing): ?>
+
+                    <div class="entry-meta">
+                        <span class="creative-label">🎨 Creative Journal</span>
+                    </div>
+
+                    <h2>Creative Journal</h2>
+
+                    <p class="creative-preview">
+                        A private visual reflection created in MindCheck.
+                    </p>
+
+                <?php else: ?>
 
                 <div class="entry-meta">
 
@@ -469,6 +494,8 @@ $result = $stmt->get_result();
 
                 </p>
 
+                <?php endif; ?>
+
 
                 <div class="entry-footer">
 
@@ -499,9 +526,11 @@ $result = $stmt->get_result();
                             👁️ View
                         </a>
 
-                        <a href="journal/edit_journal.php?id=<?= (int)$row["id"] ?>" class="edit-btn">
-                            ✏️ Edit
-                        </a>
+                        <?php if (!$isDrawing): ?>
+                            <a href="journal/edit_journal.php?id=<?= (int)$row["id"] ?>" class="edit-btn">
+                                ✏️ Edit
+                            </a>
+                        <?php endif; ?>
 
                         <form
                             method="POST"

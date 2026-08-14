@@ -175,6 +175,45 @@ body {
   --decoration-reserve-bottom: 0px;
 }
 
+.journal-card.creative {
+  --theme-bg: linear-gradient(145deg, #fffdf9, #f3ebf7);
+  --theme-accent: #8664a7;
+  --theme-border: #dfd3e9;
+  --theme-text: #46374f;
+  --theme-content: #67566f;
+  --theme-soft: #f1e9f7;
+  --theme-shadow: 0 18px 45px rgba(91, 63, 111, 0.13);
+}
+
+.creative-journal-label {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  margin-bottom: 18px;
+  padding: 8px 15px;
+  border-radius: 999px;
+  background: var(--theme-soft);
+  color: var(--theme-accent);
+  font-weight: 700;
+}
+
+.creative-artwork {
+  width: 100%;
+  margin: 24px 0 30px;
+  overflow: hidden;
+  border: 1px solid var(--theme-border);
+  border-radius: 20px;
+  background: #ffffff;
+}
+
+.creative-artwork img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 75vh;
+  object-fit: contain;
+}
+
 /* ==========================
    JOURNAL MOOD
 ========================== */

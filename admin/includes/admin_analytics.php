@@ -61,6 +61,7 @@ function fetchAdminDashboardAnalytics(mysqli $conn): array
          FROM (
             SELECT {$effectiveEmotion} AS effective_emotion
             FROM journal_entries
+            WHERE BINARY entry_type = 'text'
          ) AS aggregate_emotions
          WHERE BINARY effective_emotion IN ('Happy', 'Sad', 'Anxious', 'Angry', 'Calm', 'Neutral')
          GROUP BY effective_emotion"
@@ -250,7 +251,8 @@ function fetchAdminAnalytics(mysqli $conn, string $period): array
          FROM (
             SELECT {$effectiveEmotion} AS effective_emotion
             FROM journal_entries
-            WHERE created_at >= ? AND created_at < ?
+            WHERE BINARY entry_type = 'text'
+              AND created_at >= ? AND created_at < ?
          ) AS aggregate_emotions
          WHERE BINARY effective_emotion IN ('Happy', 'Sad', 'Anxious', 'Angry', 'Calm', 'Neutral')
          GROUP BY effective_emotion"

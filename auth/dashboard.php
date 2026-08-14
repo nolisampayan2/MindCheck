@@ -70,6 +70,7 @@ $sql = "
 SELECT ($effectiveEmotionSQL) AS effective_emotion, COUNT(*) AS total
 FROM journal_entries
 WHERE user_id = ?
+AND BINARY entry_type = 'text'
 GROUP BY effective_emotion
 ";
 
@@ -164,6 +165,7 @@ $stmt = $conn->prepare("
 SELECT ($effectiveEmotionSQL) AS effective_emotion
 FROM journal_entries
 WHERE user_id = ?
+AND BINARY entry_type = 'text'
 ORDER BY created_at DESC
 LIMIT 1
 ");
@@ -271,14 +273,12 @@ $journalDates = [];
 // GET JOURNAL DATES
 // ==========================
 
-$stmt = $conn->prepare("
-    SELECT
-        DATE(created_at) AS journal_date,
-        ($effectiveEmotionSQL) AS effective_emotion
-    FROM journal_entries
-    WHERE user_id = ?
-    ORDER BY created_at DESC
-");
+$stmt = $conn->prepare(
+    "SELECT DISTINCT DATE(created_at) AS journal_date
+     FROM journal_entries
+     WHERE user_id = ?
+     ORDER BY journal_date DESC"
+);
 
 $stmt->bind_param(
     "i",
@@ -292,8 +292,26 @@ $result = $stmt->get_result();
 
 while ($row = $result->fetch_assoc()) {
 
-    // Keep every journal date for streak calculation
     $journalDates[] = $row["journal_date"];
+}
+
+$stmt->close();
+
+$stmt = $conn->prepare("
+    SELECT
+        DATE(created_at) AS journal_date,
+        ($effectiveEmotionSQL) AS effective_emotion
+    FROM journal_entries
+    WHERE user_id = ?
+    AND BINARY entry_type = 'text'
+    ORDER BY created_at DESC
+");
+
+$stmt->bind_param("i", $_SESSION["user_id"]);
+$stmt->execute();
+$result = $stmt->get_result();
+
+while ($row = $result->fetch_assoc()) {
 
 
     // Only place entries belonging to the
@@ -450,6 +468,7 @@ $stmt = $conn->prepare("
         ($effectiveEmotionSQL) AS effective_emotion
     FROM journal_entries
     WHERE user_id = ?
+    AND BINARY entry_type = 'text'
     ORDER BY created_at DESC
     LIMIT 30
 ");

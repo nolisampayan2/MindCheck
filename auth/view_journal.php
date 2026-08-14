@@ -1,7 +1,5 @@
 <?php
 
-$themeClass = strtolower($journal["theme"] ?? "default");
-
 require_once __DIR__ . "/includes/auth_bootstrap.php";
 
 $user_id = $_SESSION["user_id"];
@@ -44,22 +42,26 @@ $journal_id = (int) $_GET["id"];
 
 $stmt = $conn->prepare("
     SELECT
-        id,
-        prompt,
-        journal_text,
-        mood,
-        theme,
-        created_at,
-        ai_emotion,
-        ai_summary,
-        ai_reflection,
-        ai_analysis_status,
-        ai_analyzed_at,
-        ai_model,
-        ai_prompt_version
+        journal_entries.id,
+        journal_entries.entry_type,
+        journal_entries.prompt,
+        journal_entries.journal_text,
+        journal_entries.mood,
+        journal_entries.theme,
+        journal_entries.created_at,
+        journal_entries.ai_emotion,
+        journal_entries.ai_summary,
+        journal_entries.ai_reflection,
+        journal_entries.ai_analysis_status,
+        journal_entries.ai_analyzed_at,
+        journal_entries.ai_model,
+        journal_entries.ai_prompt_version,
+        journal_drawings.journal_id AS drawing_journal_id
     FROM journal_entries
-    WHERE id = ?
-    AND user_id = ?
+    LEFT JOIN journal_drawings
+        ON journal_drawings.journal_id = journal_entries.id
+    WHERE journal_entries.id = ?
+    AND journal_entries.user_id = ?
     LIMIT 1
 ");
 
@@ -91,13 +93,20 @@ $journal = $result->fetch_assoc();
 
 $stmt->close();
 
+$isDrawing = ($journal["entry_type"] ?? "text") === "drawing";
+if ($isDrawing && $journal["drawing_journal_id"] === null) {
+    header("Location: history.php");
+    exit;
+}
+
 
 /* ==========================
    MOOD DISPLAY
 ========================== */
 
 $allowedEmotions = ["Happy", "Sad", "Anxious", "Angry", "Calm", "Neutral"];
-$hasCompleteAiAnalysis = ($journal["ai_analysis_status"] ?? "not_analyzed") === "complete"
+$hasCompleteAiAnalysis = !$isDrawing
+    && ($journal["ai_analysis_status"] ?? "not_analyzed") === "complete"
     && in_array($journal["ai_emotion"] ?? "", $allowedEmotions, true);
 $effectiveEmotion = $hasCompleteAiAnalysis
     ? $journal["ai_emotion"]
@@ -145,9 +154,13 @@ switch ($effectiveEmotion) {
    THEME CLASS
 ========================== */
 
-$themeClass = strtolower(
-    $journal["theme"] ?? "default"
-);
+$allowedThemeClasses = ["default", "calm", "ocean", "blossom", "dark", "sunny"];
+$storedTheme = is_string($journal["theme"] ?? null)
+    ? strtolower($journal["theme"])
+    : "default";
+$themeClass = $isDrawing
+    ? "creative"
+    : (in_array($storedTheme, $allowedThemeClasses, true) ? $storedTheme : "default");
 
 ?>
 
@@ -200,6 +213,25 @@ $themeClass = strtolower(
     >
 
 
+        <?php if ($isDrawing): ?>
+
+            <div class="creative-journal-label">🎨 Creative Journal</div>
+
+            <h1>Creative Journal</h1>
+
+            <p class="journal-date">
+                <?= date("F j, Y • g:i A", strtotime($journal["created_at"])) ?>
+            </p>
+
+            <div class="creative-artwork">
+                <img
+                    src="journal/drawing_image.php?journal_id=<?= (int)$journal["id"] ?>"
+                    alt="Your saved creative journal artwork"
+                >
+            </div>
+
+        <?php else: ?>
+
         <!-- MOOD -->
 
         <div class="journal-mood">
@@ -209,7 +241,6 @@ $themeClass = strtolower(
             <?= htmlspecialchars($effectiveEmotion, ENT_QUOTES, "UTF-8") ?>
 
         </div>
-
 
         <!-- PROMPT -->
 
@@ -242,6 +273,8 @@ $themeClass = strtolower(
 
         </div>
 
+        <?php endif; ?>
+
 
         <!-- ==========================
              ACTION BUTTONS
@@ -249,12 +282,14 @@ $themeClass = strtolower(
 
         <div class="journal-actions">
 
+            <?php if (!$isDrawing): ?>
             <a
                 href="journal/edit_journal.php?id=<?= $journal["id"] ?>"
                 class="edit-btn"
             >
                 ✏️ Edit Journal
             </a>
+            <?php endif; ?>
 
 
             <form
@@ -284,6 +319,8 @@ $themeClass = strtolower(
          SAVED AI REFLECTION
     ========================== -->
 
+    <?php if (!$isDrawing): ?>
+
     <section class="reflection-card">
 
         <p class="section-tag">
@@ -312,6 +349,8 @@ $themeClass = strtolower(
         <?php endif; ?>
 
     </section>
+
+    <?php endif; ?>
 
 
 </main>

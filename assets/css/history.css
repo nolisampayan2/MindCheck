@@ -476,6 +476,34 @@ body {
   border-left: 8px solid #b17a2d;
 }
 
+.journal-entry.creative {
+  --theme-accent: #8664a7;
+  --theme-border: #dfd3e9;
+  --theme-text: #46374f;
+  --theme-content: #67566f;
+  --theme-muted: #76657e;
+  --theme-soft: #f1e9f7;
+  background: linear-gradient(135deg, #fffdf9, #f4edf8);
+  border-left: 8px solid #9471b2;
+}
+
+.creative-label {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: var(--theme-soft);
+  color: var(--theme-accent);
+  font-weight: 700;
+}
+
+.creative-preview {
+  margin-bottom: 20px;
+  color: var(--theme-content);
+  line-height: 1.7;
+}
+
 /* ==========================
    DARK THEME
 ========================== */
@@ -877,6 +905,10 @@ body {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 8px;
+  }
+
+  .journal-entry.creative .action-buttons {
+    grid-template-columns: repeat(2, 1fr);
   }
 
   .delete-form {

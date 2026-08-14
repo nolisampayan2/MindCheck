@@ -1,7 +1,6 @@
 <?php
 
 require_once __DIR__ . "/../includes/auth_bootstrap.php";
-require_once __DIR__ . "/../includes/journal_ai_service.php";
 
 $user_id = $_SESSION["user_id"];
 
@@ -24,6 +23,7 @@ $journal_id = intval($_GET["id"]);
 $stmt = $conn->prepare("
 SELECT
     id,
+    entry_type,
     prompt,
     journal_text,
     mood,
@@ -53,6 +53,14 @@ if ($result->num_rows == 0) {
 }
 
 $journal = $result->fetch_assoc();
+$stmt->close();
+
+if (($journal["entry_type"] ?? "text") !== "text") {
+    header("Location: ../history.php");
+    exit;
+}
+
+require_once __DIR__ . "/../includes/journal_ai_service.php";
 /*MOOD DETECTION*/
 function detectMood($text)
 {
