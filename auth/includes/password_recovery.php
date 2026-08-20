@@ -1,0 +1,626 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/remember_me.php';
+
+const PASSWORD_RECOVERY_CODE_LIFETIME_SECONDS = 10 * 60;
+const PASSWORD_RECOVERY_MAX_CODE_FAILURES = 5;
+const PASSWORD_RECOVERY_REQUEST_COOLDOWN_SECONDS = 60;
+const PASSWORD_RECOVERY_MAX_REQUESTS_PER_HOUR = 3;
+const PASSWORD_RECOVERY_RESET_AUTH_LIFETIME_SECONDS = 10 * 60;
+const PASSWORD_RECOVERY_RETENTION_SECONDS = 24 * 60 * 60;
+const PASSWORD_RECOVERY_MAX_CLEANUP_ROWS = 500;
+const PASSWORD_RECOVERY_SESSION_ATTEMPT_KEY = 'email_password_recovery_attempt';
+const PASSWORD_RECOVERY_SESSION_AUTH_KEY = 'email_password_reset_authorization';
+const PASSWORD_RECOVERY_SESSION_CSRF_KEY = 'email_password_recovery_csrf';
+
+class PasswordRecoveryException extends RuntimeException
+{
+}
+
+final class PasswordRecoveryThrottledException extends PasswordRecoveryException
+{
+    public function __construct(private int $retryAfterSeconds)
+    {
+        parent::__construct('Password recovery is temporarily unavailable.');
+    }
+
+    public function retryAfterSeconds(): int
+    {
+        return $this->retryAfterSeconds;
+    }
+}
+
+function passwordRecoveryEnsureSession(): void
+{
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        return;
+    }
+
+    if (headers_sent() || !session_start()) {
+        throw new PasswordRecoveryException('Password recovery session is unavailable.');
+    }
+}
+
+function normalizePasswordRecoveryEmail(mixed $input): string
+{
+    if (!is_string($input)) {
+        throw new InvalidArgumentException('A valid email address is required.');
+    }
+
+    $email = strtolower(trim($input));
+    if (
+        $email === ''
+        || strlen($email) > 100
+        || filter_var($email, FILTER_VALIDATE_EMAIL) === false
+    ) {
+        throw new InvalidArgumentException('A valid email address is required.');
+    }
+
+    return $email;
+}
+
+function passwordRecoveryPepper(): string
+{
+    $pepper = getenv('MINDCHECK_PASSWORD_RECOVERY_PEPPER');
+    if (!is_string($pepper) || strlen($pepper) < 32) {
+        throw new PasswordRecoveryException('Password recovery is not configured.');
+    }
+
+    return $pepper;
+}
+
+function passwordRecoveryEmailFingerprint(string $normalizedEmail): string
+{
+    return hash_hmac('sha256', $normalizedEmail, passwordRecoveryPepper());
+}
+
+function passwordRecoveryIpFingerprint(string $ipAddress): string
+{
+    $normalizedIp = trim($ipAddress);
+    if (filter_var($normalizedIp, FILTER_VALIDATE_IP) === false) {
+        throw new InvalidArgumentException('Invalid network address.');
+    }
+
+    return hash_hmac('sha256', 'ip:' . $normalizedIp, passwordRecoveryPepper());
+}
+
+function generatePasswordRecoveryCode(): string
+{
+    return sprintf('%08d', random_int(0, 99999999));
+}
+
+function hashPasswordRecoveryCode(string $code): string
+{
+    if (preg_match('/\A[0-9]{8}\z/D', $code) !== 1) {
+        throw new InvalidArgumentException('Invalid recovery code format.');
+    }
+
+    $hash = password_hash($code, PASSWORD_DEFAULT);
+    if (!is_string($hash) || $hash === '') {
+        throw new PasswordRecoveryException('Unable to protect the recovery code.');
+    }
+
+    return $hash;
+}
+
+function verifyPasswordRecoveryCodeHash(string $code, string $hash): bool
+{
+    return preg_match('/\A[0-9]{8}\z/D', $code) === 1
+        && $hash !== ''
+        && password_verify($code, $hash);
+}
+
+function generatePasswordRecoverySelector(): string
+{
+    return bin2hex(random_bytes(32));
+}
+
+function hashPasswordRecoverySelector(string $selector): string
+{
+    if (preg_match('/\A[a-f0-9]{64}\z/D', $selector) !== 1) {
+        throw new InvalidArgumentException('Invalid recovery selector.');
+    }
+
+    return hash('sha256', $selector);
+}
+
+function passwordRecoveryCsrfToken(string $scope): string
+{
+    passwordRecoveryEnsureSession();
+    $allowedScopes = ['request', 'verify'];
+    if (!in_array($scope, $allowedScopes, true)) {
+        throw new InvalidArgumentException('Invalid recovery CSRF scope.');
+    }
+
+    $tokens = $_SESSION[PASSWORD_RECOVERY_SESSION_CSRF_KEY] ?? [];
+    if (!is_array($tokens)) {
+        $tokens = [];
+    }
+
+    if (!isset($tokens[$scope]) || !is_string($tokens[$scope])) {
+        $tokens[$scope] = bin2hex(random_bytes(32));
+        $_SESSION[PASSWORD_RECOVERY_SESSION_CSRF_KEY] = $tokens;
+    }
+
+    return $tokens[$scope];
+}
+
+function validatePasswordRecoveryCsrf(string $scope, mixed $submittedToken): bool
+{
+    passwordRecoveryEnsureSession();
+    $tokens = $_SESSION[PASSWORD_RECOVERY_SESSION_CSRF_KEY] ?? null;
+
+    return is_string($submittedToken)
+        && is_array($tokens)
+        && isset($tokens[$scope])
+        && is_string($tokens[$scope])
+        && hash_equals($tokens[$scope], $submittedToken);
+}
+
+function rotatePasswordRecoveryCsrf(string $scope): string
+{
+    passwordRecoveryEnsureSession();
+    $tokens = $_SESSION[PASSWORD_RECOVERY_SESSION_CSRF_KEY] ?? [];
+    if (!is_array($tokens)) {
+        $tokens = [];
+    }
+
+    $tokens[$scope] = bin2hex(random_bytes(32));
+    $_SESSION[PASSWORD_RECOVERY_SESSION_CSRF_KEY] = $tokens;
+    return $tokens[$scope];
+}
+
+/**
+ * @return array{
+ *   recovery_id:int,
+ *   code:string,
+ *   recipient:?string,
+ *   expires_at:string
+ * }
+ */
+function createPasswordRecoveryAttempt(mysqli $conn, mixed $emailInput): array
+{
+    $normalizedEmail = normalizePasswordRecoveryEmail($emailInput);
+    $fingerprint = passwordRecoveryEmailFingerprint($normalizedEmail);
+    $selector = generatePasswordRecoverySelector();
+    $selectorHash = hashPasswordRecoverySelector($selector);
+    $code = generatePasswordRecoveryCode();
+    $codeHash = hashPasswordRecoveryCode($code);
+    $transactionStarted = false;
+
+    try {
+        $conn->begin_transaction();
+        $transactionStarted = true;
+
+        $throttle = $conn->prepare(
+            "SELECT
+                COUNT(*) AS requests_last_hour,
+                TIMESTAMPDIFF(SECOND, MAX(created_at), NOW()) AS seconds_since_latest
+             FROM password_recovery_requests
+             WHERE email_fingerprint = ?
+               AND created_at >= DATE_SUB(NOW(), INTERVAL 1 HOUR)
+             FOR UPDATE"
+        );
+        $throttle->bind_param('s', $fingerprint);
+        $throttle->execute();
+        $throttleRow = $throttle->get_result()->fetch_assoc();
+        $throttle->close();
+
+        $requestCount = (int) ($throttleRow['requests_last_hour'] ?? 0);
+        $secondsSinceLatest = $throttleRow['seconds_since_latest'] === null
+            ? null
+            : max(0, (int) $throttleRow['seconds_since_latest']);
+        $cooldownRemaining = $secondsSinceLatest === null
+            ? 0
+            : max(0, PASSWORD_RECOVERY_REQUEST_COOLDOWN_SECONDS - $secondsSinceLatest);
+
+        if (
+            $requestCount >= PASSWORD_RECOVERY_MAX_REQUESTS_PER_HOUR
+            || $cooldownRemaining > 0
+        ) {
+            $conn->rollback();
+            $transactionStarted = false;
+            throw new PasswordRecoveryThrottledException(
+                $requestCount >= PASSWORD_RECOVERY_MAX_REQUESTS_PER_HOUR
+                    ? 3600
+                    : $cooldownRemaining
+            );
+        }
+
+        $account = $conn->prepare(
+            'SELECT user_id, email
+             FROM users
+             WHERE email = ?
+             LIMIT 2'
+        );
+        $account->bind_param('s', $normalizedEmail);
+        $account->execute();
+        $accountResult = $account->get_result();
+        $user = $accountResult->num_rows === 1
+            ? $accountResult->fetch_assoc()
+            : null;
+        $account->close();
+
+        $userId = is_array($user) ? (int) $user['user_id'] : null;
+        $recipient = is_array($user) ? (string) $user['email'] : null;
+
+        if ($userId !== null) {
+            $invalidate = $conn->prepare(
+                'UPDATE password_recovery_requests
+                 SET expires_at = LEAST(expires_at, NOW()),
+                     consumed_at = CASE
+                         WHEN verified_at IS NOT NULL THEN NOW()
+                         ELSE consumed_at
+                     END
+                 WHERE user_id = ?
+                   AND consumed_at IS NULL'
+            );
+            $invalidate->bind_param('i', $userId);
+            $invalidate->execute();
+            $invalidate->close();
+        }
+
+        $insert = $conn->prepare(
+            'INSERT INTO password_recovery_requests (
+                user_id,
+                email_fingerprint,
+                session_selector_hash,
+                code_hash,
+                expires_at
+             ) VALUES (?, ?, ?, ?, DATE_ADD(NOW(), INTERVAL ? SECOND))'
+        );
+        $codeLifetime = PASSWORD_RECOVERY_CODE_LIFETIME_SECONDS;
+        $insert->bind_param(
+            'isssi',
+            $userId,
+            $fingerprint,
+            $selectorHash,
+            $codeHash,
+            $codeLifetime
+        );
+        $insert->execute();
+        if ($insert->affected_rows !== 1) {
+            throw new PasswordRecoveryException('Unable to create a recovery attempt.');
+        }
+
+        $recoveryId = (int) $conn->insert_id;
+        $insert->close();
+
+        $expiry = $conn->prepare(
+            'SELECT expires_at FROM password_recovery_requests WHERE recovery_id = ?'
+        );
+        $expiry->bind_param('i', $recoveryId);
+        $expiry->execute();
+        $expiresAt = (string) $expiry->get_result()->fetch_assoc()['expires_at'];
+        $expiry->close();
+        $conn->commit();
+        $transactionStarted = false;
+
+        passwordRecoveryEnsureSession();
+        $_SESSION[PASSWORD_RECOVERY_SESSION_ATTEMPT_KEY] = [
+            'selector' => $selector,
+            'expires_at' => time() + PASSWORD_RECOVERY_CODE_LIFETIME_SECONDS,
+        ];
+        unset($_SESSION[PASSWORD_RECOVERY_SESSION_AUTH_KEY]);
+        rotatePasswordRecoveryCsrf('verify');
+
+        return [
+            'recovery_id' => $recoveryId,
+            'code' => $code,
+            'recipient' => $recipient,
+            'expires_at' => $expiresAt,
+        ];
+    } catch (Throwable $exception) {
+        if ($transactionStarted) {
+            $conn->rollback();
+        }
+
+        throw $exception;
+    }
+}
+
+/** @return array{verified:bool,reset_authorized:bool,attempts_remaining:int} */
+function verifyPasswordRecoveryAttempt(mysqli $conn, mixed $submittedCode): array
+{
+    passwordRecoveryEnsureSession();
+    $attemptState = $_SESSION[PASSWORD_RECOVERY_SESSION_ATTEMPT_KEY] ?? null;
+    $selector = is_array($attemptState) ? ($attemptState['selector'] ?? null) : null;
+    $sessionExpiresAt = is_array($attemptState) ? ($attemptState['expires_at'] ?? null) : null;
+
+    if (
+        !is_string($selector)
+        || !is_string($submittedCode)
+        || !is_int($sessionExpiresAt)
+        || $sessionExpiresAt <= time()
+    ) {
+        unset($_SESSION[PASSWORD_RECOVERY_SESSION_ATTEMPT_KEY]);
+        return ['verified' => false, 'reset_authorized' => false, 'attempts_remaining' => 0];
+    }
+
+    try {
+        $selectorHash = hashPasswordRecoverySelector($selector);
+    } catch (InvalidArgumentException) {
+        clearPasswordRecoverySessionState();
+        return ['verified' => false, 'reset_authorized' => false, 'attempts_remaining' => 0];
+    }
+
+    $transactionStarted = false;
+    try {
+        $conn->begin_transaction();
+        $transactionStarted = true;
+        $select = $conn->prepare(
+            'SELECT recovery_id, user_id, code_hash,
+                    expires_at > NOW() AS not_expired,
+                    attempt_count, verified_at, consumed_at
+             FROM password_recovery_requests
+             WHERE session_selector_hash = ?
+             LIMIT 1
+             FOR UPDATE'
+        );
+        $select->bind_param('s', $selectorHash);
+        $select->execute();
+        $row = $select->get_result()->fetch_assoc();
+        $select->close();
+
+        $isUsable = is_array($row)
+            && $row['consumed_at'] === null
+            && $row['verified_at'] === null
+            && (int) $row['attempt_count'] < PASSWORD_RECOVERY_MAX_CODE_FAILURES
+            && (int) $row['not_expired'] === 1;
+
+        if (!$isUsable) {
+            $conn->rollback();
+            $transactionStarted = false;
+            return ['verified' => false, 'reset_authorized' => false, 'attempts_remaining' => 0];
+        }
+
+        $recoveryId = (int) $row['recovery_id'];
+        $isCorrect = verifyPasswordRecoveryCodeHash($submittedCode, (string) $row['code_hash']);
+
+        if (!$isCorrect) {
+            $newAttemptCount = min(255, ((int) $row['attempt_count']) + 1);
+            $failed = $conn->prepare(
+                'UPDATE password_recovery_requests
+                 SET attempt_count = ?,
+                     last_attempt_at = NOW(),
+                     expires_at = CASE
+                         WHEN ? >= ? THEN LEAST(expires_at, NOW())
+                         ELSE expires_at
+                     END
+                 WHERE recovery_id = ?
+                   AND verified_at IS NULL
+                   AND consumed_at IS NULL'
+            );
+            $maximumFailures = PASSWORD_RECOVERY_MAX_CODE_FAILURES;
+            $failed->bind_param(
+                'iiii',
+                $newAttemptCount,
+                $newAttemptCount,
+                $maximumFailures,
+                $recoveryId
+            );
+            $failed->execute();
+            $failed->close();
+            $conn->commit();
+            $transactionStarted = false;
+
+            return [
+                'verified' => false,
+                'reset_authorized' => false,
+                'attempts_remaining' => max(0, PASSWORD_RECOVERY_MAX_CODE_FAILURES - $newAttemptCount),
+            ];
+        }
+
+        $verified = $conn->prepare(
+            'UPDATE password_recovery_requests
+             SET verified_at = NOW(), last_attempt_at = NOW()
+             WHERE recovery_id = ?
+               AND verified_at IS NULL
+               AND consumed_at IS NULL'
+        );
+        $verified->bind_param('i', $recoveryId);
+        $verified->execute();
+        $verificationSaved = $verified->affected_rows === 1;
+        $verified->close();
+
+        if (!$verificationSaved) {
+            throw new PasswordRecoveryException('Unable to verify the recovery attempt.');
+        }
+
+        $conn->commit();
+        $transactionStarted = false;
+        unset($_SESSION[PASSWORD_RECOVERY_SESSION_ATTEMPT_KEY]);
+        rotatePasswordRecoveryCsrf('verify');
+
+        $resetAuthorized = $row['user_id'] !== null;
+        if ($resetAuthorized) {
+            session_regenerate_id(true);
+            $_SESSION[PASSWORD_RECOVERY_SESSION_AUTH_KEY] = [
+                'recovery_id' => $recoveryId,
+                'expires_at' => time() + PASSWORD_RECOVERY_RESET_AUTH_LIFETIME_SECONDS,
+                'csrf_token' => bin2hex(random_bytes(32)),
+            ];
+        }
+
+        return [
+            'verified' => true,
+            'reset_authorized' => $resetAuthorized,
+            'attempts_remaining' => PASSWORD_RECOVERY_MAX_CODE_FAILURES,
+        ];
+    } catch (Throwable $exception) {
+        if ($transactionStarted) {
+            $conn->rollback();
+        }
+        throw $exception;
+    }
+}
+
+/** @return array{recovery_id:int,expires_at:int,csrf_token:string}|null */
+function getValidPasswordRecoveryAuthorization(): ?array
+{
+    passwordRecoveryEnsureSession();
+    $authorization = $_SESSION[PASSWORD_RECOVERY_SESSION_AUTH_KEY] ?? null;
+    if (
+        !is_array($authorization)
+        || !isset($authorization['recovery_id'], $authorization['expires_at'], $authorization['csrf_token'])
+        || !is_int($authorization['recovery_id'])
+        || $authorization['recovery_id'] < 1
+        || !is_int($authorization['expires_at'])
+        || $authorization['expires_at'] <= time()
+        || !is_string($authorization['csrf_token'])
+        || preg_match('/\A[a-f0-9]{64}\z/D', $authorization['csrf_token']) !== 1
+    ) {
+        unset($_SESSION[PASSWORD_RECOVERY_SESSION_AUTH_KEY]);
+        return null;
+    }
+
+    return $authorization;
+}
+
+function validatePasswordRecoveryResetCsrf(mixed $submittedToken): bool
+{
+    $authorization = getValidPasswordRecoveryAuthorization();
+    return $authorization !== null
+        && is_string($submittedToken)
+        && hash_equals($authorization['csrf_token'], $submittedToken);
+}
+
+function clearPasswordRecoverySessionState(): void
+{
+    passwordRecoveryEnsureSession();
+    unset(
+        $_SESSION[PASSWORD_RECOVERY_SESSION_ATTEMPT_KEY],
+        $_SESSION[PASSWORD_RECOVERY_SESSION_AUTH_KEY],
+        $_SESSION[PASSWORD_RECOVERY_SESSION_CSRF_KEY]
+    );
+}
+
+function resetPasswordWithRecoveryAuthorization(
+    mysqli $conn,
+    mixed $newPassword,
+    mixed $submittedCsrfToken
+): bool {
+    $authorization = getValidPasswordRecoveryAuthorization();
+    if (
+        $authorization === null
+        || !validatePasswordRecoveryResetCsrf($submittedCsrfToken)
+        || !is_string($newPassword)
+        || strlen($newPassword) < 8
+    ) {
+        return false;
+    }
+
+    $passwordHash = password_hash($newPassword, PASSWORD_DEFAULT);
+    if (!is_string($passwordHash) || $passwordHash === '') {
+        throw new PasswordRecoveryException('Unable to protect the new password.');
+    }
+
+    $transactionStarted = false;
+    try {
+        $conn->begin_transaction();
+        $transactionStarted = true;
+        $recoveryId = $authorization['recovery_id'];
+        $select = $conn->prepare(
+            'SELECT user_id, verified_at, consumed_at,
+                    verified_at > DATE_SUB(NOW(), INTERVAL ? SECOND) AS authorization_current
+             FROM password_recovery_requests
+             WHERE recovery_id = ?
+             LIMIT 1
+             FOR UPDATE'
+        );
+        $authorizationLifetime = PASSWORD_RECOVERY_RESET_AUTH_LIFETIME_SECONDS;
+        $select->bind_param('ii', $authorizationLifetime, $recoveryId);
+        $select->execute();
+        $row = $select->get_result()->fetch_assoc();
+        $select->close();
+
+        $isUsable = is_array($row)
+            && $row['user_id'] !== null
+            && $row['consumed_at'] === null
+            && (int) $row['authorization_current'] === 1;
+
+        if (!$isUsable) {
+            $conn->rollback();
+            $transactionStarted = false;
+            return false;
+        }
+
+        $userId = (int) $row['user_id'];
+        $updatePassword = $conn->prepare(
+            'UPDATE users SET password = ? WHERE user_id = ?'
+        );
+        $updatePassword->bind_param('si', $passwordHash, $userId);
+        $updatePassword->execute();
+        $passwordUpdated = $updatePassword->affected_rows === 1;
+        $updatePassword->close();
+
+        if (!$passwordUpdated) {
+            throw new PasswordRecoveryException('Unable to update the password.');
+        }
+
+        $revoke = $conn->prepare('DELETE FROM remember_tokens WHERE user_id = ?');
+        $revoke->bind_param('i', $userId);
+        $revoke->execute();
+        $revoke->close();
+
+        $consume = $conn->prepare(
+            'UPDATE password_recovery_requests
+             SET consumed_at = NOW()
+             WHERE recovery_id = ?
+               AND consumed_at IS NULL'
+        );
+        $consume->bind_param('i', $recoveryId);
+        $consume->execute();
+        $consumed = $consume->affected_rows === 1;
+        $consume->close();
+
+        if (!$consumed) {
+            throw new PasswordRecoveryException('Unable to consume the recovery attempt.');
+        }
+
+        $invalidateOthers = $conn->prepare(
+            'UPDATE password_recovery_requests
+             SET expires_at = LEAST(expires_at, NOW())
+             WHERE user_id = ?
+               AND recovery_id <> ?
+               AND consumed_at IS NULL'
+        );
+        $invalidateOthers->bind_param('ii', $userId, $recoveryId);
+        $invalidateOthers->execute();
+        $invalidateOthers->close();
+
+        $conn->commit();
+        $transactionStarted = false;
+        clearPasswordRecoverySessionState();
+        clearRememberTokenCookie();
+        session_regenerate_id(true);
+        return true;
+    } catch (Throwable $exception) {
+        if ($transactionStarted) {
+            $conn->rollback();
+        }
+        throw $exception;
+    }
+}
+
+function cleanupPasswordRecoveryRequests(mysqli $conn, int $limit = 100): int
+{
+    $boundedLimit = max(1, min(PASSWORD_RECOVERY_MAX_CLEANUP_ROWS, $limit));
+    $retentionSeconds = PASSWORD_RECOVERY_RETENTION_SECONDS;
+    $cleanup = $conn->prepare(
+        'DELETE FROM password_recovery_requests
+         WHERE (
+            consumed_at IS NOT NULL
+            AND consumed_at < DATE_SUB(NOW(), INTERVAL ? SECOND)
+         ) OR expires_at < DATE_SUB(NOW(), INTERVAL ? SECOND)
+         ORDER BY recovery_id
+         LIMIT ?'
+    );
+    $cleanup->bind_param('iii', $retentionSeconds, $retentionSeconds, $boundedLimit);
+    $cleanup->execute();
+    $deleted = $cleanup->affected_rows;
+    $cleanup->close();
+
+    return max(0, $deleted);
+}
