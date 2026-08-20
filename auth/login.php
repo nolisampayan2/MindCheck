@@ -299,7 +299,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     Remember me on this device
 </label>
 
-                        <a href="forgot-password.php">
+                        <a href="recovery/request.php">
                             Forgot Password?
                         </a>
 
