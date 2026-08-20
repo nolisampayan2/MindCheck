@@ -6,6 +6,32 @@ require_once __DIR__ . '/resend_mailer.php';
 
 const EMAIL_RECOVERY_GENERIC_NOTICE =
     'If an account matches that email, a verification code will be sent.';
+const EMAIL_RECOVERY_MINIMUM_RESPONSE_MILLISECONDS = 900;
+const EMAIL_RECOVERY_MAXIMUM_RESPONSE_MILLISECONDS = 1400;
+
+/** @return array{started_at_nanoseconds:int,target_milliseconds:int} */
+function beginEmailRecoveryRequestTimingWindow(): array
+{
+    return [
+        'started_at_nanoseconds' => hrtime(true),
+        'target_milliseconds' => random_int(
+            EMAIL_RECOVERY_MINIMUM_RESPONSE_MILLISECONDS,
+            EMAIL_RECOVERY_MAXIMUM_RESPONSE_MILLISECONDS
+        ),
+    ];
+}
+
+/** @param array{started_at_nanoseconds:int,target_milliseconds:int} $window */
+function completeEmailRecoveryRequestTimingWindow(array $window): void
+{
+    $elapsedNanoseconds = max(0, hrtime(true) - $window['started_at_nanoseconds']);
+    $targetNanoseconds = $window['target_milliseconds'] * 1_000_000;
+    $remainingNanoseconds = $targetNanoseconds - $elapsedNanoseconds;
+
+    if ($remainingNanoseconds > 0) {
+        usleep((int) ceil($remainingNanoseconds / 1_000));
+    }
+}
 
 /**
  * Provider-neutral page integration boundary. The optional transport exists
@@ -52,4 +78,3 @@ function requestEmailPasswordRecovery(
 
     return ['accepted' => true, 'throttled' => false];
 }
-

@@ -13,33 +13,45 @@ unset($_SESSION['email_recovery_notice']);
 $email = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (!$enabled) {
-        clearPasswordRecoverySessionState();
-        http_response_code(503);
-        $error = 'Email recovery is currently unavailable. Please use the legacy recovery option.';
-    } elseif (!validatePasswordRecoveryCsrf('request', $_POST['csrf_token'] ?? null)) {
-        http_response_code(403);
-        $error = 'Your recovery request could not be verified. Please try again.';
-    } else {
-        $email = is_string($_POST['email'] ?? null) ? trim($_POST['email']) : '';
+    $timingWindow = $enabled ? beginEmailRecoveryRequestTimingWindow() : null;
+    $redirectLocation = null;
 
-        try {
-            normalizePasswordRecoveryEmail($email);
-            requestEmailPasswordRecovery($conn, $email, $_SERVER);
-            $_SESSION['email_recovery_notice'] = EMAIL_RECOVERY_GENERIC_NOTICE;
-            header('Location: verify.php', true, 303);
-            exit;
-        } catch (InvalidArgumentException) {
-            $error = 'Enter a valid email address.';
-        } catch (PasswordRecoveryThrottledException) {
-            $_SESSION['email_recovery_notice'] = EMAIL_RECOVERY_GENERIC_NOTICE;
-            header('Location: request.php', true, 303);
-            exit;
-        } catch (Throwable) {
-            $error = 'We could not process the recovery request right now. Please try again later.';
+    try {
+        if (!$enabled) {
+            clearPasswordRecoverySessionState();
+            http_response_code(503);
+            $error = 'Email recovery is currently unavailable. Please use the legacy recovery option.';
+        } elseif (!validatePasswordRecoveryCsrf('request', $_POST['csrf_token'] ?? null)) {
+            http_response_code(403);
+            $error = 'Your recovery request could not be verified. Please try again.';
+        } else {
+            $email = is_string($_POST['email'] ?? null) ? trim($_POST['email']) : '';
+
+            try {
+                normalizePasswordRecoveryEmail($email);
+                requestEmailPasswordRecovery($conn, $email, $_SERVER);
+                $_SESSION['email_recovery_notice'] = EMAIL_RECOVERY_GENERIC_NOTICE;
+                $redirectLocation = 'verify.php';
+            } catch (InvalidArgumentException) {
+                $error = 'Enter a valid email address.';
+            } catch (PasswordRecoveryThrottledException) {
+                $_SESSION['email_recovery_notice'] = EMAIL_RECOVERY_GENERIC_NOTICE;
+                $redirectLocation = 'request.php';
+            } catch (Throwable) {
+                $error = 'We could not process the recovery request right now. Please try again later.';
+            }
+
+            rotatePasswordRecoveryCsrf('request');
         }
+    } finally {
+        if ($timingWindow !== null) {
+            completeEmailRecoveryRequestTimingWindow($timingWindow);
+        }
+    }
 
-        rotatePasswordRecoveryCsrf('request');
+    if ($redirectLocation !== null) {
+        header('Location: ' . $redirectLocation, true, 303);
+        exit;
     }
 }
 
@@ -102,4 +114,3 @@ $csrfToken = $enabled ? passwordRecoveryCsrfToken('request') : '';
 </main>
 </body>
 </html>
-
