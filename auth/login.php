@@ -4,6 +4,7 @@ session_start();
 
 require_once "../database/connection.php";
 require_once __DIR__ . "/includes/remember_me.php";
+require_once __DIR__ . "/includes/login_security.php";
 
 $passwordResetSucceeded = ($_SESSION['email_password_reset_success'] ?? false) === true;
 unset($_SESSION['email_password_reset_success']);
@@ -11,49 +12,70 @@ $message = $passwordResetSucceeded
     ? "Your password has been reset. You can now sign in with your new password."
     : "";
 $remembered_email = $_COOKIE["remember_email"] ?? "";
+$loginCsrfToken = studentLoginCsrfToken();
+$invalidCredentialsMessage =
+    "Invalid email or password. Please check your credentials and try again.";
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
-    $email = trim($_POST["email"] ?? "");
-    $password = $_POST["password"] ?? "";
+    $emailInput = $_POST["email"] ?? "";
+    $passwordInput = $_POST["password"] ?? "";
+    $email = is_string($emailInput) ? trim($emailInput) : "";
+    $password = is_string($passwordInput) ? $passwordInput : "";
 
     $remember_me = isset($_POST["remember_me"]);
 
+    if (!validateStudentLoginCsrf($_POST["csrf_token"] ?? null)) {
+        $message = "Unable to sign in. Refresh the page and try again.";
+    } else {
+        try {
+            $fingerprints = studentLoginRequestFingerprints($email, $_SERVER);
+            cleanupStudentLoginAttempts($conn);
+            $throttle = fetchStudentLoginThrottleState(
+                $conn,
+                $fingerprints["email"],
+                $fingerprints["ip"]
+            );
+            applyStudentLoginEmailDelay($throttle["email_delay"]);
 
-    // ==========================
-    // FIND USER
-    // ==========================
+            if ($throttle["pair_blocked"] || $throttle["ip_blocked"]) {
+                performStudentLoginDummyPasswordCheck($password);
+                $message = $invalidCredentialsMessage;
+            } else {
+                $stmt = $conn->prepare(
+                    "SELECT user_id, full_name, email, password
+                     FROM users
+                     WHERE email = ?
+                     LIMIT 1"
+                );
+                $stmt->bind_param("s", $email);
+                $stmt->execute();
+                $result = $stmt->get_result();
+                $user = $result->num_rows === 1 ? $result->fetch_assoc() : null;
+                $stmt->close();
 
-    $sql = "SELECT * FROM users WHERE email = ?";
+                $passwordHash = is_array($user) ? $user["password"] : null;
+                $passwordMatches = is_string($passwordHash)
+                    ? password_verify($password, $passwordHash)
+                    : false;
 
-    $stmt = $conn->prepare($sql);
+                if (!is_array($user)) {
+                    performStudentLoginDummyPasswordCheck($password);
+                }
 
-    $stmt->bind_param(
-        "s",
-        $email
-    );
-
-    $stmt->execute();
-
-    $result = $stmt->get_result();
-
-
-    if ($result->num_rows === 1) {
-
-        $user = $result->fetch_assoc();
-
-
-        // ==========================
-        // VERIFY PASSWORD
-        // ==========================
-
-        if (password_verify($password, $user["password"])) {
+                if ($passwordMatches) {
+                    clearStudentLoginPairFailures(
+                        $conn,
+                        $fingerprints["email"],
+                        $fingerprints["ip"]
+                    );
 
 
             // ==========================
             // REGENERATE SESSION ID
             // ==========================
 
+            unset($_SESSION[LOGIN_CSRF_SESSION_KEY]);
             session_regenerate_id(true);
 
 
@@ -185,24 +207,21 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             header("Location: ../auth/dashboard.php");
             exit;
 
-
-        } else {
-
-            $message =
-                "Invalid email or password. Please check your credentials and try again.";
-
+                } else {
+                    recordStudentLoginFailure(
+                        $conn,
+                        $fingerprints["email"],
+                        $fingerprints["ip"]
+                    );
+                    $message = $invalidCredentialsMessage;
+                }
+            }
+        } catch (Throwable $exception) {
+            unset($_SESSION["user_id"], $_SESSION["full_name"], $_SESSION["email"]);
+            clearRememberTokenCookie();
+            $message = "Sign in is temporarily unavailable. Please try again later.";
         }
-
-
-    } else {
-
-        $message =
-            "Invalid email or password. Please check your credentials and try again.";
-
     }
-
-
-    $stmt->close();
 }
 
 ?>
@@ -250,6 +269,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     class="login-form"
     method="POST"
     action="login.php">
+
+                    <input
+                        type="hidden"
+                        name="csrf_token"
+                        value="<?= htmlspecialchars($loginCsrfToken, ENT_QUOTES, 'UTF-8') ?>">
 
                     <!-- Email -->
                     <div class="input-group">
