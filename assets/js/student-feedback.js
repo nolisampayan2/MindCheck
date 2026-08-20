@@ -65,4 +65,13 @@ document.addEventListener("DOMContentLoaded", () => {
       confirmButton.disabled = false;
     }
   });
+
+  if (dialog.hasAttribute("data-feedback-auto-open") && typeof dialog.showModal === "function") {
+    dialog.showModal();
+
+    const initialFocusTarget = dialog.querySelector("[autofocus]");
+    if (initialFocusTarget instanceof HTMLElement) {
+      initialFocusTarget.focus();
+    }
+  }
 });

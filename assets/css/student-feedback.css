@@ -76,14 +76,20 @@
 }
 
 .student-feedback-button {
+  display: inline-flex;
   min-width: 128px;
   min-height: 46px;
   padding: 11px 18px;
+  align-items: center;
+  justify-content: center;
   border: 1px solid transparent;
   border-radius: 13px;
   font: inherit;
   font-size: 0.92rem;
   font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+  text-decoration: none;
   cursor: pointer;
   transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, transform 180ms ease;
 }
@@ -92,6 +98,37 @@
   border-color: #cfc5b9;
   background: #fffdf9;
   color: #173f37;
+}
+
+.student-feedback-dialog__icon--success {
+  background: #dfeade;
+  color: #286052;
+}
+
+.student-feedback-dialog__eyebrow--success {
+  color: #397062;
+}
+
+.student-feedback-button--primary {
+  border-color: #173f37;
+  background: #173f37;
+  color: #ffffff;
+}
+
+.student-feedback-button--primary:hover {
+  border-color: #10342d;
+  background: #10342d;
+}
+
+.student-feedback-button--secondary {
+  border-color: #bdcbbf;
+  background: #edf3ed;
+  color: #173f37;
+}
+
+.student-feedback-button--secondary:hover {
+  border-color: #8ea49b;
+  background: #dfeade;
 }
 
 .student-feedback-button--cancel:hover {

@@ -21,9 +21,15 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST" && (!isset($_SESSION["journal_submissi
 }
 $csrfToken = $_SESSION["csrf_token"];
 $formError = null;
-$formSuccess = isset($_GET["saved"]) && $_GET["saved"] === "1"
-    ? "Journal entry saved successfully."
-    : null;
+$savedJournalId = null;
+
+if ($_SERVER["REQUEST_METHOD"] !== "POST" && isset($_SESSION["journal_save_success_id"])) {
+    $savedJournalId = is_int($_SESSION["journal_save_success_id"])
+        && $_SESSION["journal_save_success_id"] > 0
+        ? $_SESSION["journal_save_success_id"]
+        : null;
+    unset($_SESSION["journal_save_success_id"]);
+}
 
 function detectMood($text)
 {
@@ -230,7 +236,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 }
             }
 
-            header("Location: journal.php?saved=1", true, 303);
+            $_SESSION["journal_save_success_id"] = $journalId;
+            header("Location: journal.php", true, 303);
             exit;
         }
     }
@@ -255,6 +262,9 @@ $submissionNonce = $_SESSION["journal_submission_nonce"];
 
     <link rel="stylesheet"
     href="../../assets/css/journal.css">
+
+    <link rel="stylesheet"
+    href="../../assets/css/student-feedback.css">
 
 </head>
 
@@ -289,10 +299,6 @@ $submissionNonce = $_SESSION["journal_submission_nonce"];
         ========================== -->
 
         <section class="prompt-section" id="promptScreen"<?= $formError !== null && $selectedCatalogPrompt !== null ? ' style="display: none;"' : '' ?>>
-
-            <?php if ($formSuccess !== null): ?>
-                <p class="form-success" role="status"><?= htmlspecialchars($formSuccess) ?></p>
-            <?php endif; ?>
 
             <?php if ($formError !== null && $selectedCatalogPrompt === null): ?>
                 <p class="form-error" role="alert"><?= htmlspecialchars($formError) ?></p>
@@ -493,11 +499,50 @@ $submissionNonce = $_SESSION["journal_submission_nonce"];
 
     </main>
 
+    <?php if ($savedJournalId !== null): ?>
+        <dialog
+            class="student-feedback-dialog student-feedback-dialog--success"
+            data-feedback-dialog
+            data-feedback-auto-open
+            aria-labelledby="journal-saved-dialog-title"
+            aria-describedby="journal-saved-dialog-description">
+
+            <div class="student-feedback-dialog__content">
+                <span class="student-feedback-dialog__icon student-feedback-dialog__icon--success" aria-hidden="true">🌱</span>
+
+                <div>
+                    <p class="student-feedback-dialog__eyebrow student-feedback-dialog__eyebrow--success">Reflection complete</p>
+                    <h2 id="journal-saved-dialog-title">Journal Saved Successfully</h2>
+                    <p id="journal-saved-dialog-description">
+                        Your reflection has been saved safely to your private journal.
+                    </p>
+                </div>
+            </div>
+
+            <div class="student-feedback-dialog__actions">
+                <a
+                    href="../view_journal.php?id=<?= (int)$savedJournalId ?>"
+                    class="student-feedback-button student-feedback-button--primary"
+                    autofocus>
+                    View Journal Entry
+                </a>
+
+                <a
+                    href="journal.php"
+                    class="student-feedback-button student-feedback-button--secondary">
+                    Write Another
+                </a>
+            </div>
+
+        </dialog>
+    <?php endif; ?>
+
 
     <!-- ==========================
          JAVASCRIPT
     ========================== -->
   <script src="../../assets/js/journal.js"></script>
+  <script src="../../assets/js/student-feedback.js"></script>
 </body>
 
 </html>
