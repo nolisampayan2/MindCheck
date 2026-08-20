@@ -8,6 +8,19 @@ $message = "";
 $message_type = "";
 
 if (
+    !isset($_SESSION["change_password_csrf_token"]) ||
+    !is_string($_SESSION["change_password_csrf_token"]) ||
+    preg_match(
+        '/\A[a-f0-9]{64}\z/D',
+        $_SESSION["change_password_csrf_token"]
+    ) !== 1
+) {
+    $_SESSION["change_password_csrf_token"] = bin2hex(random_bytes(32));
+}
+
+$change_password_csrf_token = $_SESSION["change_password_csrf_token"];
+
+if (
     isset($_SESSION["change_password_flash"]) &&
     is_array($_SESSION["change_password_flash"])
 ) {
@@ -28,40 +41,55 @@ if (
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
-    $current_password = $_POST["current_password"] ?? "";
-    $new_password = $_POST["new_password"] ?? "";
-    $confirm_password = $_POST["confirm_password"] ?? "";
+    $submitted_csrf_token = $_POST["csrf_token"] ?? null;
+
+    if (
+        !is_string($submitted_csrf_token) ||
+        !hash_equals($change_password_csrf_token, $submitted_csrf_token)
+    ) {
+        $message = "Unable to change your password. Refresh the page and try again.";
+        $message_type = "error";
+    } else {
+        $current_password = is_string($_POST["current_password"] ?? null)
+            ? $_POST["current_password"]
+            : "";
+        $new_password = is_string($_POST["new_password"] ?? null)
+            ? $_POST["new_password"]
+            : "";
+        $confirm_password = is_string($_POST["confirm_password"] ?? null)
+            ? $_POST["confirm_password"]
+            : "";
 
 
     // ==========================
     // BASIC VALIDATION
     // ==========================
 
-    if (
-        $current_password === "" ||
-        $new_password === "" ||
-        $confirm_password === ""
-    ) {
+        if (
+            $current_password === "" ||
+            $new_password === "" ||
+            $confirm_password === ""
+        ) {
 
         $message = "Please fill in all password fields.";
         $message_type = "error";
 
-    } elseif ($new_password !== $confirm_password) {
+        } elseif ($new_password !== $confirm_password) {
 
         $message = "New passwords do not match.";
         $message_type = "error";
 
-    } elseif (strlen($new_password) < 8) {
+        } elseif (strlen($new_password) < 8) {
 
         $message = "Your new password must be at least 8 characters.";
         $message_type = "error";
 
-    } elseif ($current_password === $new_password) {
+        } elseif ($current_password === $new_password) {
 
         $message = "Your new password must be different from your current password.";
         $message_type = "error";
 
-    } else {
+        } else {
 
         // ==========================
         // GET CURRENT PASSWORD
@@ -195,6 +223,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     // REFRESH SESSION ID
                     // ==========================
 
+                    unset($_SESSION["change_password_csrf_token"]);
                     session_regenerate_id(true);
 
                     $_SESSION["change_password_flash"] = [
@@ -215,8 +244,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                         "Something went wrong while changing your password.";
 
                     $message_type = "error";
-                }
-            }
+        }
+    }
+}
         }
     }
 }
@@ -297,6 +327,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 method="POST"
                 action="change_password.php"
                 class="security-form">
+
+                <input
+                    type="hidden"
+                    name="csrf_token"
+                    value="<?php echo htmlspecialchars($change_password_csrf_token, ENT_QUOTES, 'UTF-8'); ?>">
 
 
                 <!-- CURRENT PASSWORD -->
