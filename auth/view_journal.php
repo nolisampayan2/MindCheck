@@ -185,6 +185,11 @@ $themeClass = $isDrawing
         href="../assets/css/view_journal.css"
     >
 
+    <link
+        rel="stylesheet"
+        href="../assets/css/student-feedback.css"
+    >
+
 </head>
 
 <body>
@@ -296,7 +301,7 @@ $themeClass = $isDrawing
                 method="POST"
                 action="journal/delete_journal.php"
                 class="delete-form"
-                onsubmit="return confirm('Are you sure you want to permanently delete this journal entry?');"
+                data-feedback-confirm
             >
                 <input type="hidden" name="journal_id" value="<?= (int)$journal["id"] ?>">
                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>">
@@ -354,6 +359,45 @@ $themeClass = $isDrawing
 
 
 </main>
+
+<dialog
+    class="student-feedback-dialog"
+    data-feedback-dialog
+    aria-labelledby="delete-journal-dialog-title"
+    aria-describedby="delete-journal-dialog-description">
+
+    <div class="student-feedback-dialog__content">
+        <span class="student-feedback-dialog__icon" aria-hidden="true">🗑️</span>
+
+        <div>
+            <p class="student-feedback-dialog__eyebrow">Delete journal</p>
+            <h2 id="delete-journal-dialog-title">Delete this journal?</h2>
+            <p id="delete-journal-dialog-description">
+                This journal will be permanently deleted and cannot be undone.
+            </p>
+        </div>
+    </div>
+
+    <div class="student-feedback-dialog__actions">
+        <button
+            type="button"
+            class="student-feedback-button student-feedback-button--cancel"
+            data-feedback-cancel
+            autofocus>
+            Cancel
+        </button>
+
+        <button
+            type="button"
+            class="student-feedback-button student-feedback-button--danger"
+            data-feedback-confirm-action>
+            Delete Journal
+        </button>
+    </div>
+
+</dialog>
+
+<script src="../assets/js/student-feedback.js"></script>
 
 </body>
 
