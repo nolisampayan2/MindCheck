@@ -460,6 +460,19 @@ body {
   cursor: not-allowed;
 }
 
+.finish-creative:not(:disabled) {
+  border-color: var(--brown);
+  background: var(--brown);
+  color: #fffdf9;
+  cursor: pointer;
+  transition: background-color 180ms ease, transform 180ms ease;
+}
+
+.finish-creative:not(:disabled):hover {
+  background: var(--brown-dark);
+  transform: translateY(-1px);
+}
+
 .save-note {
   text-align: right;
 }
@@ -467,6 +480,7 @@ body {
 .creative-brand:focus-visible,
 .back-to-prompts:focus-visible,
 .cancel-creative:focus-visible,
+.finish-creative:focus-visible,
 .tool-buttons button:focus-visible,
 .field-control input:focus-visible {
   outline: 3px solid var(--focus);

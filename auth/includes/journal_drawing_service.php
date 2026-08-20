@@ -90,6 +90,25 @@ function journalDrawingStoragePath(string $storageName): string
 
 function storeValidatedJournalDrawing(string $sourcePath): array
 {
+    $preparedDrawing = prepareValidatedJournalDrawing($sourcePath);
+
+    try {
+        finalizePreparedJournalDrawing($preparedDrawing);
+
+        return journalDrawingPublicMetadata($preparedDrawing);
+    } catch (Throwable $exception) {
+        discardPreparedJournalDrawing($preparedDrawing);
+
+        if ($exception instanceof JournalDrawingStorageException) {
+            throw $exception;
+        }
+
+        throw new JournalDrawingStorageException('STORAGE_WRITE_FAILED');
+    }
+}
+
+function prepareValidatedJournalDrawing(string $sourcePath): array
+{
     if (!extension_loaded('gd') || !extension_loaded('fileinfo')) {
         throw new JournalDrawingStorageException('IMAGE_RUNTIME_UNAVAILABLE');
     }
@@ -126,13 +145,19 @@ function storeValidatedJournalDrawing(string $sourcePath): array
     imagesavealpha($image, true);
 
     $storageDirectory = journalDrawingStorageDirectory();
-    $temporaryPath = tempnam($storageDirectory, '.mindcheck-drawing-');
-    if ($temporaryPath === false) {
+    do {
+        $temporaryPath = $storageDirectory . DIRECTORY_SEPARATOR
+            . '.mindcheck-drawing-' . bin2hex(random_bytes(32)) . '.tmp';
+        $temporaryHandle = @fopen($temporaryPath, 'x+b');
+    } while ($temporaryHandle === false && file_exists($temporaryPath));
+
+    if ($temporaryHandle === false) {
         imagedestroy($image);
         throw new JournalDrawingStorageException('STORAGE_WRITE_FAILED');
     }
+    fclose($temporaryHandle);
 
-    $finalPath = null;
+    $preparedSuccessfully = false;
     try {
         if (!journalDrawingWritePng($image, $temporaryPath)) {
             throw new JournalDrawingStorageException('STORAGE_WRITE_FAILED');
@@ -152,25 +177,17 @@ function storeValidatedJournalDrawing(string $sourcePath): array
             $finalPath = journalDrawingStoragePath($storageName);
         } while (file_exists($finalPath));
 
-        if (!rename($temporaryPath, $finalPath)) {
-            throw new JournalDrawingStorageException('STORAGE_WRITE_FAILED');
-        }
-
-        $temporaryPath = '';
-        @chmod($finalPath, 0600);
-
+        $preparedSuccessfully = true;
         return [
             'storage_name' => $storageName,
             'mime_type' => JOURNAL_DRAWING_MIME_TYPE,
             'width' => $width,
             'height' => $height,
             'byte_size' => $storedSize,
+            'temporary_path' => $temporaryPath,
+            'final_path' => $finalPath,
         ];
     } catch (Throwable $exception) {
-        if (is_string($finalPath) && is_file($finalPath)) {
-            @unlink($finalPath);
-        }
-
         if ($exception instanceof JournalDrawingStorageException) {
             throw $exception;
         }
@@ -178,10 +195,88 @@ function storeValidatedJournalDrawing(string $sourcePath): array
         throw new JournalDrawingStorageException('STORAGE_WRITE_FAILED');
     } finally {
         imagedestroy($image);
-        if ($temporaryPath !== '' && is_file($temporaryPath)) {
+        if (!$preparedSuccessfully && is_file($temporaryPath)) {
             @unlink($temporaryPath);
         }
     }
+}
+
+function finalizePreparedJournalDrawing(array $preparedDrawing): void
+{
+    $temporaryPath = journalDrawingPreparedTemporaryPath($preparedDrawing);
+    $storageName = $preparedDrawing['storage_name'] ?? null;
+    $finalPath = $preparedDrawing['final_path'] ?? null;
+
+    if (!is_string($storageName) || !isValidJournalDrawingStorageName($storageName)) {
+        throw new JournalDrawingStorageException('INVALID_STORAGE_NAME');
+    }
+
+    $expectedFinalPath = journalDrawingStoragePath($storageName);
+    if (!is_string($finalPath) || $finalPath !== $expectedFinalPath || file_exists($finalPath)) {
+        throw new JournalDrawingStorageException('STORAGE_WRITE_FAILED');
+    }
+
+    if (!rename($temporaryPath, $finalPath)) {
+        throw new JournalDrawingStorageException('STORAGE_WRITE_FAILED');
+    }
+
+    @chmod($finalPath, 0600);
+}
+
+function discardPreparedJournalDrawing(array $preparedDrawing): void
+{
+    $temporaryPath = $preparedDrawing['temporary_path'] ?? null;
+    if (is_string($temporaryPath) && is_file($temporaryPath)) {
+        try {
+            $validatedTemporaryPath = journalDrawingPreparedTemporaryPath($preparedDrawing);
+            @unlink($validatedTemporaryPath);
+        } catch (JournalDrawingStorageException) {
+            // Never remove a path that fails the service's containment checks.
+        }
+    }
+
+    $storageName = $preparedDrawing['storage_name'] ?? null;
+    if (is_string($storageName) && isValidJournalDrawingStorageName($storageName)) {
+        try {
+            $finalPath = journalDrawingStoragePath($storageName);
+            if (is_file($finalPath)) {
+                @unlink($finalPath);
+            }
+        } catch (JournalDrawingStorageException) {
+            // Cleanup remains best-effort when storage configuration is unavailable.
+        }
+    }
+}
+
+function journalDrawingPreparedTemporaryPath(array $preparedDrawing): string
+{
+    $temporaryPath = $preparedDrawing['temporary_path'] ?? null;
+    if (!is_string($temporaryPath) || !is_file($temporaryPath)) {
+        throw new JournalDrawingStorageException('INVALID_SOURCE');
+    }
+
+    $resolvedTemporaryPath = realpath($temporaryPath);
+    $storageDirectory = journalDrawingStorageDirectory();
+    if (
+        $resolvedTemporaryPath === false
+        || !journalDrawingPathIsWithin($resolvedTemporaryPath, $storageDirectory)
+        || !str_starts_with(basename($resolvedTemporaryPath), '.mindcheck-drawing-')
+    ) {
+        throw new JournalDrawingStorageException('STORAGE_INVALID');
+    }
+
+    return $resolvedTemporaryPath;
+}
+
+function journalDrawingPublicMetadata(array $preparedDrawing): array
+{
+    return [
+        'storage_name' => (string) $preparedDrawing['storage_name'],
+        'mime_type' => (string) $preparedDrawing['mime_type'],
+        'width' => (int) $preparedDrawing['width'],
+        'height' => (int) $preparedDrawing['height'],
+        'byte_size' => (int) $preparedDrawing['byte_size'],
+    ];
 }
 
 function journalDrawingValidateDimensions(int $width, int $height): void

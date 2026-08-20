@@ -9,7 +9,11 @@ document.addEventListener("DOMContentLoaded", () => {
   const undoButton = document.getElementById("drawingUndo");
   const redoButton = document.getElementById("drawingRedo");
   const clearButton = document.getElementById("drawingClear");
-  const finishButton = document.querySelector(".finish-creative");
+  const finishButton = document.getElementById("finishCreativeJournal");
+  const saveForm = document.getElementById("creativeSaveForm");
+  const drawingFileInput = document.getElementById("creativeDrawingFile");
+  const backgroundInput = document.getElementById("creativeBackgroundKey");
+  const saveStatus = document.getElementById("creativeSaveStatus");
 
   if (
     !(canvas instanceof HTMLCanvasElement) ||
@@ -19,7 +23,12 @@ document.addEventListener("DOMContentLoaded", () => {
     !(sizeInput instanceof HTMLInputElement) ||
     !(undoButton instanceof HTMLButtonElement) ||
     !(redoButton instanceof HTMLButtonElement) ||
-    !(clearButton instanceof HTMLButtonElement)
+    !(clearButton instanceof HTMLButtonElement) ||
+    !(finishButton instanceof HTMLButtonElement) ||
+    !(saveForm instanceof HTMLFormElement) ||
+    !(drawingFileInput instanceof HTMLInputElement) ||
+    !(backgroundInput instanceof HTMLInputElement) ||
+    !(saveStatus instanceof HTMLElement)
   ) {
     return;
   }
@@ -37,6 +46,17 @@ document.addEventListener("DOMContentLoaded", () => {
   const MAX_HISTORY_ACTIONS = 40;
   const MAX_POINTS_PER_STROKE = 6000;
   const MIN_POINT_DISTANCE = 1.25;
+  const MAX_EXPORT_BYTES = 2 * 1024 * 1024;
+  const THEME_KEYS = ["plain", "calm", "ocean", "blossom", "dark", "sunny"];
+  const STYLE_KEYS = ["blank", "lined", "dotted", "grid"];
+  const THEME_PALETTES = {
+    plain: ["#fffdf9", "#f8f1e8", "#dccfc2", "rgba(111, 78, 55, 0.10)"],
+    calm: ["#fffef9", "#eef3e9", "#a9bba2", "rgba(113, 134, 106, 0.18)"],
+    ocean: ["#fcfeff", "#e5f4f9", "#9bc6d8", "rgba(57, 126, 163, 0.17)"],
+    blossom: ["#fffdfd", "#faeaf1", "#d8aabd", "rgba(168, 101, 127, 0.16)"],
+    dark: ["#2c2e42", "#202231", "#7771ad", "rgba(163, 155, 228, 0.17)"],
+    sunny: ["#fffef8", "#f8edc9", "#d7b86b", "rgba(177, 122, 45, 0.16)"],
+  };
 
   let activeTool = "pen";
   let activePointerId = null;
@@ -44,6 +64,8 @@ document.addEventListener("DOMContentLoaded", () => {
   let history = [];
   let redoHistory = [];
   let hasDrawingContent = false;
+  let isSaving = false;
+  let saveError = "";
 
   const pointFromEvent = (event) => {
     const rect = canvas.getBoundingClientRect();
@@ -113,10 +135,145 @@ document.addEventListener("DOMContentLoaded", () => {
     clearButton.disabled = !hasDrawingContent;
     canvas.dataset.hasDrawing = String(hasDrawingContent);
 
-    if (finishButton instanceof HTMLButtonElement) {
-      finishButton.disabled = true;
-      finishButton.dataset.hasDrawing = String(hasDrawingContent);
+    finishButton.disabled = !hasDrawingContent || isSaving;
+    finishButton.dataset.hasDrawing = String(hasDrawingContent);
+
+    if (isSaving) {
+      finishButton.textContent = "Saving…";
+      saveStatus.textContent = "Saving your creative journal securely…";
+    } else {
+      finishButton.textContent = "Finish Creative Journal";
+      saveStatus.textContent = saveError || (
+        hasDrawingContent
+          ? "Your creative journal is ready to save."
+          : "Add a drawing to enable saving."
+      );
     }
+  };
+
+  const selectedChoice = (name, prefix, allowedValues) => {
+    const selected = document.querySelector(`input[name="${name}"]:checked`);
+    if (!(selected instanceof HTMLInputElement) || !selected.id.startsWith(prefix)) {
+      return allowedValues[0];
+    }
+
+    const value = selected.id.slice(prefix.length);
+    return allowedValues.includes(value) ? value : allowedValues[0];
+  };
+
+  const drawExportBackground = (target, themeKey, styleKey) => {
+    const width = target.canvas.width;
+    const height = target.canvas.height;
+    const palette = THEME_PALETTES[themeKey] || THEME_PALETTES.plain;
+    const gradient = target.createLinearGradient(0, 0, width, height);
+    gradient.addColorStop(0, palette[0]);
+    gradient.addColorStop(1, palette[1]);
+    target.fillStyle = gradient;
+    target.fillRect(0, 0, width, height);
+
+    target.save();
+    target.fillStyle = palette[3];
+    target.beginPath();
+    target.arc(width + 25, -25, 245, 0, Math.PI * 2);
+    target.fill();
+    target.restore();
+
+    target.save();
+    target.strokeStyle = palette[2];
+    target.fillStyle = palette[2];
+
+    if (styleKey === "lined") {
+      target.globalAlpha = 0.4;
+      target.lineWidth = 2;
+      for (let y = 64; y < height; y += 64) {
+        target.beginPath();
+        target.moveTo(0, y);
+        target.lineTo(width, y);
+        target.stroke();
+      }
+    } else if (styleKey === "dotted") {
+      target.globalAlpha = 0.38;
+      for (let y = 48; y < height; y += 48) {
+        for (let x = 48; x < width; x += 48) {
+          target.beginPath();
+          target.arc(x, y, 2.5, 0, Math.PI * 2);
+          target.fill();
+        }
+      }
+    } else if (styleKey === "grid") {
+      target.globalAlpha = 0.28;
+      target.lineWidth = 1.5;
+      for (let x = 56; x < width; x += 56) {
+        target.beginPath();
+        target.moveTo(x, 0);
+        target.lineTo(x, height);
+        target.stroke();
+      }
+      for (let y = 56; y < height; y += 56) {
+        target.beginPath();
+        target.moveTo(0, y);
+        target.lineTo(width, y);
+        target.stroke();
+      }
+    }
+
+    target.restore();
+  };
+
+  const showSaveError = (message) => {
+    isSaving = false;
+    saveError = message;
+    updateControls();
+  };
+
+  const submitComposedDrawing = () => {
+    if (!hasDrawingContent || isSaving) {
+      return;
+    }
+
+    saveError = "";
+    isSaving = true;
+    updateControls();
+
+    const themeKey = selectedChoice("paper", "paper-", THEME_KEYS);
+    const styleKey = selectedChoice("paper_style", "style-", STYLE_KEYS);
+    const exportCanvas = document.createElement("canvas");
+    exportCanvas.width = canvas.width;
+    exportCanvas.height = canvas.height;
+    const exportContext = exportCanvas.getContext("2d", { alpha: false });
+
+    if (!exportContext || typeof exportCanvas.toBlob !== "function") {
+      showSaveError("Your browser could not prepare this drawing. Please try again.");
+      return;
+    }
+
+    drawExportBackground(exportContext, themeKey, styleKey);
+    exportContext.drawImage(canvas, 0, 0);
+
+    exportCanvas.toBlob((blob) => {
+      if (!(blob instanceof Blob) || blob.size < 1) {
+        showSaveError("Your browser could not prepare this drawing. Please try again.");
+        return;
+      }
+
+      if (blob.size > MAX_EXPORT_BYTES) {
+        showSaveError("This drawing is too detailed to save. Try simplifying it slightly.");
+        return;
+      }
+
+      try {
+        const drawingFile = new File([blob], "creative-journal.png", {
+          type: "image/png",
+        });
+        const transfer = new DataTransfer();
+        transfer.items.add(drawingFile);
+        drawingFileInput.files = transfer.files;
+        backgroundInput.value = themeKey;
+        saveForm.requestSubmit();
+      } catch (error) {
+        showSaveError("Your browser could not prepare this drawing. Please try again.");
+      }
+    }, "image/png");
   };
 
   const redraw = () => {
@@ -277,6 +434,8 @@ document.addEventListener("DOMContentLoaded", () => {
       commitAction({ type: "clear" });
     }
   });
+
+  finishButton.addEventListener("click", submitComposedDrawing);
 
   updateControls();
 });

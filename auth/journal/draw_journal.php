@@ -2,6 +2,20 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../includes/auth_bootstrap.php';
+
+if (!isset($_SESSION['csrf_token']) || !is_string($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+
+if (
+    !isset($_SESSION['creative_journal_submission_nonce'])
+    || !is_string($_SESSION['creative_journal_submission_nonce'])
+) {
+    $_SESSION['creative_journal_submission_nonce'] = bin2hex(random_bytes(32));
+}
+
+$csrfToken = $_SESSION['csrf_token'];
+$creativeSubmissionNonce = $_SESSION['creative_journal_submission_nonce'];
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -111,13 +125,26 @@ require_once __DIR__ . '/../includes/auth_bootstrap.php';
                 <p class="privacy-note">🔒 Your creative journal is private.</p>
                 <div class="workspace-actions">
                     <a href="journal.php" class="cancel-creative">Back to prompts</a>
-                    <button type="button" class="finish-creative" disabled>
+                    <button type="button" class="finish-creative" id="finishCreativeJournal" disabled>
                         Finish Creative Journal
                     </button>
                 </div>
-                <p class="save-note" role="status">Drawing and saving will be enabled in the next step.</p>
+                <p class="save-note" id="creativeSaveStatus" role="status">Add a drawing to enable saving.</p>
             </div>
         </section>
+
+        <form
+            id="creativeSaveForm"
+            action="save_drawing.php"
+            method="post"
+            enctype="multipart/form-data"
+            hidden
+        >
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+            <input type="hidden" name="submission_nonce" value="<?= htmlspecialchars($creativeSubmissionNonce, ENT_QUOTES, 'UTF-8') ?>">
+            <input type="hidden" name="background_key" id="creativeBackgroundKey" value="plain">
+            <input type="file" name="drawing_png" id="creativeDrawingFile" accept="image/png" tabindex="-1">
+        </form>
     </main>
 </body>
 </html>
