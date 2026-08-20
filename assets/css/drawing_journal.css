@@ -234,6 +234,9 @@ body {
 .tool-buttons button {
   gap: 7px;
   flex: 0 0 auto;
+  cursor: pointer;
+  transition: border-color 180ms ease, background-color 180ms ease,
+    color 180ms ease, transform 180ms ease;
 }
 
 .tool-buttons button,
@@ -248,6 +251,19 @@ body {
 .field-control:has(input:disabled) {
   cursor: not-allowed;
   opacity: 0.58;
+}
+
+.tool-buttons button:not(:disabled):hover {
+  border-color: var(--clay);
+  background: #fbf3e9;
+}
+
+.tool-buttons button[aria-pressed="true"] {
+  border-color: var(--brown);
+  background: #efe2d2;
+  color: var(--brown-dark);
+  box-shadow: 0 0 0 2px rgba(111, 78, 55, 0.1);
+  font-weight: 700;
 }
 
 .field-control {
@@ -387,6 +403,13 @@ body {
   aspect-ratio: 3 / 4;
   background: transparent;
   touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: crosshair;
+}
+
+#creativeCanvas.is-erasing {
+  cursor: cell;
 }
 
 .workspace-footer {
@@ -443,7 +466,9 @@ body {
 
 .creative-brand:focus-visible,
 .back-to-prompts:focus-visible,
-.cancel-creative:focus-visible {
+.cancel-creative:focus-visible,
+.tool-buttons button:focus-visible,
+.field-control input:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
 }

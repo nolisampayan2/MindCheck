@@ -1,0 +1,282 @@
+"use strict";
+
+document.addEventListener("DOMContentLoaded", () => {
+  const canvas = document.getElementById("creativeCanvas");
+  const penButton = document.getElementById("drawingPen");
+  const eraserButton = document.getElementById("drawingEraser");
+  const colorInput = document.getElementById("drawingColor");
+  const sizeInput = document.getElementById("drawingBrushSize");
+  const undoButton = document.getElementById("drawingUndo");
+  const redoButton = document.getElementById("drawingRedo");
+  const clearButton = document.getElementById("drawingClear");
+  const finishButton = document.querySelector(".finish-creative");
+
+  if (
+    !(canvas instanceof HTMLCanvasElement) ||
+    !(penButton instanceof HTMLButtonElement) ||
+    !(eraserButton instanceof HTMLButtonElement) ||
+    !(colorInput instanceof HTMLInputElement) ||
+    !(sizeInput instanceof HTMLInputElement) ||
+    !(undoButton instanceof HTMLButtonElement) ||
+    !(redoButton instanceof HTMLButtonElement) ||
+    !(clearButton instanceof HTMLButtonElement)
+  ) {
+    return;
+  }
+
+  const context = canvas.getContext("2d", { alpha: true });
+  const baselineCanvas = document.createElement("canvas");
+  baselineCanvas.width = canvas.width;
+  baselineCanvas.height = canvas.height;
+  const baselineContext = baselineCanvas.getContext("2d", { alpha: true });
+
+  if (!context || !baselineContext) {
+    return;
+  }
+
+  const MAX_HISTORY_ACTIONS = 40;
+  const MAX_POINTS_PER_STROKE = 6000;
+  const MIN_POINT_DISTANCE = 1.25;
+
+  let activeTool = "pen";
+  let activePointerId = null;
+  let activeStroke = null;
+  let history = [];
+  let redoHistory = [];
+  let hasDrawingContent = false;
+
+  const pointFromEvent = (event) => {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: (event.clientX - rect.left) * (canvas.width / rect.width),
+      y: (event.clientY - rect.top) * (canvas.height / rect.height),
+    };
+  };
+
+  const applyAction = (target, action) => {
+    if (action.type === "clear") {
+      target.clearRect(0, 0, canvas.width, canvas.height);
+      return;
+    }
+
+    if (action.type !== "stroke" || action.points.length === 0) {
+      return;
+    }
+
+    target.save();
+    target.globalCompositeOperation =
+      action.tool === "eraser" ? "destination-out" : "source-over";
+    target.strokeStyle = action.color;
+    target.fillStyle = action.color;
+    target.lineWidth = action.size;
+    target.lineCap = "round";
+    target.lineJoin = "round";
+
+    if (action.points.length === 1) {
+      target.beginPath();
+      target.arc(
+        action.points[0].x,
+        action.points[0].y,
+        action.size / 2,
+        0,
+        Math.PI * 2
+      );
+      target.fill();
+    } else {
+      target.beginPath();
+      target.moveTo(action.points[0].x, action.points[0].y);
+      for (let index = 1; index < action.points.length; index += 1) {
+        target.lineTo(action.points[index].x, action.points[index].y);
+      }
+      target.stroke();
+    }
+
+    target.restore();
+  };
+
+  const canvasContainsPixels = () => {
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+    for (let index = 3; index < pixels.length; index += 4) {
+      if (pixels[index] !== 0) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  const updateControls = () => {
+    penButton.setAttribute("aria-pressed", String(activeTool === "pen"));
+    eraserButton.setAttribute("aria-pressed", String(activeTool === "eraser"));
+    canvas.classList.toggle("is-erasing", activeTool === "eraser");
+    undoButton.disabled = history.length === 0;
+    redoButton.disabled = redoHistory.length === 0;
+    clearButton.disabled = !hasDrawingContent;
+    canvas.dataset.hasDrawing = String(hasDrawingContent);
+
+    if (finishButton instanceof HTMLButtonElement) {
+      finishButton.disabled = true;
+      finishButton.dataset.hasDrawing = String(hasDrawingContent);
+    }
+  };
+
+  const redraw = () => {
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(baselineCanvas, 0, 0);
+    history.forEach((action) => applyAction(context, action));
+    hasDrawingContent = canvasContainsPixels();
+    updateControls();
+  };
+
+  const flattenOldestAction = () => {
+    if (history.length <= MAX_HISTORY_ACTIONS) {
+      return;
+    }
+
+    const oldestAction = history.shift();
+    if (oldestAction) {
+      applyAction(baselineContext, oldestAction);
+    }
+  };
+
+  const commitAction = (action) => {
+    history.push(action);
+    redoHistory = [];
+    flattenOldestAction();
+    redraw();
+  };
+
+  const appendPoint = (event) => {
+    if (!activeStroke || activeStroke.points.length >= MAX_POINTS_PER_STROKE) {
+      return;
+    }
+
+    const point = pointFromEvent(event);
+    const previousPoint = activeStroke.points[activeStroke.points.length - 1];
+    const distance = Math.hypot(point.x - previousPoint.x, point.y - previousPoint.y);
+
+    if (distance < MIN_POINT_DISTANCE) {
+      return;
+    }
+
+    activeStroke.points.push(point);
+    applyAction(context, {
+      ...activeStroke,
+      points: [previousPoint, point],
+    });
+  };
+
+  const finishStroke = (event, cancelled = false) => {
+    if (activePointerId === null || event.pointerId !== activePointerId) {
+      return;
+    }
+
+    const completedStroke = activeStroke;
+    activePointerId = null;
+    activeStroke = null;
+
+    if (canvas.hasPointerCapture(event.pointerId)) {
+      canvas.releasePointerCapture(event.pointerId);
+    }
+
+    if (!cancelled && completedStroke && completedStroke.points.length > 0) {
+      commitAction(completedStroke);
+    } else {
+      redraw();
+    }
+  };
+
+  const cancelInterruptedStroke = () => {
+    if (activePointerId === null) {
+      return;
+    }
+
+    const pointerId = activePointerId;
+    activePointerId = null;
+    activeStroke = null;
+    if (canvas.hasPointerCapture(pointerId)) {
+      canvas.releasePointerCapture(pointerId);
+    }
+    redraw();
+  };
+
+  canvas.addEventListener("pointerdown", (event) => {
+    if (!event.isPrimary || activePointerId !== null) {
+      return;
+    }
+
+    event.preventDefault();
+    activePointerId = event.pointerId;
+    canvas.setPointerCapture(event.pointerId);
+    const point = pointFromEvent(event);
+    activeStroke = {
+      type: "stroke",
+      tool: activeTool,
+      color: colorInput.value,
+      size: Number(sizeInput.value),
+      points: [point],
+    };
+    applyAction(context, activeStroke);
+  });
+
+  canvas.addEventListener("pointermove", (event) => {
+    if (event.pointerId !== activePointerId || !activeStroke) {
+      return;
+    }
+
+    event.preventDefault();
+    const events =
+      typeof event.getCoalescedEvents === "function"
+        ? event.getCoalescedEvents()
+        : [event];
+    events.forEach(appendPoint);
+  });
+
+  canvas.addEventListener("pointerup", (event) => finishStroke(event));
+  canvas.addEventListener("pointercancel", (event) => finishStroke(event, true));
+  canvas.addEventListener("lostpointercapture", (event) => {
+    if (event.pointerId === activePointerId) {
+      finishStroke(event, true);
+    }
+  });
+  window.addEventListener("blur", cancelInterruptedStroke);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      cancelInterruptedStroke();
+    }
+  });
+
+  penButton.addEventListener("click", () => {
+    activeTool = "pen";
+    updateControls();
+  });
+
+  eraserButton.addEventListener("click", () => {
+    activeTool = "eraser";
+    updateControls();
+  });
+
+  undoButton.addEventListener("click", () => {
+    const action = history.pop();
+    if (action) {
+      redoHistory.push(action);
+      redraw();
+    }
+  });
+
+  redoButton.addEventListener("click", () => {
+    const action = redoHistory.pop();
+    if (action) {
+      history.push(action);
+      flattenOldestAction();
+      redraw();
+    }
+  });
+
+  clearButton.addEventListener("click", () => {
+    if (hasDrawingContent) {
+      commitAction({ type: "clear" });
+    }
+  });
+
+  updateControls();
+});

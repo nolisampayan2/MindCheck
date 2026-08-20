@@ -10,6 +10,7 @@ require_once __DIR__ . '/../includes/auth_bootstrap.php';
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Express Yourself | MindCheck</title>
     <link rel="stylesheet" href="../../assets/css/drawing_journal.css">
+    <script src="../../assets/js/drawing_journal.js" defer></script>
 </head>
 <body>
     <header class="creative-navbar">
@@ -71,26 +72,26 @@ require_once __DIR__ . '/../includes/auth_bootstrap.php';
             <div class="tool-panel" aria-label="Drawing tools coming in the next step">
                 <div class="tool-heading">
                     <p class="tool-panel-title">Drawing tools</p>
-                    <p class="tool-availability">Available in the next step</p>
+                    <p class="tool-availability">Draw with mouse, touch, or pen</p>
                 </div>
                 <div class="tool-buttons">
-                    <button type="button" disabled aria-label="Pen tool, coming soon">✏️ <span>Pen</span></button>
-                    <button type="button" disabled aria-label="Eraser tool, coming soon">◻️ <span>Eraser</span></button>
+                    <button type="button" id="drawingPen" aria-label="Pen tool" aria-pressed="true">✏️ <span>Pen</span></button>
+                    <button type="button" id="drawingEraser" aria-label="Eraser tool" aria-pressed="false">◻️ <span>Eraser</span></button>
 
                     <label class="field-control color-control">
                         <span>Color</span>
-                        <input type="color" value="#6f4e37" disabled aria-label="Drawing color, coming soon">
+                        <input type="color" id="drawingColor" value="#6f4e37" aria-label="Drawing color">
                     </label>
 
                     <label class="field-control brush-control">
                         <span>Size</span>
-                        <input type="range" min="1" max="40" value="6" disabled aria-label="Brush size, coming soon">
+                        <input type="range" id="drawingBrushSize" min="4" max="64" value="12" aria-label="Brush size">
                     </label>
 
                     <span class="tool-divider" aria-hidden="true"></span>
-                    <button type="button" disabled aria-label="Undo, coming soon">↶ <span>Undo</span></button>
-                    <button type="button" disabled aria-label="Redo, coming soon">↷ <span>Redo</span></button>
-                    <button type="button" disabled aria-label="Clear canvas, coming soon">⌫ <span>Clear</span></button>
+                    <button type="button" id="drawingUndo" disabled aria-label="Undo last drawing action">↶ <span>Undo</span></button>
+                    <button type="button" id="drawingRedo" disabled aria-label="Redo last drawing action">↷ <span>Redo</span></button>
+                    <button type="button" id="drawingClear" disabled aria-label="Clear drawing; this can be undone">⌫ <span>Clear</span></button>
                 </div>
             </div>
 
@@ -100,7 +101,7 @@ require_once __DIR__ . '/../includes/auth_bootstrap.php';
                     id="creativeCanvas"
                     width="1200"
                     height="1600"
-                    aria-label="Creative journal drawing canvas. Drawing tools are not enabled yet."
+                    aria-label="Creative journal drawing canvas"
                 >
                     Your browser does not support the drawing canvas.
                 </canvas>
