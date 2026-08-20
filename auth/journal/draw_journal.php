@@ -83,7 +83,7 @@ $creativeSubmissionNonce = $_SESSION['creative_journal_submission_nonce'];
 
             </div>
 
-            <div class="tool-panel" aria-label="Drawing tools coming in the next step">
+            <div class="tool-panel" aria-label="Drawing tools">
                 <div class="tool-heading">
                     <p class="tool-panel-title">Drawing tools</p>
                     <p class="tool-availability">Draw with mouse, touch, or pen</p>
