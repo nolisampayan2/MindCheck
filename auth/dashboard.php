@@ -545,7 +545,7 @@ $moodTimeline = array_reverse($moodTimeline);
 
         <nav class="dashboard-nav">
 
-            <a href="dashboard.php" class="active">
+            <a href="dashboard.php" class="active" aria-current="page">
                 Dashboard
             </a>
 
@@ -602,91 +602,52 @@ $moodTimeline = array_reverse($moodTimeline);
     <main class="dashboard-container">
 
 
-        <!-- WELCOME SECTION -->
+        <!-- WELCOME AND JOURNALING HERO -->
 
-        <section class="welcome-section">
+        <section class="dashboard-hero" aria-labelledby="dashboard-welcome-title">
 
-            <div>
+            <div class="dashboard-hero-main">
 
                 <p class="welcome-label">
                     🌱 Your personal wellness space
                 </p>
 
-                <h1>
-    <?= $greeting ?>,
-    <?= htmlspecialchars($_SESSION["full_name"]) ?> 👋
-</h1>
+                <h1 id="dashboard-welcome-title">
+                    <?= $greeting ?>,
+                    <?= htmlspecialchars($_SESSION["full_name"]) ?> 👋
+                </h1>
 
                 <p class="welcome-text">
                     Take a moment to check in with yourself today.
                 </p>
 
-            </div>
-
-
-            <div class="welcome-icon">
-                🌿
-            </div>
-
-        </section>
-
-
-        <!-- ==========================
-             TOP CARDS
-        ========================== -->
-
-        <section class="top-cards">
-
-
-            <!-- JOURNAL CARD -->
-
-            <div class="journal-card">
-
-                <div class="card-icon">
-                    📝
+                <div class="dashboard-hero-prompt">
+                    <span class="dashboard-hero-prompt-icon" aria-hidden="true">📝</span>
+                    <div>
+                        <h2>Today's Reflection</h2>
+                        <p>How are you feeling today? Take a moment to express your thoughts.</p>
+                    </div>
                 </div>
 
-                <h2>
-                    Today's Reflection
-                </h2>
-
-                <p>
-                    How are you feeling today?
-                    Take a moment to express your thoughts.
-                </p>
-
                 <a href="journal/journal.php" class="primary-btn">
-                    Start Journaling →
+                    Start Journaling <span aria-hidden="true">→</span>
                 </a>
 
             </div>
 
+            <aside class="mood-card" aria-label="Latest recorded emotion">
 
-            <!-- MOOD CARD -->
+                <p class="mood-context-label">Latest recorded emotion</p>
 
-            <div class="mood-card">
-
-                <div class="card-icon">
-                    🌱
+                <div class="mood-display" aria-hidden="true">
+                    <?= $currentEmoji ?>
                 </div>
 
-                <h2>
-                    Your Current Mood
-                </h2>
+                <h2><?= htmlspecialchars($currentMood) ?></h2>
 
-               <div class="mood-display">
-    <?= $currentEmoji ?>
-</div>
+                <p>Based on your latest journal entry</p>
 
-<h3>
-    <?= htmlspecialchars($currentMood) ?>
-</h3>
-
-<p>
-    Based on your latest journal entry
-</p>
-            </div>
-
+            </aside>
 
         </section>
 
@@ -724,7 +685,7 @@ $moodTimeline = array_reverse($moodTimeline);
                        <h3><?= $totalEntries ?></h3>
 
                         <p>
-                            Journal Entries
+                            Total Entries
                         </p>
 
                     </div>
@@ -787,6 +748,12 @@ $moodTimeline = array_reverse($moodTimeline);
     ========================== -->
 
     <div class="left-column">
+
+        <div class="reflection-patterns-heading">
+            <p class="section-tag">🌿 Your Reflection Patterns</p>
+            <h2>A gentle look at what you have recorded.</h2>
+            <p>These patterns summarize your journal activity and are not clinical measurements.</p>
+        </div>
 
         <!-- Emotional Growth -->
         <div class="growth-card">
