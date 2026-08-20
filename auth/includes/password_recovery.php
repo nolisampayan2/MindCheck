@@ -670,3 +670,27 @@ function cleanupPasswordRecoveryRequests(mysqli $conn, int $limit = 100): int
 
     return max(0, $deleted);
 }
+
+/**
+ * Keep the row for recovery-only throttling while ensuring that a code which
+ * could not be delivered can never authorize a reset.
+ */
+function expirePasswordRecoveryAttemptAfterDeliveryFailure(
+    mysqli $conn,
+    int $recoveryId
+): void {
+    if ($recoveryId < 1) {
+        throw new InvalidArgumentException('Invalid recovery attempt.');
+    }
+
+    $expire = $conn->prepare(
+        'UPDATE password_recovery_requests
+         SET expires_at = LEAST(expires_at, NOW())
+         WHERE recovery_id = ?
+           AND verified_at IS NULL
+           AND consumed_at IS NULL'
+    );
+    $expire->bind_param('i', $recoveryId);
+    $expire->execute();
+    $expire->close();
+}

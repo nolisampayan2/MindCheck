@@ -1,0 +1,105 @@
+<?php
+declare(strict_types=1);
+
+require_once dirname(__DIR__, 2) . '/database/connection.php';
+require_once dirname(__DIR__) . '/includes/email_recovery_flow.php';
+
+passwordRecoveryEnsureSession();
+
+$enabled = resendRecoveryEmailEnabled();
+$error = '';
+$notice = $_SESSION['email_recovery_notice'] ?? '';
+unset($_SESSION['email_recovery_notice']);
+$email = '';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!$enabled) {
+        clearPasswordRecoverySessionState();
+        http_response_code(503);
+        $error = 'Email recovery is currently unavailable. Please use the legacy recovery option.';
+    } elseif (!validatePasswordRecoveryCsrf('request', $_POST['csrf_token'] ?? null)) {
+        http_response_code(403);
+        $error = 'Your recovery request could not be verified. Please try again.';
+    } else {
+        $email = is_string($_POST['email'] ?? null) ? trim($_POST['email']) : '';
+
+        try {
+            normalizePasswordRecoveryEmail($email);
+            requestEmailPasswordRecovery($conn, $email, $_SERVER);
+            $_SESSION['email_recovery_notice'] = EMAIL_RECOVERY_GENERIC_NOTICE;
+            header('Location: verify.php', true, 303);
+            exit;
+        } catch (InvalidArgumentException) {
+            $error = 'Enter a valid email address.';
+        } catch (PasswordRecoveryThrottledException) {
+            $_SESSION['email_recovery_notice'] = EMAIL_RECOVERY_GENERIC_NOTICE;
+            header('Location: request.php', true, 303);
+            exit;
+        } catch (Throwable) {
+            $error = 'We could not process the recovery request right now. Please try again later.';
+        }
+
+        rotatePasswordRecoveryCsrf('request');
+    }
+}
+
+$csrfToken = $enabled ? passwordRecoveryCsrfToken('request') : '';
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recover Password | MindCheck</title>
+    <link rel="stylesheet" href="../../assets/css/recovery.css">
+</head>
+<body>
+<main class="recovery-page">
+    <section class="recovery-card" aria-labelledby="recovery-title">
+        <a class="recovery-brand" href="../login.php" aria-label="MindCheck login">🌿 MindCheck</a>
+        <ol class="recovery-steps" aria-label="Password recovery progress">
+            <li class="is-current" aria-current="step"><span>1</span>Email</li>
+            <li><span>2</span>Verify</li>
+            <li><span>3</span>Password</li>
+        </ol>
+
+        <div class="recovery-heading">
+            <p class="recovery-eyebrow">Password recovery</p>
+            <h1 id="recovery-title">Find your account</h1>
+            <p>Enter the email connected to your MindCheck account. We’ll send an eight-digit verification code when email recovery is available.</p>
+        </div>
+
+        <?php if ($notice !== ''): ?>
+            <div class="recovery-message recovery-message--info" role="status"><?= htmlspecialchars((string) $notice, ENT_QUOTES, 'UTF-8') ?></div>
+        <?php endif; ?>
+        <?php if ($error !== ''): ?>
+            <div id="recovery-error" class="recovery-message recovery-message--error" role="alert"><?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?></div>
+        <?php endif; ?>
+
+        <?php if ($enabled): ?>
+            <form method="post" class="recovery-form" novalidate>
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                <div class="recovery-field">
+                    <label for="recovery-email">Email address</label>
+                    <input id="recovery-email" name="email" type="email" maxlength="100" autocomplete="email"
+                           inputmode="email" required value="<?= htmlspecialchars($email, ENT_QUOTES, 'UTF-8') ?>"
+                           <?= $error !== '' ? 'aria-describedby="recovery-error" aria-invalid="true"' : '' ?>>
+                </div>
+                <button class="recovery-primary" type="submit">Send Verification Code</button>
+            </form>
+        <?php else: ?>
+            <div class="recovery-message recovery-message--info" role="status">
+                Email recovery is currently unavailable. No recovery request has been created.
+            </div>
+        <?php endif; ?>
+
+        <div class="recovery-links">
+            <a href="../forgot-password.php">Use security-question recovery</a>
+            <a href="../login.php">Back to Login</a>
+        </div>
+        <p class="recovery-privacy">🔒 Recovery details are used only to help secure your account.</p>
+    </section>
+</main>
+</body>
+</html>
+

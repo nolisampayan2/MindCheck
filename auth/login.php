@@ -5,7 +5,11 @@ session_start();
 require_once "../database/connection.php";
 require_once __DIR__ . "/includes/remember_me.php";
 
-$message = "";
+$passwordResetSucceeded = ($_SESSION['email_password_reset_success'] ?? false) === true;
+unset($_SESSION['email_password_reset_success']);
+$message = $passwordResetSucceeded
+    ? "Your password has been reset. You can now sign in with your new password."
+    : "";
 $remembered_email = $_COOKIE["remember_email"] ?? "";
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
@@ -236,7 +240,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 <!-- Login Form -->
                  <?php if (!empty($message)): ?>
 
-    <p class="login-message">
+    <p class="login-message" role="<?= $passwordResetSucceeded ? 'status' : 'alert' ?>">
         <?= htmlspecialchars($message) ?>
     </p>
 
