@@ -15,7 +15,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     $full_name = trim($_POST["full_name"]);
     $student_id = trim($_POST["student_id"]);
-    $email = trim($_POST["email"]);
+    $email_input = $_POST["email"] ?? null;
+    $email = is_string($email_input) ? trim($email_input) : "";
     $password = $_POST["password"];
     $confirm_password = $_POST["confirm_password"];
     $security_question = trim($_POST["security_question"]);
@@ -30,6 +31,16 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $gender = null;
     $birth_year = null;
     $demographic_error = "";
+    $email_error = "";
+
+    if (
+        !is_string($email_input) ||
+        $email === "" ||
+        strlen($email) > 100 ||
+        filter_var($email, FILTER_VALIDATE_EMAIL) === false
+    ) {
+        $email_error = "Please enter a valid email address.";
+    }
 
     if ($gender_input !== "") {
         if (!in_array($gender_input, $allowed_genders, true)) {
@@ -59,6 +70,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     if ($demographic_error !== "") {
 
         $message = $demographic_error;
+
+    } elseif ($email_error !== "") {
+
+        $message = $email_error;
 
     } elseif ($password !== $confirm_password) {
 
@@ -103,7 +118,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
             }
 
-            if ($user["email"] === $email) {
+            if (strcasecmp($user["email"], $email) === 0) {
 
                 $email_exists = true;
 
