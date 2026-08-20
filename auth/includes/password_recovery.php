@@ -7,6 +7,7 @@ const PASSWORD_RECOVERY_CODE_LIFETIME_SECONDS = 10 * 60;
 const PASSWORD_RECOVERY_MAX_CODE_FAILURES = 5;
 const PASSWORD_RECOVERY_REQUEST_COOLDOWN_SECONDS = 60;
 const PASSWORD_RECOVERY_MAX_REQUESTS_PER_HOUR = 3;
+const PASSWORD_RECOVERY_MAX_REQUESTS_PER_IP_PER_HOUR = 10;
 const PASSWORD_RECOVERY_RESET_AUTH_LIFETIME_SECONDS = 10 * 60;
 const PASSWORD_RECOVERY_RETENTION_SECONDS = 24 * 60 * 60;
 const PASSWORD_RECOVERY_MAX_CLEANUP_ROWS = 500;
@@ -75,14 +76,36 @@ function passwordRecoveryEmailFingerprint(string $normalizedEmail): string
     return hash_hmac('sha256', $normalizedEmail, passwordRecoveryPepper());
 }
 
-function passwordRecoveryIpFingerprint(string $ipAddress): string
+function passwordRecoveryIpPepper(): string
 {
-    $normalizedIp = trim($ipAddress);
-    if (filter_var($normalizedIp, FILTER_VALIDATE_IP) === false) {
+    $pepper = getenv('MINDCHECK_PASSWORD_RECOVERY_IP_PEPPER');
+    if (!is_string($pepper) || strlen($pepper) < 32) {
+        throw new PasswordRecoveryException('Password recovery is not configured.');
+    }
+
+    return $pepper;
+}
+
+function passwordRecoveryDirectClientIp(array $server): string
+{
+    $remoteAddress = $server['REMOTE_ADDR'] ?? null;
+    if (!is_string($remoteAddress) || filter_var($remoteAddress, FILTER_VALIDATE_IP) === false) {
         throw new InvalidArgumentException('Invalid network address.');
     }
 
-    return hash_hmac('sha256', 'ip:' . $normalizedIp, passwordRecoveryPepper());
+    $packedAddress = inet_pton($remoteAddress);
+    $normalizedAddress = $packedAddress === false ? false : inet_ntop($packedAddress);
+    if (!is_string($normalizedAddress)) {
+        throw new InvalidArgumentException('Invalid network address.');
+    }
+
+    return strtolower($normalizedAddress);
+}
+
+function passwordRecoveryIpFingerprint(string $ipAddress): string
+{
+    $normalizedIp = passwordRecoveryDirectClientIp(['REMOTE_ADDR' => $ipAddress]);
+    return hash_hmac('sha256', 'ip:' . $normalizedIp, passwordRecoveryIpPepper());
 }
 
 function generatePasswordRecoveryCode(): string
@@ -179,10 +202,12 @@ function rotatePasswordRecoveryCsrf(string $scope): string
  *   expires_at:string
  * }
  */
-function createPasswordRecoveryAttempt(mysqli $conn, mixed $emailInput): array
+function createPasswordRecoveryAttempt(mysqli $conn, mixed $emailInput, array $server): array
 {
     $normalizedEmail = normalizePasswordRecoveryEmail($emailInput);
     $fingerprint = passwordRecoveryEmailFingerprint($normalizedEmail);
+    $clientIp = passwordRecoveryDirectClientIp($server);
+    $ipFingerprint = passwordRecoveryIpFingerprint($clientIp);
     $selector = generatePasswordRecoverySelector();
     $selectorHash = hashPasswordRecoverySelector($selector);
     $code = generatePasswordRecoveryCode();
@@ -228,6 +253,25 @@ function createPasswordRecoveryAttempt(mysqli $conn, mixed $emailInput): array
             );
         }
 
+        $ipThrottle = $conn->prepare(
+            'SELECT COUNT(*) AS requests_last_hour
+             FROM password_recovery_requests
+             WHERE ip_fingerprint = ?
+               AND created_at >= DATE_SUB(NOW(), INTERVAL 1 HOUR)
+             FOR UPDATE'
+        );
+        $ipThrottle->bind_param('s', $ipFingerprint);
+        $ipThrottle->execute();
+        $ipThrottleRow = $ipThrottle->get_result()->fetch_assoc();
+        $ipThrottle->close();
+
+        if ((int) ($ipThrottleRow['requests_last_hour'] ?? 0)
+            >= PASSWORD_RECOVERY_MAX_REQUESTS_PER_IP_PER_HOUR) {
+            $conn->rollback();
+            $transactionStarted = false;
+            throw new PasswordRecoveryThrottledException(3600);
+        }
+
         $account = $conn->prepare(
             'SELECT user_id, email
              FROM users
@@ -265,16 +309,18 @@ function createPasswordRecoveryAttempt(mysqli $conn, mixed $emailInput): array
             'INSERT INTO password_recovery_requests (
                 user_id,
                 email_fingerprint,
+                ip_fingerprint,
                 session_selector_hash,
                 code_hash,
                 expires_at
-             ) VALUES (?, ?, ?, ?, DATE_ADD(NOW(), INTERVAL ? SECOND))'
+             ) VALUES (?, ?, ?, ?, ?, DATE_ADD(NOW(), INTERVAL ? SECOND))'
         );
         $codeLifetime = PASSWORD_RECOVERY_CODE_LIFETIME_SECONDS;
         $insert->bind_param(
-            'isssi',
+            'issssi',
             $userId,
             $fingerprint,
+            $ipFingerprint,
             $selectorHash,
             $codeHash,
             $codeLifetime
