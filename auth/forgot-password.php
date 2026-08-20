@@ -1,5 +1,12 @@
 <?php
 
+require_once __DIR__ . "/includes/recovery_features.php";
+
+if (!legacySecurityRecoveryEnabled()) {
+    header("Location: recovery/request.php", true, 303);
+    exit;
+}
+
 session_start();
 
 require_once "../database/connection.php";

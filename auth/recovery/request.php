@@ -3,10 +3,12 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__, 2) . '/database/connection.php';
 require_once dirname(__DIR__) . '/includes/email_recovery_flow.php';
+require_once dirname(__DIR__) . '/includes/recovery_features.php';
 
 passwordRecoveryEnsureSession();
 
 $enabled = resendRecoveryEmailEnabled();
+$legacyEnabled = legacySecurityRecoveryEnabled();
 $error = '';
 $notice = $_SESSION['email_recovery_notice'] ?? '';
 unset($_SESSION['email_recovery_notice']);
@@ -106,7 +108,9 @@ $csrfToken = $enabled ? passwordRecoveryCsrfToken('request') : '';
         <?php endif; ?>
 
         <div class="recovery-links">
-            <a href="../forgot-password.php">Use security-question recovery</a>
+            <?php if ($legacyEnabled): ?>
+                <a href="../forgot-password.php">Use security-question recovery</a>
+            <?php endif; ?>
             <a href="../login.php">Back to Login</a>
         </div>
         <p class="recovery-privacy">🔒 Recovery details are used only to help secure your account.</p>
