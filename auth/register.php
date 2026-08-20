@@ -1,6 +1,20 @@
 <?php
 
+if (session_status() !== PHP_SESSION_ACTIVE) {
+    session_start();
+}
+
 require_once "../database/connection.php";
+
+if (
+    !isset($_SESSION["registration_csrf_token"]) ||
+    !is_string($_SESSION["registration_csrf_token"]) ||
+    preg_match('/\A[a-f0-9]{64}\z/D', $_SESSION["registration_csrf_token"]) !== 1
+) {
+    $_SESSION["registration_csrf_token"] = bin2hex(random_bytes(32));
+}
+
+$registration_csrf_token = $_SESSION["registration_csrf_token"];
 
 $message = "";
 $registration_success = false;
@@ -12,6 +26,15 @@ $gender_input = "";
 $birth_year_input = "";
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
+
+    $submitted_csrf_token = $_POST["csrf_token"] ?? null;
+
+    if (
+        !is_string($submitted_csrf_token) ||
+        !hash_equals($registration_csrf_token, $submitted_csrf_token)
+    ) {
+        $message = "Unable to create your account. Refresh the page and try again.";
+    } else {
 
     $full_name = trim($_POST["full_name"]);
     $student_id = trim($_POST["student_id"]);
@@ -202,6 +225,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     }
 
+    }
 }
 
 ?>
@@ -290,6 +314,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     class="register-form"
                     method="POST"
                     action="register.php">
+
+                    <input
+                        type="hidden"
+                        name="csrf_token"
+                        value="<?= htmlspecialchars($registration_csrf_token, ENT_QUOTES, 'UTF-8') ?>">
 
                     <!-- Full Name -->
                     <div class="input-group">
