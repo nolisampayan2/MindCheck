@@ -12,6 +12,33 @@
   transform: translateY(0);
 }
 
+/* Laptop range: desktop styles are slightly too large here */
+@media (max-width: 1200px) {
+  .hero {
+    padding: 50px 32px 90px;
+  }
+
+  .hero h1 {
+    font-size: 58px;
+  }
+
+  .hero-image img {
+    max-width: 520px;
+  }
+
+  .feature-grid {
+    gap: 24px;
+  }
+
+  .steps {
+    gap: 18px;
+  }
+
+  .step-card {
+    width: 290px;
+  }
+}
+
 @media (max-width: 992px) {
   .navbar {
     width: min(92%, 720px);
@@ -54,7 +81,9 @@
     height: 2px;
     border-radius: 2px;
     background: var(--heading);
-    transition: transform 0.25s ease, opacity 0.2s ease;
+    transition:
+      transform 0.25s ease,
+      opacity 0.2s ease;
   }
 
   .nav-toggle[aria-expanded="true"] span:nth-child(1) {
@@ -178,6 +207,17 @@
 }
 
 @media (max-width: 768px) {
+  .hero {
+    border-radius: var(--radius);
+  }
+
+  .hero::before,
+  .hero::after {
+    width: 200px;
+    height: 200px;
+    filter: blur(40px);
+  }
+
   .features,
   .how-it-works,
   .about,

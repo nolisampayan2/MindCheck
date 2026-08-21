@@ -1,12 +1,6 @@
-html {
-  scroll-behavior: smooth;
-}
-
 * {
   margin: 0;
-
   padding: 0;
-
   box-sizing: border-box;
 }
 
@@ -16,15 +10,13 @@ html {
 
 body {
   font-family: "Poppins", sans-serif;
-
   background: var(--background);
-
   color: var(--text);
+  overflow-x: hidden;
 }
 
 a {
   text-decoration: none;
-
   color: inherit;
 }
 
@@ -34,12 +26,31 @@ ul {
 
 img {
   max-width: 100%;
-
   display: block;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: "Fraunces", "Poppins", serif;
+  color: var(--heading);
 }
 
 .container {
   width: min(1200px, 90%);
-
   margin: auto;
+}
+
+/* Consistent keyboard focus visibility across all interactive elements */
+a:focus-visible,
+button:focus-visible {
+  outline: 3px solid rgba(79, 133, 119, 0.5);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+
+::selection {
+  background: var(--primary-light);
+  color: var(--heading);
 }

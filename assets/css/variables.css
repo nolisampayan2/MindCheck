@@ -1,19 +1,61 @@
 :root {
-  --primary: #c28b5a;
+  /* Core palette — warm clay (existing brand) + sage accent (new, mental-wellness feel) */
+  --primary: #c97d53;
+  --primary-light: #e8a87c;
+  --primary-dark: #a85d38;
 
-  --primary-dark: #a56d3d;
+  --secondary: #4f8577;
+  --secondary-light: #7fae9e;
+  --secondary-dark: #2f5548;
 
-  --background: #f8f1ea;
-
+  --background: #fbf4ec;
+  --background-alt: #f3e6d8;
   --white: #ffffff;
+  --surface: #ffffff;
 
-  --heading: #3d322d;
+  --heading: #2e2420;
+  --text: #6b5d54;
+  --gray: #8a7c72;
+  --text-light: #a89a90;
 
-  --text: #6e625c;
-
-  --border: #e8ded4;
+  --border: #eae0d5;
 
   --radius: 20px;
+  --radius-sm: 12px;
+  --radius-lg: 28px;
 
-  --shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+  --shadow: 0 10px 30px rgba(46, 36, 32, 0.08);
+  --shadow-hover: 0 20px 45px rgba(46, 36, 32, 0.16);
+  --shadow-soft: 0 6px 18px rgba(46, 36, 32, 0.06);
+
+  --gradient-hero:
+    radial-gradient(
+      circle at 18% 20%,
+      rgba(201, 125, 83, 0.16),
+      transparent 55%
+    ),
+    radial-gradient(
+      circle at 85% 15%,
+      rgba(79, 133, 119, 0.14),
+      transparent 50%
+    ),
+    linear-gradient(180deg, #fbf4ec 0%, #f6ebdf 100%);
+  --gradient-btn: linear-gradient(135deg, #d68c62 0%, #b8683f 100%);
+  --gradient-accent: linear-gradient(135deg, #4f8577 0%, #35594d 100%);
+
+  --footer-bg: #24403a;
+  --footer-text: #f3ede4;
+
+  --transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
