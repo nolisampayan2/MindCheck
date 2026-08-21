@@ -47,6 +47,9 @@
   --footer-text: #f3ede4;
 
   --transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Reusable line-art leaf shape, used as a CSS mask for corner decoration */
+  --leaf-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 160'%3E%3Cpath d='M60 8C25 30 8 70 20 115C32 150 55 152 60 152C65 152 88 150 100 115C112 70 95 30 60 8Z' fill='none' stroke='black' stroke-width='5'/%3E%3Cpath d='M60 20V145' fill='none' stroke='black' stroke-width='3.5'/%3E%3Cpath d='M60 55C50 60 42 68 38 78' fill='none' stroke='black' stroke-width='3'/%3E%3Cpath d='M60 85C50 90 42 98 38 108' fill='none' stroke='black' stroke-width='3'/%3E%3Cpath d='M60 55C70 60 78 68 82 78' fill='none' stroke='black' stroke-width='3'/%3E%3Cpath d='M60 85C70 90 78 98 82 108' fill='none' stroke='black' stroke-width='3'/%3E%3C/svg%3E");
 }
 
 @media (prefers-reduced-motion: reduce) {

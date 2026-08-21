@@ -395,3 +395,52 @@
     padding: 48px 20px;
   }
 }
+
+/* Corner leaf decorations: scale down as screens shrink so they add
+   texture without crowding the content */
+@media (max-width: 992px) {
+  .features::before,
+  .features::after,
+  .how-it-works::before,
+  .how-it-works::after,
+  .about::before,
+  .about::after,
+  .feedback::before,
+  .feedback::after,
+  .faq::before,
+  .faq::after,
+  .contact::before,
+  .contact::after,
+  footer::before,
+  footer::after {
+    width: 90px;
+    height: 118px;
+    opacity: 0.1;
+  }
+}
+
+@media (max-width: 576px) {
+  /* Keep just one accent per section on small phones — a corner on
+     every side of every section reads as clutter at this width */
+  .features::after,
+  .how-it-works::after,
+  .about::after,
+  .feedback::after,
+  .faq::after,
+  .contact::after,
+  footer::after {
+    display: none;
+  }
+
+  .features::before,
+  .how-it-works::before,
+  .about::before,
+  .feedback::before,
+  .faq::before,
+  .contact::before,
+  footer::before {
+    width: 64px;
+    height: 84px;
+    opacity: 0.09;
+  }
+}
