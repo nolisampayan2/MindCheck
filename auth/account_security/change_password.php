@@ -256,6 +256,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 // PAGE
 // ==========================
 
+$show_password_success_modal =
+    $message_type === "success" &&
+    $message === "Password changed successfully! 🌱";
+
 ?>
 
 <!DOCTYPE html>
@@ -274,10 +278,20 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     <link
         rel="stylesheet"
         href="../../assets/css/change_password.css">
+    <link
+        rel="stylesheet"
+        href="../../assets/css/student-navbar.css">
 
 </head>
 
 <body>
+
+    <?php
+    $studentNavActive = "profile";
+    $studentNavAuthBase = "../";
+    $studentNavRootBase = "../../";
+    require __DIR__ . "/../includes/student_navbar.php";
+    ?>
 
     <main class="security-container">
 
@@ -311,7 +325,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         <section class="security-card">
 
 
-            <?php if ($message !== ""): ?>
+            <?php if ($message !== "" && !$show_password_success_modal): ?>
 
                 <div
                     class="security-message <?php echo htmlspecialchars($message_type); ?>">
@@ -342,12 +356,25 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                         Current Password
                     </label>
 
-                    <input
-                        type="password"
-                        id="current_password"
-                        name="current_password"
-                        placeholder="Enter your current password"
-                        required>
+                    <div class="password-input-wrap">
+                        <input
+                            type="password"
+                            id="current_password"
+                            name="current_password"
+                            placeholder="Enter your current password"
+                            autocomplete="current-password"
+                            required>
+
+                        <button
+                            type="button"
+                            class="password-visibility-toggle"
+                            data-password-toggle="current_password"
+                            aria-controls="current_password"
+                            aria-pressed="false"
+                            aria-label="Show current password">
+                            Show
+                        </button>
+                    </div>
 
                 </div>
 
@@ -360,13 +387,26 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                         New Password
                     </label>
 
-                    <input
-                        type="password"
-                        id="new_password"
-                        name="new_password"
-                        placeholder="Enter your new password"
-                        minlength="8"
-                        required>
+                    <div class="password-input-wrap">
+                        <input
+                            type="password"
+                            id="new_password"
+                            name="new_password"
+                            placeholder="Enter your new password"
+                            autocomplete="new-password"
+                            minlength="8"
+                            required>
+
+                        <button
+                            type="button"
+                            class="password-visibility-toggle"
+                            data-password-toggle="new_password"
+                            aria-controls="new_password"
+                            aria-pressed="false"
+                            aria-label="Show new password">
+                            Show
+                        </button>
+                    </div>
 
                     <small>
                         Your new password must be at least 8 characters.
@@ -383,13 +423,26 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                         Confirm New Password
                     </label>
 
-                    <input
-                        type="password"
-                        id="confirm_password"
-                        name="confirm_password"
-                        placeholder="Enter your new password again"
-                        minlength="8"
-                        required>
+                    <div class="password-input-wrap">
+                        <input
+                            type="password"
+                            id="confirm_password"
+                            name="confirm_password"
+                            placeholder="Enter your new password again"
+                            autocomplete="new-password"
+                            minlength="8"
+                            required>
+
+                        <button
+                            type="button"
+                            class="password-visibility-toggle"
+                            data-password-toggle="confirm_password"
+                            aria-controls="confirm_password"
+                            aria-pressed="false"
+                            aria-label="Show confirmed new password">
+                            Show
+                        </button>
+                    </div>
 
                 </div>
 
@@ -423,6 +476,52 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         </section>
 
     </main>
+
+    <?php if ($show_password_success_modal): ?>
+        <div class="password-success-overlay">
+            <section
+                class="password-success-dialog"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="passwordSuccessTitle"
+                aria-describedby="passwordSuccessDescription">
+
+                <span class="password-success-dialog__icon" aria-hidden="true">🌱</span>
+
+                <p class="password-success-dialog__eyebrow">
+                    UPDATE COMPLETE
+                </p>
+
+                <h2 id="passwordSuccessTitle">
+                    Password Updated!
+                </h2>
+
+                <p
+                    id="passwordSuccessDescription"
+                    class="password-success-dialog__description">
+                    Your MindCheck password has been changed successfully.
+                </p>
+
+                <div class="password-success-dialog__actions">
+                    <a
+                        href="security.php"
+                        class="password-success-secondary"
+                        autofocus>
+                        Back to Account Security
+                    </a>
+
+                    <a
+                        href="../dashboard.php"
+                        class="password-success-primary">
+                        Go to Dashboard
+                    </a>
+                </div>
+            </section>
+        </div>
+    <?php endif; ?>
+
+    <script src="../../assets/js/student-navbar.js"></script>
+    <script src="../../assets/js/change-password.js"></script>
 
 </body>
 
