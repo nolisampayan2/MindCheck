@@ -1,0 +1,250 @@
+@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap");
+
+.student-navbar {
+  position: sticky;
+  top: 16px;
+  z-index: 100;
+  width: min(95%, 1300px);
+  min-height: 85px;
+  margin: 20px auto 0;
+  padding: 0 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid rgba(217, 229, 215, 0.94);
+  border-radius: 25px;
+  background: rgba(238, 244, 236, 0.94);
+  box-shadow: 0 6px 18px rgba(46, 36, 32, 0.06);
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  font-family: "Poppins", sans-serif;
+}
+
+.student-navbar .student-navbar__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #315e52;
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.student-navbar .brand-icon {
+  font-size: 1.6rem;
+}
+
+.student-navbar .dashboard-menu {
+  display: contents;
+}
+
+.student-navbar .dashboard-nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 2.1vw, 30px);
+}
+
+.student-navbar .dashboard-nav a,
+.student-navbar .profile-menu {
+  padding: 9px 11px;
+  border-radius: 999px;
+  color: #6b5d54;
+  font-size: 0.95rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+}
+
+.student-navbar .dashboard-nav a:not(.active):not([aria-current="page"]):not(.profile-menu) {
+  position: relative;
+}
+
+.student-navbar .dashboard-nav a:not(.active):not([aria-current="page"]):not(.profile-menu)::after {
+  content: "";
+  position: absolute;
+  right: 11px;
+  bottom: 5px;
+  left: 11px;
+  height: 2px;
+  border-radius: 999px;
+  background: #4f8577;
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 190ms ease;
+}
+
+.student-navbar .dashboard-nav a:not(.active):not([aria-current="page"]):not(.profile-menu):is(:hover, :focus-visible)::after {
+  transform: scaleX(1);
+}
+
+.student-navbar .dashboard-nav a:hover,
+.student-navbar .dashboard-nav a.active,
+.student-navbar .dashboard-nav a[aria-current="page"] {
+  color: #2f5548;
+  background: #dceae3;
+}
+
+.student-navbar .dashboard-nav a.active,
+.student-navbar .dashboard-nav a[aria-current="page"] {
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px rgba(79, 133, 119, 0.14);
+}
+
+.student-navbar .profile-menu {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.student-navbar .profile-menu img,
+.student-navbar .default-profile-icon {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border-radius: 50%;
+}
+
+.student-navbar .profile-menu img {
+  object-fit: cover;
+}
+
+.student-navbar .default-profile-icon {
+  display: grid;
+  place-items: center;
+  background: #e5eee4;
+}
+
+.student-navbar .logout-btn {
+  padding: 11px 20px;
+  border: 1px solid rgba(184, 104, 69, 0.24);
+  border-radius: 999px;
+  color: #b86845;
+  background: #f7e9de;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 180ms ease, border-color 180ms ease, background-color 180ms ease;
+}
+
+.student-navbar .logout-btn:hover {
+  color: #8f4f35;
+  border-color: rgba(184, 104, 69, 0.34);
+  background: #f1d9c8;
+}
+
+.student-navbar .dashboard-nav-toggle {
+  display: none;
+}
+
+.student-navbar a:focus-visible,
+.student-navbar .dashboard-nav-toggle:focus-visible {
+  outline: 3px solid #c97d53;
+  outline-offset: 3px;
+}
+
+@media (max-width: 760px) {
+  .student-navbar {
+    top: 10px;
+    width: min(92%, 720px);
+    min-height: 72px;
+    margin: 14px auto 0;
+    padding: 10px 18px;
+    border-radius: 20px;
+  }
+
+  .student-navbar .student-navbar__brand {
+    min-width: 0;
+    font-size: 1.45rem;
+  }
+
+  .student-navbar .dashboard-nav-toggle {
+    width: 48px;
+    height: 48px;
+    margin-left: auto;
+    padding: 11px;
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    border: 1px solid rgba(79, 133, 119, 0.2);
+    border-radius: 14px;
+    background: #dceae3;
+    cursor: pointer;
+  }
+
+  .student-navbar .dashboard-nav-toggle span {
+    width: 100%;
+    height: 2px;
+    border-radius: 2px;
+    background: #2f5548;
+    transition: transform 0.25s ease, opacity 0.2s ease;
+  }
+
+  .student-navbar .dashboard-nav-toggle[aria-expanded="true"] span:nth-child(1) {
+    transform: translateY(7px) rotate(45deg);
+  }
+
+  .student-navbar .dashboard-nav-toggle[aria-expanded="true"] span:nth-child(2) {
+    opacity: 0;
+  }
+
+  .student-navbar .dashboard-nav-toggle[aria-expanded="true"] span:nth-child(3) {
+    transform: translateY(-7px) rotate(-45deg);
+  }
+
+  .student-navbar .dashboard-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    left: 0;
+    z-index: 20;
+    padding: 18px;
+    display: none;
+    border: 1px solid #d9e5d7;
+    border-radius: 18px;
+    background: #eef4ec;
+    box-shadow: 0 14px 30px rgba(46, 36, 32, 0.12);
+  }
+
+  .student-navbar .dashboard-menu.is-open {
+    display: block;
+  }
+
+  .student-navbar .dashboard-nav {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .student-navbar .dashboard-nav a,
+  .student-navbar .logout-btn {
+    width: 100%;
+    min-height: 46px;
+    padding: 11px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .student-navbar .profile-menu {
+    justify-content: center;
+  }
+
+  .student-navbar .logout-btn {
+    margin-top: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .student-navbar * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+
+  .student-navbar .dashboard-nav a::after {
+    transition: none;
+  }
+}

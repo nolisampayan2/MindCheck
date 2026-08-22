@@ -1667,3 +1667,221 @@ body:has(#promptScreen:not([style*="display: none"])) .back-dashboard:hover {
     margin-top: 12px;
   }
 }
+
+/* ==========================
+   QUIET WRITING EXPERIENCE
+========================== */
+
+.writing-section {
+  max-width: 940px;
+}
+
+.journal-paper,
+.journal-paper:has(
+    .theme-btn[data-theme="default"].active,
+    .theme-btn[data-theme="ocean"].active,
+    .theme-btn[data-theme="blossom"].active,
+    .theme-btn[data-theme="dark"].active,
+    .theme-btn[data-theme="sunny"].active
+  ) {
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--paper-border) 84%, transparent);
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--paper) 90%, transparent);
+  box-shadow: 0 14px 38px color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.journal-paper:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 62%, var(--paper-border));
+  box-shadow:
+    0 16px 42px color-mix(in srgb, var(--accent) 12%, transparent),
+    0 0 0 3px color-mix(in srgb, var(--focus-ring) 62%, transparent);
+}
+
+.journal-paper-header {
+  gap: 18px;
+  padding: clamp(24px, 4vw, 38px) clamp(24px, 5vw, 52px) 22px;
+  border-bottom: 1px solid color-mix(in srgb, var(--paper-border) 62%, transparent);
+}
+
+.selected-prompt {
+  margin: 0;
+  padding: 2px 0 2px 18px;
+  border: 0;
+  border-left: 3px solid color-mix(in srgb, var(--accent) 62%, transparent);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.selected-prompt .prompt-label {
+  opacity: 0.78;
+}
+
+.selected-prompt h2 {
+  max-width: 68ch;
+  margin-top: 6px;
+  font-size: clamp(1.12rem, 2.2vw, 1.4rem);
+  line-height: 1.55;
+}
+
+.theme-switcher {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.theme-heading {
+  margin-bottom: 8px;
+}
+
+.theme-buttons {
+  gap: 7px;
+}
+
+.theme-btn {
+  min-height: 44px;
+  padding: 7px 13px;
+  border-width: 1px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  box-shadow: none;
+}
+
+.theme-btn:hover {
+  transform: translateY(-1px);
+}
+
+.theme-btn.active {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--button-text) 20%, transparent);
+}
+
+.writing-canvas {
+  padding: clamp(28px, 5vw, 48px) clamp(24px, 6vw, 62px) 24px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+#journalText {
+  width: 100%;
+  max-width: 72ch;
+  min-height: clamp(300px, 38vh, 430px);
+  margin: 0 auto;
+  padding: 0 2px 20px;
+  display: block;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text);
+  font-size: 1.08rem;
+  line-height: 1.82;
+  resize: vertical;
+}
+
+#journalText:focus {
+  border-color: transparent;
+  outline: none;
+  box-shadow: none;
+}
+
+#journalText::placeholder {
+  color: color-mix(in srgb, var(--placeholder) 78%, transparent);
+}
+
+.writing-note {
+  max-width: 72ch;
+  min-height: 0;
+  margin: 14px auto 0;
+  padding: 12px 0 0;
+  border-top: 1px solid color-mix(in srgb, var(--paper-border) 54%, transparent);
+  color: var(--text-light);
+  font-size: 0.74rem;
+  line-height: 1.5;
+}
+
+.writing-note::before {
+  content: "🔒 ";
+  font-size: inherit;
+}
+
+.reflection-actions {
+  margin-top: 24px;
+}
+
+@media (max-width: 700px) {
+  .writing-section {
+    padding-block: 12px 24px;
+  }
+
+  .journal-paper,
+  .journal-paper:has(
+      .theme-btn[data-theme="default"].active,
+      .theme-btn[data-theme="ocean"].active,
+      .theme-btn[data-theme="blossom"].active,
+      .theme-btn[data-theme="dark"].active,
+      .theme-btn[data-theme="sunny"].active
+    ) {
+    border-radius: 19px;
+  }
+
+  .journal-paper-header {
+    gap: 16px;
+    padding: 24px 24px 18px;
+  }
+
+  .writing-canvas {
+    padding: 26px 24px 20px;
+  }
+
+  #journalText {
+    min-height: clamp(300px, 46vh, 460px);
+    font-size: 1.04rem;
+    line-height: 1.78;
+  }
+}
+
+@media (max-width: 480px) {
+  .journal-paper-header {
+    padding: 20px 17px 16px;
+  }
+
+  .selected-prompt {
+    padding-left: 14px;
+  }
+
+  .theme-buttons {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .theme-btn {
+    width: 100%;
+    padding-inline: 9px;
+    font-size: 0.79rem;
+  }
+
+  .writing-canvas {
+    padding: 24px 17px 18px;
+  }
+
+  #journalText {
+    min-height: clamp(280px, 42vh, 400px);
+    padding: 0 2px 16px;
+    font-size: 1rem;
+    line-height: 1.78;
+  }
+
+  .writing-note {
+    margin-left: auto;
+    padding: 10px 0 0;
+  }
+
+  .reflection-actions {
+    margin-top: 18px;
+  }
+}

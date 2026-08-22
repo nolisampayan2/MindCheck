@@ -264,27 +264,21 @@ $submissionNonce = $_SESSION["journal_submission_nonce"];
     href="../../assets/css/journal.css">
 
     <link rel="stylesheet"
+    href="../../assets/css/student-navbar.css">
+
+    <link rel="stylesheet"
     href="../../assets/css/student-feedback.css">
 
 </head>
 
 <body>
 
-    <!-- ==========================
-         NAVBAR
-    ========================== -->
-
-    <header class="journal-navbar">
-
-        <div class="brand">
-            🌿 MindCheck
-        </div>
-
-        <a href="../dashboard.php" class="back-dashboard">
-            ← Dashboard
-        </a>
-
-    </header>
+    <?php
+    $studentNavActive = "journal";
+    $studentNavAuthBase = "../";
+    $studentNavRootBase = "../../";
+    require __DIR__ . "/../includes/student_navbar.php";
+    ?>
 
 
     <!-- ==========================
@@ -543,6 +537,7 @@ $submissionNonce = $_SESSION["journal_submission_nonce"];
     ========================== -->
   <script src="../../assets/js/journal.js"></script>
   <script src="../../assets/js/student-feedback.js"></script>
+  <script src="../../assets/js/student-navbar.js"></script>
 </body>
 
 </html>

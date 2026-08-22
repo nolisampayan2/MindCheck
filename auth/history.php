@@ -239,11 +239,21 @@ $result = $stmt->get_result();
           href="../assets/css/history.css">
 
     <link rel="stylesheet"
+          href="../assets/css/student-navbar.css">
+
+    <link rel="stylesheet"
           href="../assets/css/student-feedback.css">
 
 </head>
 
 <body>
+
+<?php
+$studentNavActive = "history";
+$studentNavAuthBase = "";
+$studentNavRootBase = "../";
+require __DIR__ . "/includes/student_navbar.php";
+?>
 
 <main class="history-container">
 
@@ -252,13 +262,6 @@ $result = $stmt->get_result();
     ========================== -->
 
     <div class="history-header">
-
-        <a href="dashboard.php"
-           class="back-dashboard">
-
-            ← Back to Dashboard
-
-        </a>
 
         <p class="section-tag">
             🌿 Your reflections
@@ -697,6 +700,7 @@ $result = $stmt->get_result();
 </dialog>
 
 <script src="../assets/js/student-feedback.js"></script>
+<script src="../assets/js/student-navbar.js"></script>
 
 </body>
 

@@ -509,6 +509,7 @@ $moodTimeline = array_reverse($moodTimeline);
     <title>Dashboard | MindCheck</title>
 
     <link rel="stylesheet" href="../assets/css/dashboard.css">
+    <link rel="stylesheet" href="../assets/css/student-navbar.css">
 
 </head>
 
@@ -518,81 +519,12 @@ $moodTimeline = array_reverse($moodTimeline);
          NAVBAR
     ========================== -->
 
-    <header class="dashboard-navbar">
-
-        <div class="brand">
-
-            <span class="brand-icon">🌿</span>
-
-            <span>MindCheck</span>
-
-        </div>
-
-
-        <button
-            type="button"
-            class="dashboard-nav-toggle"
-            aria-expanded="false"
-            aria-controls="dashboard-menu"
-            aria-label="Open dashboard navigation">
-            <span></span>
-            <span></span>
-            <span></span>
-        </button>
-
-
-        <div class="dashboard-menu" id="dashboard-menu">
-
-        <nav class="dashboard-nav">
-
-            <a href="dashboard.php" class="active" aria-current="page">
-                Dashboard
-            </a>
-
-            <a href="journal/journal.php">
-                Journal
-            </a>
-
-            <a href="history.php">
-                History
-            </a>
-
-            <a href="announcements.php">
-                Announcements
-            </a>
-
-            <a href="profile.php" class="profile-menu">
-
-    <?php if (!empty($profile_image)): ?>
-
-        <img
-            src="../<?php echo htmlspecialchars($profile_image); ?>"
-            alt="Profile Avatar">
-
-    <?php else: ?>
-
-        <span class="default-profile-icon">
-            🖼️
-        </span>
-
-    <?php endif; ?>
-
-    <span>
-        <?php echo htmlspecialchars($_SESSION["full_name"]); ?>
-    </span>
-
-</a>
-
-        </nav>
-
-
-       <a href="../auth/logout.php" class="logout-btn">
-    Log Out
-</a>
-
-        </div>
-
-    </header>
+    <?php
+    $studentNavActive = "dashboard";
+    $studentNavAuthBase = "";
+    $studentNavRootBase = "../";
+    require __DIR__ . "/includes/student_navbar.php";
+    ?>
 
 
     <!-- ==========================
@@ -1083,6 +1015,7 @@ $moodTimeline = array_reverse($moodTimeline);
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+    <script src="../assets/js/student-navbar.js"></script>
     <script src="../assets/js/dashboard.js"></script>
 
 </body>
