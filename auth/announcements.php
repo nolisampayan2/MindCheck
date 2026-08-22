@@ -19,18 +19,15 @@ function studentAnnouncementsPageUrl(int $page): string
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Announcements | MindCheck</title>
     <link rel="stylesheet" href="../assets/css/announcements.css">
+    <link rel="stylesheet" href="../assets/css/student-navbar.css">
 </head>
 <body class="student-announcements-page">
-<header class="announcements-navbar">
-    <a class="announcements-brand" href="dashboard.php" aria-label="MindCheck Dashboard">
-        <span class="announcements-brand-icon" aria-hidden="true">&#127807;</span>
-        <span>MindCheck</span>
-    </a>
-    <nav aria-label="Announcements navigation">
-        <a href="dashboard.php">Dashboard</a>
-        <a href="announcements.php" aria-current="page">Announcements</a>
-    </nav>
-</header>
+<?php
+$studentNavActive = "announcements";
+$studentNavAuthBase = "";
+$studentNavRootBase = "../";
+require __DIR__ . "/includes/student_navbar.php";
+?>
 
 <main class="announcements-container">
     <header class="announcements-hero">
@@ -38,9 +35,6 @@ function studentAnnouncementsPageUrl(int $page): string
             <p class="announcements-eyebrow">Community updates</p>
             <h1>Announcements</h1>
             <p>Stay informed about wellness programs, guidance activities, workshops, and school events.</p>
-        </div>
-        <div class="announcements-hero-art" aria-hidden="true">
-            <span></span><span></span><span></span>
         </div>
     </header>
 
@@ -105,5 +99,6 @@ function studentAnnouncementsPageUrl(int $page): string
         <p>MindCheck &middot; Supporting a caring and informed school community.</p>
     </footer>
 </main>
+<script src="../assets/js/student-navbar.js"></script>
 </body>
 </html>
