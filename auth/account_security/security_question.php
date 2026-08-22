@@ -262,10 +262,20 @@ if (!$csrf_validation_failed) {
     <link
         rel="stylesheet"
         href="../../assets/css/security_question.css">
+    <link
+        rel="stylesheet"
+        href="../../assets/css/student-navbar.css">
 
 </head>
 
 <body>
+
+<?php
+$studentNavActive = "profile";
+$studentNavAuthBase = "../";
+$studentNavRootBase = "../../";
+require __DIR__ . "/../includes/student_navbar.php";
+?>
 
 <main class="security-question-page">
 
@@ -356,12 +366,25 @@ if (!$csrf_validation_failed) {
                     Current Password
                 </label>
 
-                <input
-                    type="password"
-                    id="current_password"
-                    name="current_password"
-                    placeholder="Enter your current password"
-                    required>
+                <div class="security-sensitive-input">
+                    <input
+                        type="password"
+                        id="current_password"
+                        name="current_password"
+                        placeholder="Enter your current password"
+                        required>
+
+                    <button
+                        type="button"
+                        class="security-visibility-toggle"
+                        data-security-visibility-toggle="current_password"
+                        data-security-field-label="current password"
+                        aria-controls="current_password"
+                        aria-pressed="false"
+                        aria-label="Show current password">
+                        Show
+                    </button>
+                </div>
 
             </div>
 
@@ -394,12 +417,25 @@ if (!$csrf_validation_failed) {
                     Current Security Answer
                 </label>
 
-                <input
-                    type="password"
-                    id="current_answer"
-                    name="current_answer"
-                    placeholder="Enter your current answer"
-                    required>
+                <div class="security-sensitive-input">
+                    <input
+                        type="password"
+                        id="current_answer"
+                        name="current_answer"
+                        placeholder="Enter your current answer"
+                        required>
+
+                    <button
+                        type="button"
+                        class="security-visibility-toggle"
+                        data-security-visibility-toggle="current_answer"
+                        data-security-field-label="current security answer"
+                        aria-controls="current_answer"
+                        aria-pressed="false"
+                        aria-label="Show current security answer">
+                        Show
+                    </button>
+                </div>
 
             </div>
 
@@ -420,7 +456,7 @@ if (!$csrf_validation_failed) {
                 <div>
 
                     <h2>
-                        New Security Question
+                        Choose New Recovery Details
                     </h2>
 
                     <p>
@@ -476,12 +512,25 @@ if (!$csrf_validation_failed) {
                     New Security Answer
                 </label>
 
-                <input
-                    type="password"
-                    id="new_answer"
-                    name="new_answer"
-                    placeholder="Enter your new answer"
-                    required>
+                <div class="security-sensitive-input">
+                    <input
+                        type="password"
+                        id="new_answer"
+                        name="new_answer"
+                        placeholder="Enter your new answer"
+                        required>
+
+                    <button
+                        type="button"
+                        class="security-visibility-toggle"
+                        data-security-visibility-toggle="new_answer"
+                        data-security-field-label="new security answer"
+                        aria-controls="new_answer"
+                        aria-pressed="false"
+                        aria-label="Show new security answer">
+                        Show
+                    </button>
+                </div>
 
             </div>
 
@@ -494,12 +543,25 @@ if (!$csrf_validation_failed) {
                     Confirm New Answer
                 </label>
 
-                <input
-                    type="password"
-                    id="confirm_answer"
-                    name="confirm_answer"
-                    placeholder="Enter your new answer again"
-                    required>
+                <div class="security-sensitive-input">
+                    <input
+                        type="password"
+                        id="confirm_answer"
+                        name="confirm_answer"
+                        placeholder="Enter your new answer again"
+                        required>
+
+                    <button
+                        type="button"
+                        class="security-visibility-toggle"
+                        data-security-visibility-toggle="confirm_answer"
+                        data-security-field-label="confirmed new security answer"
+                        aria-controls="confirm_answer"
+                        aria-pressed="false"
+                        aria-label="Show confirmed new security answer">
+                        Show
+                    </button>
+                </div>
 
             </div>
 
@@ -532,6 +594,9 @@ if (!$csrf_validation_failed) {
     </section>
 
 </main>
+
+<script src="../../assets/js/student-navbar.js"></script>
+<script src="../../assets/js/security-question.js"></script>
 
 </body>
 
