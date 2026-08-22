@@ -129,16 +129,21 @@ for ($i = 1; $i < count($journal_dates); $i++) {
     <title>Profile | MindCheck</title>
 
     <link rel="stylesheet" href="../assets/css/profile.css">
+    <link rel="stylesheet" href="../assets/css/student-navbar.css">
 
 </head>
 
 <body>
 
-    <main class="profile-container">
+<?php
+$profile_image = $user["profile_image"];
+$studentNavActive = "profile";
+$studentNavAuthBase = "";
+$studentNavRootBase = "../";
+require __DIR__ . "/includes/student_navbar.php";
+?>
 
-        <a href="dashboard.php" class="back-dashboard">
-            ← Back to Dashboard
-        </a>
+    <main class="profile-container">
 
         <p class="section-tag">
             🌿 Your personal space
@@ -501,6 +506,8 @@ for ($i = 1; $i < count($journal_dates); $i++) {
 
     </section>
     </main>
+
+    <script src="../assets/js/student-navbar.js"></script>
 
 </body>
 
