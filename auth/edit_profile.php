@@ -368,16 +368,21 @@ $stmt->close();
     <title>Edit Profile | MindCheck</title>
 
     <link rel="stylesheet" href="../assets/css/edit_profile.css">
+    <link rel="stylesheet" href="../assets/css/student-navbar.css">
 
 </head>
 
 <body>
 
-    <main class="profile-container">
+<?php
+$profile_image = $user["profile_image"];
+$studentNavActive = "profile";
+$studentNavAuthBase = "";
+$studentNavRootBase = "../";
+require __DIR__ . "/includes/student_navbar.php";
+?>
 
-        <a href="profile.php" class="back-dashboard">
-            ← Back to Profile
-        </a>
+    <main class="profile-container">
 
 
         <p class="section-tag">
@@ -597,6 +602,8 @@ $stmt->close();
 </section>
 
     </main>
+
+    <script src="../assets/js/student-navbar.js"></script>
 
 </body>
 
