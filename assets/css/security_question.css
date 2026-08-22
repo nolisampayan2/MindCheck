@@ -474,12 +474,142 @@ body {
   transform: translateY(0);
 }
 
+/* ==========================
+   SUCCESS MODAL
+========================== */
+
+.security-question-success-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+
+  display: grid;
+  place-items: center;
+
+  padding: 24px;
+  overflow-y: auto;
+
+  background: rgba(46, 36, 32, 0.5);
+  backdrop-filter: blur(3px);
+}
+
+.security-question-success-dialog {
+  width: min(100%, 520px);
+  padding: 34px 32px 30px;
+
+  text-align: center;
+
+  background: #fffdf9;
+  border: 1px solid #cfded2;
+  border-radius: 22px;
+  box-shadow: 0 24px 60px rgba(46, 36, 32, 0.2);
+}
+
+.security-question-success-dialog__icon {
+  width: 58px;
+  height: 58px;
+  margin: 0 auto 14px;
+
+  display: grid;
+  place-items: center;
+
+  background: #e8f1e9;
+  border: 1px solid #cfded2;
+  border-radius: 50%;
+
+  font-size: 1.55rem;
+  box-shadow: 0 8px 20px rgba(49, 94, 82, 0.1);
+}
+
+.security-question-success-dialog__eyebrow {
+  margin-bottom: 7px;
+
+  color: #397062;
+
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.security-question-success-dialog h2 {
+  margin-bottom: 10px;
+
+  color: #2e2420;
+
+  font-size: clamp(1.65rem, 5vw, 2rem);
+  line-height: 1.2;
+}
+
+.security-question-success-dialog__description {
+  max-width: 420px;
+  margin: 0 auto;
+
+  color: #75675e;
+
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.security-question-success-dialog__actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+
+  margin-top: 25px;
+}
+
+.security-question-success-primary,
+.security-question-success-secondary {
+  min-height: 46px;
+  padding: 11px 18px;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 12px;
+
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+
+  transition:
+    color 180ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease;
+}
+
+.security-question-success-primary {
+  color: #fff;
+  background: #315e52;
+  border: 1px solid #315e52;
+}
+
+.security-question-success-primary:hover {
+  background: #244b40;
+  border-color: #244b40;
+}
+
+.security-question-success-secondary {
+  color: #315e52;
+  background: #eef4ec;
+  border: 1px solid #cfded2;
+}
+
+.security-question-success-secondary:hover {
+  background: #dceae3;
+  border-color: #b9cdbf;
+}
+
 .security-back:focus-visible,
 .security-cancel-btn:focus-visible,
 .security-save-btn:focus-visible,
 .security-form-group input:focus-visible,
 .security-form-group select:focus-visible,
-.security-visibility-toggle:focus-visible {
+.security-visibility-toggle:focus-visible,
+.security-question-success-primary:focus-visible,
+.security-question-success-secondary:focus-visible {
   outline: 3px solid rgba(79, 133, 119, 0.38);
   outline-offset: 3px;
 }
@@ -489,7 +619,9 @@ body {
   .security-cancel-btn,
   .security-save-btn,
   .security-form-group input,
-  .security-form-group select {
+  .security-form-group select,
+  .security-question-success-primary,
+  .security-question-success-secondary {
     transition: none;
   }
 
@@ -567,6 +699,16 @@ body {
   .security-save-btn {
     width: 100%;
   }
+
+  .security-question-success-dialog__actions {
+    flex-direction: column;
+  }
+
+  .security-question-success-primary,
+  .security-question-success-secondary {
+    width: 100%;
+    min-height: 48px;
+  }
 }
 
 @media (max-width: 480px) {
@@ -607,5 +749,14 @@ body {
   .security-actions {
     gap: 12px;
     margin-top: 24px;
+  }
+
+  .security-question-success-overlay {
+    padding: 16px;
+  }
+
+  .security-question-success-dialog {
+    padding: 28px 20px 22px;
+    border-radius: 19px;
   }
 }

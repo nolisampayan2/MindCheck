@@ -28,6 +28,23 @@ if (
 $security_question_csrf_token =
     $_SESSION["security_question_csrf_token"];
 $csrf_validation_failed = false;
+$show_security_question_success_modal = false;
+
+if (
+    $_SERVER["REQUEST_METHOD"] === "GET" &&
+    isset($_SESSION["security_question_flash"])
+) {
+    $security_question_flash_status =
+        is_array($_SESSION["security_question_flash"])
+            ? ($_SESSION["security_question_flash"]["status"] ?? null)
+            : null;
+
+    $show_security_question_success_modal =
+        is_string($security_question_flash_status) &&
+        $security_question_flash_status === "updated";
+
+    unset($_SESSION["security_question_flash"]);
+}
 
 
 // ==========================
@@ -192,10 +209,12 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     $security_question_csrf_token =
                         $_SESSION["security_question_csrf_token"];
 
-                    $message =
-                        "Security question updated successfully! 🌱";
+                    $_SESSION["security_question_flash"] = [
+                        "status" => "updated"
+                    ];
 
-                    $message_type = "success";
+                    header("Location: security_question.php", true, 303);
+                    exit;
 
                 } else {
 
@@ -594,6 +613,51 @@ require __DIR__ . "/../includes/student_navbar.php";
     </section>
 
 </main>
+
+<?php if ($show_security_question_success_modal): ?>
+    <div class="security-question-success-overlay">
+        <section
+            class="security-question-success-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="securityQuestionSuccessTitle"
+            aria-describedby="securityQuestionSuccessDescription">
+
+            <span
+                class="security-question-success-dialog__icon"
+                aria-hidden="true">🌱</span>
+
+            <p class="security-question-success-dialog__eyebrow">
+                UPDATE COMPLETE
+            </p>
+
+            <h2 id="securityQuestionSuccessTitle">
+                Security Question Updated!
+            </h2>
+
+            <p
+                id="securityQuestionSuccessDescription"
+                class="security-question-success-dialog__description">
+                Your account recovery question and answer have been updated successfully.
+            </p>
+
+            <div class="security-question-success-dialog__actions">
+                <a
+                    href="security.php"
+                    class="security-question-success-secondary"
+                    autofocus>
+                    Back to Account Security
+                </a>
+
+                <a
+                    href="../dashboard.php"
+                    class="security-question-success-primary">
+                    Go to Dashboard
+                </a>
+            </div>
+        </section>
+    </div>
+<?php endif; ?>
 
 <script src="../../assets/js/student-navbar.js"></script>
 <script src="../../assets/js/security-question.js"></script>
