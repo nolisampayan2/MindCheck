@@ -110,9 +110,9 @@
     left: 0;
     right: 0;
     padding: 22px;
-    border: 1px solid var(--border);
+    border: 1px solid #d9e5d7;
     border-radius: 20px;
-    background: var(--background);
+    background: #eef4ec;
     box-shadow: var(--shadow);
     display: none;
   }

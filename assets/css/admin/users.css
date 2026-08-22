@@ -36,6 +36,8 @@
 .users-hero-mark span:nth-child(3) { height: 60%; background: #d2b26f; }
 
 .users-toolbar-card, .users-list-card { padding: clamp(1.1rem, 2vw, 1.5rem); }
+.users-toolbar-card { background: linear-gradient(145deg, #fffdf9, var(--admin-blue-soft)); }
+.users-list-card { background: linear-gradient(155deg, #fffdf9 72%, var(--admin-mint)); }
 
 .users-section-heading {
     display: flex;
@@ -114,7 +116,7 @@
 
 .users-table { width: 100%; min-width: 850px; border-collapse: collapse; background: #fff; }
 .users-table th, .users-table td { padding: 1rem 0.9rem; border-bottom: 1px solid #eee9df; text-align: left; vertical-align: middle; }
-.users-table th { color: #666b62; background: #f5f2eb; font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.users-table th { color: #59635b; background: linear-gradient(180deg, #edf3ec, #f5f2eb); font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase; }
 .users-table td { color: #454840; font-size: 0.8rem; overflow-wrap: anywhere; }
 .users-table tbody tr:last-child td { border-bottom: 0; }
 .users-table tbody tr { transition: background-color 180ms ease; }
@@ -183,7 +185,9 @@
         transition: border-color 180ms ease, box-shadow 180ms ease;
     }
 
-    .student-account-card:hover { border-color: #d3dccf; box-shadow: 0 10px 24px rgba(68, 58, 46, 0.08); }
+    .student-account-card:nth-child(3n + 1) { background: linear-gradient(145deg, #fff, #eef5ee); }
+    .student-account-card:nth-child(3n + 2) { background: linear-gradient(145deg, #fff, #f9eee5); }
+    .student-account-card:nth-child(3n) { background: linear-gradient(145deg, #fff, #eaf2f5); }
     .student-account-card header { display: flex; min-width: 0; align-items: center; gap: 0.75rem; padding-bottom: 0.85rem; border-bottom: 1px solid #eee9df; }
     .student-account-card header > div { min-width: 0; }
     .student-account-card h3 { margin: 0; color: #38463a; font-family: Georgia, serif; font-size: 1.05rem; overflow-wrap: anywhere; }

@@ -1426,19 +1426,19 @@ body {
 ========================== */
 
 :root {
-  --dashboard-cream: #f5f0e7;
+  --dashboard-cream: #fbf4ec;
   --dashboard-surface: #fffdf9;
-  --dashboard-forest: #173f37;
-  --dashboard-forest-deep: #10342d;
-  --dashboard-sage: #dfeade;
+  --dashboard-forest: #4f8577;
+  --dashboard-forest-deep: #2f5548;
+  --dashboard-sage: #dceae3;
   --dashboard-blue: #e3edf1;
   --dashboard-blush: #f1e1db;
-  --dashboard-clay: #aa6848;
+  --dashboard-clay: #b86845;
   --dashboard-gold: #d6bd6e;
-  --dashboard-text: #332f2a;
-  --dashboard-muted: #71685f;
-  --dashboard-border: #e2d8cc;
-  --dashboard-focus: #d28b55;
+  --dashboard-text: #2e2420;
+  --dashboard-muted: #6b5d54;
+  --dashboard-border: #eae0d5;
+  --dashboard-focus: #c97d53;
   --dashboard-radius-lg: 28px;
   --dashboard-radius-md: 18px;
   --dashboard-shadow: 0 10px 28px rgba(35, 54, 47, 0.08);
@@ -1454,42 +1454,70 @@ body {
 }
 
 .dashboard-navbar {
-  background: var(--dashboard-forest);
-  border-bottom-color: rgba(255, 255, 255, 0.1);
-  box-shadow: 0 5px 18px rgba(16, 52, 45, 0.14);
+  position: sticky;
+  top: 16px;
+  z-index: 100;
+  width: min(95%, 1300px);
+  min-height: 85px;
+  margin: 20px auto 0;
+  padding: 0 32px;
+  border: 1px solid rgba(217, 229, 215, 0.94);
+  border-radius: 25px;
+  background: rgba(238, 244, 236, 0.94);
+  box-shadow: 0 6px 18px rgba(46, 36, 32, 0.06);
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
 }
 
-.brand,
+.brand {
+  gap: 10px;
+  color: var(--dashboard-forest-deep);
+  font-size: 1.75rem;
+}
+
+.brand-icon {
+  font-size: 1.6rem;
+}
+
+.dashboard-nav {
+  gap: clamp(14px, 2.1vw, 30px);
+}
+
 .dashboard-nav a,
-.profile-menu,
-.logout-btn {
-  color: #fffdf9;
+.profile-menu {
+  padding: 9px 11px;
+  border-radius: 999px;
+  color: var(--dashboard-muted);
 }
 
 .dashboard-nav a:hover,
 .dashboard-nav a.active,
 .dashboard-nav a[aria-current="page"] {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.13);
+  color: var(--dashboard-forest-deep);
+  background: var(--dashboard-sage);
 }
 
 .dashboard-nav a.active,
 .dashboard-nav a[aria-current="page"] {
-  box-shadow: inset 0 -2px 0 var(--dashboard-gold);
+  box-shadow: inset 0 0 0 1px rgba(79, 133, 119, 0.14);
 }
 
 .logout-btn {
-  border-color: rgba(255, 255, 255, 0.48);
-  background: rgba(255, 255, 255, 0.08);
+  padding: 11px 20px;
+  border: 1px solid rgba(184, 104, 69, 0.24);
+  border-radius: 999px;
+  color: var(--dashboard-clay);
+  background: #f7e9de;
 }
 
 .logout-btn:hover {
-  color: var(--dashboard-forest-deep);
-  background: #fffdf9;
+  color: #8f4f35;
+  border-color: rgba(184, 104, 69, 0.34);
+  background: #f1d9c8;
 }
 
 .dashboard-nav-toggle span {
-  background: #fffdf9;
+  background: var(--dashboard-forest-deep);
 }
 
 .dashboard-container {
@@ -1857,25 +1885,39 @@ body {
 }
 
 @media (max-width: 760px) {
+  .dashboard-navbar {
+    top: 10px;
+    width: min(92%, 720px);
+    min-height: 72px;
+    margin: 14px auto 0;
+    padding: 10px 18px;
+    border-radius: 20px;
+  }
+
+  .brand {
+    font-size: 1.45rem;
+  }
+
   .dashboard-nav-toggle {
-    border: 1px solid rgba(255, 255, 255, 0.28);
-    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(79, 133, 119, 0.2);
+    background: var(--dashboard-sage);
   }
 
   .dashboard-menu {
-    border-color: rgba(255, 255, 255, 0.13);
-    background: var(--dashboard-forest-deep);
-    box-shadow: 0 14px 30px rgba(16, 52, 45, 0.25);
+    border-color: #d9e5d7;
+    background: #eef4ec;
+    box-shadow: 0 14px 30px rgba(46, 36, 32, 0.12);
   }
 
   .dashboard-menu .dashboard-nav a,
-  .dashboard-menu .logout-btn {
-    color: #fffdf9;
+  .dashboard-menu .profile-menu {
+    color: var(--dashboard-muted);
   }
 
   .dashboard-menu .logout-btn {
-    border-color: rgba(255, 255, 255, 0.38);
-    background: rgba(255, 255, 255, 0.08);
+    color: var(--dashboard-clay);
+    border-color: rgba(184, 104, 69, 0.24);
+    background: #f7e9de;
   }
 
   .dashboard-container {
