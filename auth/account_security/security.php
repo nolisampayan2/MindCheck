@@ -21,24 +21,23 @@ require_once __DIR__ . "/../includes/auth_bootstrap.php";
         rel="stylesheet"
         href="../../assets/css/security.css"
     >
+    <link
+        rel="stylesheet"
+        href="../../assets/css/student-navbar.css"
+    >
 
 </head>
 
 <body>
 
+    <?php
+    $studentNavActive = "profile";
+    $studentNavAuthBase = "../";
+    $studentNavRootBase = "../../";
+    require __DIR__ . "/../includes/student_navbar.php";
+    ?>
+
     <main class="security-container">
-
-        <!-- ==========================
-             BACK TO PROFILE
-        ========================== -->
-
-        <a
-            href="../profile.php"
-            class="back-profile"
-        >
-            ← Back to Profile
-        </a>
-
 
         <!-- ==========================
              PAGE HEADER
@@ -142,6 +141,8 @@ require_once __DIR__ . "/../includes/auth_bootstrap.php";
         </section>
 
     </main>
+
+    <script src="../../assets/js/student-navbar.js"></script>
 
 </body>
 
