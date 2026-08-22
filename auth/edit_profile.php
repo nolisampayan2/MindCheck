@@ -14,6 +14,59 @@ if (!isset($_SESSION["edit_profile_csrf_token"]) || !is_string($_SESSION["edit_p
 
 $edit_profile_csrf_token = $_SESSION["edit_profile_csrf_token"];
 
+// ==========================
+// GET USER DATA
+// ==========================
+
+$stmt = $conn->prepare(
+    "SELECT
+        full_name,
+        student_id,
+        email,
+        created_at,
+        profile_image,
+        gender,
+        birth_year
+     FROM users
+     WHERE user_id = ?"
+);
+
+$stmt->bind_param(
+    "i",
+    $user_id
+);
+
+$stmt->execute();
+
+$result = $stmt->get_result();
+
+$user = $result->fetch_assoc();
+
+$stmt->close();
+
+$profile_success_category = null;
+$allowed_profile_success_categories = [
+    "picture",
+    "full_name",
+    "email",
+    "student_id",
+    "gender",
+    "birth_year",
+    "details",
+    "picture_and_details",
+    "generic"
+];
+
+if ($_SERVER["REQUEST_METHOD"] !== "POST") {
+    $stored_success_category = $_SESSION["edit_profile_success_category"] ?? null;
+    unset($_SESSION["edit_profile_success_category"]);
+
+    if (is_string($stored_success_category)
+        && in_array($stored_success_category, $allowed_profile_success_categories, true)) {
+        $profile_success_category = $stored_success_category;
+    }
+}
+
 
 // ==========================
 // HANDLE PROFILE UPDATE
@@ -304,11 +357,40 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         $stmt->close();
 
-        echo "<script>
-                alert('Profile updated successfully! 🌱');
-                window.location.href = 'profile.php';
-              </script>";
+        $updated_profile_fields = [];
 
+        if ($full_name !== (string) ($user["full_name"] ?? "")) {
+            $updated_profile_fields[] = "full_name";
+        }
+        if ($student_id !== (string) ($user["student_id"] ?? "")) {
+            $updated_profile_fields[] = "student_id";
+        }
+        if ($email !== (string) ($user["email"] ?? "")) {
+            $updated_profile_fields[] = "email";
+        }
+        if ($gender !== ($user["gender"] ?? null)) {
+            $updated_profile_fields[] = "gender";
+        }
+        if ($birth_year !== (isset($user["birth_year"]) ? (int) $user["birth_year"] : null)) {
+            $updated_profile_fields[] = "birth_year";
+        }
+
+        $updated_picture = $image_path !== null;
+
+        if ($updated_picture && count($updated_profile_fields) > 0) {
+            $success_category = "picture_and_details";
+        } elseif ($updated_picture) {
+            $success_category = "picture";
+        } elseif (count($updated_profile_fields) > 1) {
+            $success_category = "details";
+        } elseif (count($updated_profile_fields) === 1) {
+            $success_category = $updated_profile_fields[0];
+        } else {
+            $success_category = "generic";
+        }
+
+        $_SESSION["edit_profile_success_category"] = $success_category;
+        header("Location: edit_profile.php", true, 303);
         exit;
 
     } else {
@@ -324,36 +406,19 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
 }
 
+$profile_success_message = match ($profile_success_category) {
+    "picture" => "Profile picture updated successfully.",
+    "full_name" => "Full name updated successfully.",
+    "email" => "Email updated successfully.",
+    "student_id" => "Student ID updated successfully.",
+    "gender" => "Gender updated successfully.",
+    "birth_year" => "Birth year updated successfully.",
+    "details" => "Your profile details have been updated successfully.",
+    "picture_and_details" => "Your profile picture and profile details have been updated successfully.",
+    "generic" => "Profile updated successfully.",
+    default => null
+};
 
-// ==========================
-// GET USER DATA
-// ==========================
-
-$stmt = $conn->prepare(
-    "SELECT
-        full_name,
-        student_id,
-        email,
-        created_at,
-        profile_image,
-        gender,
-        birth_year
-     FROM users
-     WHERE user_id = ?"
-);
-
-$stmt->bind_param(
-    "i",
-    $user_id
-);
-
-$stmt->execute();
-
-$result = $stmt->get_result();
-
-$user = $result->fetch_assoc();
-
-$stmt->close();
 
 ?>
 
@@ -428,6 +493,7 @@ require __DIR__ . "/includes/student_navbar.php";
     <!-- PROFILE FORM -->
 
     <form
+        id="editProfileForm"
         action="edit_profile.php"
         method="POST"
         enctype="multipart/form-data">
@@ -603,7 +669,88 @@ require __DIR__ . "/includes/student_navbar.php";
 
     </main>
 
+    <dialog
+        id="profileReviewDialog"
+        class="profile-review-dialog"
+        aria-labelledby="profileReviewTitle"
+        aria-describedby="profileReviewDescription">
+        <div class="profile-review-dialog__content">
+            <p class="profile-review-dialog__eyebrow">Before you save</p>
+            <h2 id="profileReviewTitle">Review your changes</h2>
+            <p id="profileReviewDescription" class="profile-review-dialog__description">
+                Check that your updated profile details look right.
+            </p>
+
+            <dl id="profileReviewList" class="profile-review-list"></dl>
+
+            <p id="profileImageReviewNote" class="profile-review-image-note" hidden>
+                A new profile picture is selected and will be uploaded.
+            </p>
+
+            <p id="profileEmailReviewWarning" class="profile-review-warning" hidden>
+                Make sure you entered an email address you can access.
+            </p>
+
+            <div class="profile-review-dialog__actions">
+                <button type="button" class="profile-review-cancel" data-profile-review-cancel>
+                    Cancel
+                </button>
+                <button type="button" class="profile-review-confirm" data-profile-review-confirm>
+                    Confirm Changes
+                </button>
+            </div>
+        </div>
+    </dialog>
+
+    <dialog
+        id="profileNoChangesDialog"
+        class="profile-review-dialog profile-review-dialog--notice"
+        aria-labelledby="profileNoChangesTitle"
+        aria-describedby="profileNoChangesDescription">
+        <div class="profile-review-dialog__content">
+            <p class="profile-review-dialog__eyebrow">Your profile is up to date</p>
+            <h2 id="profileNoChangesTitle">No changes to save</h2>
+            <p id="profileNoChangesDescription" class="profile-review-dialog__description">
+                Everything is already saved. You can keep editing or return to your profile.
+            </p>
+            <div class="profile-review-dialog__actions">
+                <button type="button" class="profile-review-confirm" data-profile-notice-close>
+                    Continue Editing
+                </button>
+            </div>
+        </div>
+    </dialog>
+
+    <?php if ($profile_success_message !== null): ?>
+        <dialog
+            id="profileSuccessDialog"
+            class="profile-review-dialog profile-success-dialog"
+            aria-modal="true"
+            aria-labelledby="profileSuccessTitle"
+            aria-describedby="profileSuccessDescription"
+            data-profile-success-auto-open>
+            <div class="profile-review-dialog__content profile-success-dialog__content">
+                <span class="profile-success-dialog__icon" aria-hidden="true">🌱</span>
+                <p class="profile-review-dialog__eyebrow profile-success-dialog__eyebrow">Update complete</p>
+                <h2 id="profileSuccessTitle">Profile Updated!</h2>
+                <p id="profileSuccessDescription" class="profile-review-dialog__description">
+                    <?= htmlspecialchars($profile_success_message, ENT_QUOTES, "UTF-8") ?>
+                </p>
+
+                <div class="profile-review-dialog__actions profile-success-dialog__actions">
+                    <a href="dashboard.php" class="profile-success-secondary">
+                        Back to Dashboard
+                    </a>
+                    <a href="profile.php" class="profile-success-primary" autofocus>
+                        View My Profile
+                    </a>
+                </div>
+            </div>
+        </dialog>
+    <?php endif; ?>
+
     <script src="../assets/js/student-navbar.js"></script>
+    <script src="../assets/js/edit_profile.js"></script>
 
 </body>
 
