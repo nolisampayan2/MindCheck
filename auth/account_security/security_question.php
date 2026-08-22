@@ -14,6 +14,21 @@ $questions = [
     "childhood_nickname" => "What is your favorite childhood nickname?"
 ];
 
+if (
+    !isset($_SESSION["security_question_csrf_token"]) ||
+    !is_string($_SESSION["security_question_csrf_token"]) ||
+    preg_match(
+        '/\A[a-f0-9]{64}\z/D',
+        $_SESSION["security_question_csrf_token"]
+    ) !== 1
+) {
+    $_SESSION["security_question_csrf_token"] = bin2hex(random_bytes(32));
+}
+
+$security_question_csrf_token =
+    $_SESSION["security_question_csrf_token"];
+$csrf_validation_failed = false;
+
 
 // ==========================
 // HANDLE SECURITY QUESTION UPDATE
@@ -21,12 +36,26 @@ $questions = [
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
-    $current_password = $_POST["current_password"] ?? "";
-    $current_answer = trim($_POST["current_answer"] ?? "");
+    $submitted_csrf_token = $_POST["csrf_token"] ?? null;
 
-    $new_question = $_POST["new_question"] ?? "";
-    $new_answer = trim($_POST["new_answer"] ?? "");
-    $confirm_answer = trim($_POST["confirm_answer"] ?? "");
+    if (
+        !is_string($submitted_csrf_token) ||
+        !hash_equals(
+            $security_question_csrf_token,
+            $submitted_csrf_token
+        )
+    ) {
+        $message =
+            "Unable to update your security question. Refresh the page and try again.";
+        $message_type = "error";
+        $csrf_validation_failed = true;
+    } else {
+        $current_password = $_POST["current_password"] ?? "";
+        $current_answer = trim($_POST["current_answer"] ?? "");
+
+        $new_question = $_POST["new_question"] ?? "";
+        $new_answer = trim($_POST["new_answer"] ?? "");
+        $confirm_answer = trim($_POST["confirm_answer"] ?? "");
 
 
     // ==========================
@@ -158,6 +187,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                 if ($stmt->execute()) {
 
+                    $_SESSION["security_question_csrf_token"] =
+                        bin2hex(random_bytes(32));
+                    $security_question_csrf_token =
+                        $_SESSION["security_question_csrf_token"];
+
                     $message =
                         "Security question updated successfully! 🌱";
 
@@ -175,6 +209,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             }
         }
     }
+    }
 }
 
 
@@ -182,28 +217,32 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 // GET CURRENT SECURITY QUESTION
 // ==========================
 
-$stmt = $conn->prepare(
-    "SELECT security_question
-     FROM users
-     WHERE user_id = ?
-     LIMIT 1"
-);
+$current_question = "";
 
-$stmt->bind_param(
-    "i",
-    $user_id
-);
+if (!$csrf_validation_failed) {
+    $stmt = $conn->prepare(
+        "SELECT security_question
+         FROM users
+         WHERE user_id = ?
+         LIMIT 1"
+    );
 
-$stmt->execute();
+    $stmt->bind_param(
+        "i",
+        $user_id
+    );
 
-$result = $stmt->get_result();
+    $stmt->execute();
 
-$user = $result->fetch_assoc();
+    $result = $stmt->get_result();
 
-$stmt->close();
+    $user = $result->fetch_assoc();
 
-$current_question =
-    $user["security_question"] ?? "";
+    $stmt->close();
+
+    $current_question =
+        $user["security_question"] ?? "";
+}
 
 ?>
 
@@ -298,6 +337,15 @@ $current_question =
         <form
             method="POST"
             action="security_question.php">
+
+            <input
+                type="hidden"
+                name="csrf_token"
+                value="<?= htmlspecialchars(
+                    $security_question_csrf_token,
+                    ENT_QUOTES,
+                    'UTF-8'
+                ) ?>">
 
 
             <!-- CURRENT PASSWORD -->
