@@ -262,6 +262,63 @@ body {
 }
 
 /* ==========================
+   ENTRY TYPE FILTER
+========================== */
+
+.entry-type-filter {
+  width: 100%;
+  max-width: 900px;
+  margin-right: auto;
+  margin-bottom: 12px;
+  margin-left: auto;
+}
+
+.filter-label {
+  margin-bottom: 9px;
+  color: #806f64;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.entry-type-options {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 5px;
+  border: 1px solid #d9e5d7;
+  border-radius: 16px;
+  background: rgba(238, 244, 236, 0.72);
+  box-shadow: 0 5px 16px rgba(46, 36, 32, 0.045);
+}
+
+.entry-type-options a {
+  min-height: 44px;
+  padding: 9px 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  color: #665b53;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+}
+
+.entry-type-options a:hover {
+  color: #315e52;
+  background: rgba(220, 234, 227, 0.72);
+}
+
+.entry-type-options .active-type {
+  color: #315e52;
+  background: #dceae3;
+  box-shadow: inset 0 0 0 1px rgba(79, 133, 119, 0.16);
+}
+
+/* ==========================
    MOOD FILTER
 ========================== */
 
@@ -270,6 +327,13 @@ body {
   flex-wrap: wrap;
   gap: 12px;
   margin-bottom: 35px;
+}
+
+.emotion-filter-group {
+  width: 100%;
+  max-width: 900px;
+  margin-right: auto;
+  margin-left: auto;
 }
 
 .mood-filter a {
@@ -596,6 +660,7 @@ body {
 }
 
 .back-dashboard:focus-visible,
+.entry-type-options a:focus-visible,
 .mood-filter a:focus-visible,
 .view-btn:focus-visible,
 .edit-btn:focus-visible,
@@ -613,7 +678,7 @@ body {
 .history-search {
   width: 100%;
   max-width: 900px;
-  margin: 28px auto 20px;
+  margin: 12px auto 18px;
 
   display: flex;
   align-items: center;
@@ -825,12 +890,16 @@ body {
   .history-search {
     width: 100%;
 
-    margin-top: 22px;
+    margin-top: 10px;
 
     flex-direction: row;
     align-items: stretch;
 
     gap: 10px;
+  }
+
+  .entry-type-filter {
+    margin-bottom: 10px;
   }
 
   .search-box {

@@ -10,8 +10,12 @@ if (!isset($_SESSION["csrf_token"]) || !is_string($_SESSION["csrf_token"])) {
 
 $csrfToken = $_SESSION["csrf_token"];
 
-$allowedReturnMoods = ["All", "Happy", "Sad", "Anxious", "Calm", "Angry"];
+$allowedReturnMoods = ["All", "Happy", "Sad", "Anxious", "Calm", "Angry", "Neutral"];
+$allowedReturnTypes = ["all", "text", "drawing"];
 $returnPage = isset($_GET["page"]) ? max(1, (int)$_GET["page"]) : 1;
+$returnType = isset($_GET["type"]) && is_string($_GET["type"])
+    ? strtolower($_GET["type"])
+    : "all";
 $returnMood = isset($_GET["mood"]) && is_string($_GET["mood"])
     ? $_GET["mood"]
     : "All";
@@ -22,6 +26,22 @@ $returnSearch = isset($_GET["search"]) && is_string($_GET["search"])
 if (!in_array($returnMood, $allowedReturnMoods, true)) {
     $returnMood = "All";
 }
+
+if (!in_array($returnType, $allowedReturnTypes, true)) {
+    $returnType = "all";
+}
+
+if ($returnType === "drawing") {
+    $returnMood = "All";
+    $returnSearch = "";
+}
+
+$historyReturnUrl = "history.php?" . http_build_query([
+    "type" => $returnType,
+    "mood" => $returnMood,
+    "search" => $returnSearch,
+    "page" => $returnPage
+], "", "&", PHP_QUERY_RFC3986);
 
 
 /* ==========================
@@ -202,7 +222,7 @@ $themeClass = $isDrawing
     ========================== -->
 
     <a
-        href="history.php"
+        href="<?= htmlspecialchars($historyReturnUrl, ENT_QUOTES, "UTF-8") ?>"
         class="back-history"
     >
         ← Back to History
@@ -306,6 +326,7 @@ $themeClass = $isDrawing
                 <input type="hidden" name="journal_id" value="<?= (int)$journal["id"] ?>">
                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>">
                 <input type="hidden" name="return_page" value="<?= $returnPage ?>">
+                <input type="hidden" name="return_type" value="<?= htmlspecialchars($returnType, ENT_QUOTES, "UTF-8") ?>">
                 <input type="hidden" name="return_mood" value="<?= htmlspecialchars($returnMood) ?>">
                 <input type="hidden" name="return_search" value="<?= htmlspecialchars($returnSearch) ?>">
 

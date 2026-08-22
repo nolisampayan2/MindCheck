@@ -11,7 +11,7 @@ if (!isset($_SESSION["csrf_token"]) || !is_string($_SESSION["csrf_token"])) {
 $csrfToken = $_SESSION["csrf_token"];
 
 /* ==========================
-   SEARCH + MOOD FILTER
+   SEARCH + FILTERS
 ========================== */
 
 $selectedMood = isset($_GET["mood"]) && is_string($_GET["mood"])
@@ -20,6 +20,9 @@ $selectedMood = isset($_GET["mood"]) && is_string($_GET["mood"])
 $search = isset($_GET["search"]) && is_string($_GET["search"])
     ? trim($_GET["search"])
     : "";
+$selectedType = isset($_GET["type"]) && is_string($_GET["type"])
+    ? strtolower($_GET["type"])
+    : "all";
 
 
 /* ==========================
@@ -46,9 +49,38 @@ $allowedMoods = [
     "Angry",
     "Neutral"
 ];
+$allowedTypes = ["all", "text", "drawing"];
 
 if (!in_array($selectedMood, $allowedMoods, true)) {
     $selectedMood = "All";
+}
+
+if (!in_array($selectedType, $allowedTypes, true)) {
+    $selectedType = "all";
+}
+
+if ($selectedType === "drawing") {
+    $selectedMood = "All";
+    $search = "";
+}
+
+function historyPageUrl(
+    string $type,
+    string $mood,
+    string $search,
+    ?int $page = null
+): string {
+    $query = [
+        "type" => $type,
+        "mood" => $mood,
+        "search" => $search
+    ];
+
+    if ($page !== null) {
+        $query["page"] = max(1, $page);
+    }
+
+    return "?" . http_build_query($query, "", "&", PHP_QUERY_RFC3986);
 }
 
 
@@ -75,6 +107,12 @@ $conditions = [
 
 $types = "i";
 $params = [$user_id];
+
+if ($selectedType !== "all") {
+    $conditions[] = "BINARY entry_type = ?";
+    $types .= "s";
+    $params[] = $selectedType;
+}
 
 
 /* ==========================
@@ -276,11 +314,42 @@ require __DIR__ . "/includes/student_navbar.php";
         </p>
 
     </div>
+
+    <section class="entry-type-filter" aria-labelledby="entry-type-filter-title">
+        <p id="entry-type-filter-title" class="filter-label">Entry type</p>
+        <div class="entry-type-options">
+            <a
+                href="<?= htmlspecialchars(historyPageUrl("all", $selectedMood, $search), ENT_QUOTES, "UTF-8") ?>"
+                class="<?= $selectedType === "all" ? "active-type" : "" ?>"
+                <?= $selectedType === "all" ? 'aria-current="true"' : "" ?>>
+                All Entries
+            </a>
+            <a
+                href="<?= htmlspecialchars(historyPageUrl("text", $selectedMood, $search), ENT_QUOTES, "UTF-8") ?>"
+                class="<?= $selectedType === "text" ? "active-type" : "" ?>"
+                <?= $selectedType === "text" ? 'aria-current="true"' : "" ?>>
+                📝 Text Journals
+            </a>
+            <a
+                href="<?= htmlspecialchars(historyPageUrl("drawing", "All", ""), ENT_QUOTES, "UTF-8") ?>"
+                class="<?= $selectedType === "drawing" ? "active-type" : "" ?>"
+                <?= $selectedType === "drawing" ? 'aria-current="true"' : "" ?>>
+                🎨 Drawings
+            </a>
+        </div>
+    </section>
+
     <!-- ==========================
      JOURNAL SEARCH
 ========================== -->
 
 <form method="GET" class="history-search">
+
+    <input
+        type="hidden"
+        name="type"
+        value="<?= $selectedType === "drawing" ? "text" : htmlspecialchars($selectedType, ENT_QUOTES, "UTF-8") ?>"
+    >
 
     <div class="search-box">
 
@@ -321,52 +390,54 @@ require __DIR__ . "/includes/student_navbar.php";
          MOOD FILTER
     ========================== -->
 
+    <section class="emotion-filter-group" aria-labelledby="emotion-filter-title">
+    <p id="emotion-filter-title" class="filter-label">Emotion</p>
     <div class="mood-filter">
 
         <a
-    href="?mood=All<?= $search !== '' ? '&search=' . urlencode($search) : '' ?>"
+    href="<?= htmlspecialchars(historyPageUrl($selectedType, "All", $search), ENT_QUOTES, "UTF-8") ?>"
     class="<?= $selectedMood == 'All' ? 'active-filter' : '' ?>"
     <?= $selectedMood == 'All' ? 'aria-current="true"' : '' ?>>
     🌈 All
 </a>
 
 <a
-    href="?mood=Happy<?= $search !== '' ? '&search=' . urlencode($search) : '' ?>"
+    href="<?= htmlspecialchars(historyPageUrl($selectedType === "drawing" ? "text" : $selectedType, "Happy", $search), ENT_QUOTES, "UTF-8") ?>"
     class="<?= $selectedMood == 'Happy' ? 'active-filter' : '' ?>"
     <?= $selectedMood == 'Happy' ? 'aria-current="true"' : '' ?>>
     😊 Happy
 </a>
 
 <a
-    href="?mood=Sad<?= $search !== '' ? '&search=' . urlencode($search) : '' ?>"
+    href="<?= htmlspecialchars(historyPageUrl($selectedType === "drawing" ? "text" : $selectedType, "Sad", $search), ENT_QUOTES, "UTF-8") ?>"
     class="<?= $selectedMood == 'Sad' ? 'active-filter' : '' ?>"
     <?= $selectedMood == 'Sad' ? 'aria-current="true"' : '' ?>>
     😢 Sad
 </a>
 
 <a
-    href="?mood=Anxious<?= $search !== '' ? '&search=' . urlencode($search) : '' ?>"
+    href="<?= htmlspecialchars(historyPageUrl($selectedType === "drawing" ? "text" : $selectedType, "Anxious", $search), ENT_QUOTES, "UTF-8") ?>"
     class="<?= $selectedMood == 'Anxious' ? 'active-filter' : '' ?>"
     <?= $selectedMood == 'Anxious' ? 'aria-current="true"' : '' ?>>
     😰 Anxious
 </a>
 
 <a
-    href="?mood=Calm<?= $search !== '' ? '&search=' . urlencode($search) : '' ?>"
+    href="<?= htmlspecialchars(historyPageUrl($selectedType === "drawing" ? "text" : $selectedType, "Calm", $search), ENT_QUOTES, "UTF-8") ?>"
     class="<?= $selectedMood == 'Calm' ? 'active-filter' : '' ?>"
     <?= $selectedMood == 'Calm' ? 'aria-current="true"' : '' ?>>
     😌 Calm
 </a>
 
 <a
-    href="?mood=Angry<?= $search !== '' ? '&search=' . urlencode($search) : '' ?>"
+    href="<?= htmlspecialchars(historyPageUrl($selectedType === "drawing" ? "text" : $selectedType, "Angry", $search), ENT_QUOTES, "UTF-8") ?>"
     class="<?= $selectedMood == 'Angry' ? 'active-filter' : '' ?>"
     <?= $selectedMood == 'Angry' ? 'aria-current="true"' : '' ?>>
     😡 Angry
 </a>
 
 <a
-    href="?mood=Neutral<?= $search !== '' ? '&search=' . urlencode($search) : '' ?>"
+    href="<?= htmlspecialchars(historyPageUrl($selectedType === "drawing" ? "text" : $selectedType, "Neutral", $search), ENT_QUOTES, "UTF-8") ?>"
     class="<?= $selectedMood == 'Neutral' ? 'active-filter' : '' ?>"
     <?= $selectedMood == 'Neutral' ? 'aria-current="true"' : '' ?>>
     😐 Neutral
@@ -525,6 +596,7 @@ require __DIR__ . "/includes/student_navbar.php";
                             href="view_journal.php?<?= htmlspecialchars(http_build_query([
                                 "id" => $row["id"],
                                 "page" => $currentPage,
+                                "type" => $selectedType,
                                 "mood" => $selectedMood,
                                 "search" => $search
                             ], "", "&", PHP_QUERY_RFC3986)) ?>"
@@ -547,6 +619,7 @@ require __DIR__ . "/includes/student_navbar.php";
                             <input type="hidden" name="journal_id" value="<?= (int)$row["id"] ?>">
                             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>">
                             <input type="hidden" name="return_page" value="<?= $currentPage ?>">
+                            <input type="hidden" name="return_type" value="<?= htmlspecialchars($selectedType, ENT_QUOTES, "UTF-8") ?>">
                             <input type="hidden" name="return_mood" value="<?= htmlspecialchars($selectedMood) ?>">
                             <input type="hidden" name="return_search" value="<?= htmlspecialchars($search) ?>">
 
@@ -615,7 +688,7 @@ require __DIR__ . "/includes/student_navbar.php";
                 <?php if ($currentPage > 1): ?>
 
                     <a
-                        href="?page=<?= $currentPage - 1 ?>&mood=<?= urlencode($selectedMood) ?>&search=<?= urlencode($search) ?>"
+                        href="<?= htmlspecialchars(historyPageUrl($selectedType, $selectedMood, $search, $currentPage - 1), ENT_QUOTES, "UTF-8") ?>"
                         class="page-btn">
 
                         ← Previous
@@ -629,7 +702,7 @@ require __DIR__ . "/includes/student_navbar.php";
                 <?php for ($page = 1; $page <= $totalPages; $page++): ?>
 
                     <a
-                        href="?page=<?= $page ?>&mood=<?= urlencode($selectedMood) ?>&search=<?= urlencode($search) ?>"
+                        href="<?= htmlspecialchars(historyPageUrl($selectedType, $selectedMood, $search, $page), ENT_QUOTES, "UTF-8") ?>"
                         class="page-btn <?= $page == $currentPage ? 'active-page' : '' ?>"
                         <?= $page == $currentPage ? 'aria-current="page"' : '' ?>>
 
@@ -644,7 +717,7 @@ require __DIR__ . "/includes/student_navbar.php";
                 <?php if ($currentPage < $totalPages): ?>
 
                     <a
-                        href="?page=<?= $currentPage + 1 ?>&mood=<?= urlencode($selectedMood) ?>&search=<?= urlencode($search) ?>"
+                        href="<?= htmlspecialchars(historyPageUrl($selectedType, $selectedMood, $search, $currentPage + 1), ENT_QUOTES, "UTF-8") ?>"
                         class="page-btn">
 
                         Next →
@@ -679,6 +752,7 @@ require __DIR__ . "/includes/student_navbar.php";
             </p>
         </div>
     </div>
+    </section>
 
     <div class="student-feedback-dialog__actions">
         <button

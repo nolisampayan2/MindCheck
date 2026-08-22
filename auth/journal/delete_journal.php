@@ -38,10 +38,14 @@ if ($journalId === false) {
     exit('Invalid journal request');
 }
 
-$allowedMoods = ['All', 'Happy', 'Sad', 'Anxious', 'Calm', 'Angry'];
+$allowedMoods = ['All', 'Happy', 'Sad', 'Anxious', 'Calm', 'Angry', 'Neutral'];
+$allowedTypes = ['all', 'text', 'drawing'];
 $returnPage = isset($_POST['return_page'])
     ? max(1, (int) $_POST['return_page'])
     : 1;
+$returnType = isset($_POST['return_type']) && is_string($_POST['return_type'])
+    ? strtolower($_POST['return_type'])
+    : 'all';
 $returnMood = isset($_POST['return_mood']) && is_string($_POST['return_mood'])
     ? $_POST['return_mood']
     : 'All';
@@ -53,8 +57,18 @@ if (!in_array($returnMood, $allowedMoods, true)) {
     $returnMood = 'All';
 }
 
+if (!in_array($returnType, $allowedTypes, true)) {
+    $returnType = 'all';
+}
+
+if ($returnType === 'drawing') {
+    $returnMood = 'All';
+    $returnSearch = '';
+}
+
 $historyQuery = http_build_query([
     'page' => $returnPage,
+    'type' => $returnType,
     'mood' => $returnMood,
     'search' => $returnSearch,
 ], '', '&', PHP_QUERY_RFC3986);
