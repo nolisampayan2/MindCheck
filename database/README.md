@@ -1,0 +1,87 @@
+# MindCheck database setup
+
+MindCheck uses a sanitized, data-free baseline plus ordered incremental
+migrations. Never commit a database dump containing accounts, password hashes,
+security answers, journals, AI output, avatars, tokens, login attempts, API
+keys, or production credentials.
+
+## Fresh installation
+
+The commands below are examples. Supply credentials securely through your
+deployment platform or an interactive password prompt; do not place passwords
+in shell history, scripts, or repository files.
+
+1. Create an empty database using `utf8mb4` and `utf8mb4_general_ci`:
+
+   ```sql
+   CREATE DATABASE mindcheck
+       CHARACTER SET utf8mb4
+       COLLATE utf8mb4_general_ci;
+   ```
+
+2. Apply `database/baseline.sql` to that empty database.
+
+3. Apply the following up migrations exactly once and in this order:
+
+   1. `20260813_add_user_demographics.up.sql`
+   2. `20260813_create_admin_accounts.up.sql`
+   3. `20260813_create_announcements.up.sql`
+   4. `20260813_create_journal_prompts.up.sql`
+   5. `20260813_add_journal_ai_fields.up.sql`
+   6. `20260814_add_creative_journals.up.sql`
+   7. `20260820_create_password_recovery_requests.up.sql`
+   8. `20260820_add_password_recovery_ip_throttling.up.sql`
+   9. `20260820_create_student_login_attempts.up.sql`
+   10. `20260823_add_admin_roles.up.sql`
+   11. `20260823_add_student_onboarding_version.up.sql`
+   12. `20260823_create_admin_login_attempts.up.sql`
+
+   Example using the MySQL/MariaDB command-line client from the repository
+   root, with an interactive password prompt:
+
+   ```text
+   mysql --default-character-set=utf8mb4 -h DB_HOST -u DB_USER -p DB_NAME < database/baseline.sql
+   mysql --default-character-set=utf8mb4 -h DB_HOST -u DB_USER -p DB_NAME < database/migrations/20260813_add_user_demographics.up.sql
+   ```
+
+   Repeat the second form for each remaining migration in the listed order.
+   Do not apply the baseline to an existing database, and do not re-run an
+   already applied migration. These files deliberately fail rather than
+   silently accepting duplicate or divergent schema objects.
+
+4. Create the first administrator through a separately reviewed operational
+   process. No administrator is seeded because the repository must not contain
+   credentials or reusable password hashes. After verifying the intended
+   account, assign the initial `super_admin` role through a controlled database
+   operation as described by `20260823_add_admin_roles.up.sql`.
+
+5. Configure the application environment variables described by the deployment
+   plan. The runtime database account should have only the data privileges the
+   application needs. Use a separate, temporary migration account for schema
+   changes when practical.
+
+## Existing installations
+
+Do not apply `baseline.sql` to an existing MindCheck database. Existing
+installations continue from the last migration they have already applied. Take
+and verify a backup before applying any later migration.
+
+This repository does not currently maintain a schema-migrations ledger. The
+operator must record applied migration filenames in deployment records and
+confirm the target schema before applying additional migrations.
+
+## What the baseline contains
+
+The baseline represents the schema immediately before the first dated
+incremental migrations:
+
+- `users`: Student identity, authentication hashes, legacy security-question
+  fields, creation timestamp, and nullable avatar reference.
+- `journal_entries`: Student-owned text journal entries, local mood, theme, and
+  creation timestamp.
+- `remember_tokens`: hashed persistent-login tokens owned by a Student.
+
+The baseline has no rows. Admin accounts, announcements, managed prompts,
+creative journals, AI fields, recovery requests, throttling tables,
+demographics, roles, and onboarding state are added only by the ordered
+migrations above.
