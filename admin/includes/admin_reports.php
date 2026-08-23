@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/admin_analytics.php';
 
-const ADMIN_REPORT_PRIVACY_THRESHOLD = 5;
 const ADMIN_REPORT_CUSTOM_MAX_DAYS = 366;
 
 /** @return array<string,string> */
@@ -147,7 +146,9 @@ function fetchAdminReport(mysqli $conn, array $range): array
     $journalStmt->close();
 
     $activityStmt = $conn->prepare(
-        'SELECT DATE(created_at) AS activity_date, COUNT(*) AS journal_count
+        'SELECT DATE(created_at) AS activity_date,
+                COUNT(*) AS journal_count,
+                COUNT(DISTINCT user_id) AS participant_count
          FROM journal_entries
          WHERE created_at >= ? AND created_at < ?
          GROUP BY DATE(created_at)
@@ -158,18 +159,28 @@ function fetchAdminReport(mysqli $conn, array $range): array
     $activityResult = $activityStmt->get_result();
     $activityByDate = [];
     while ($row = $activityResult->fetch_assoc()) {
-        $activityByDate[(string)$row['activity_date']] = (int)$row['journal_count'];
+        $activityByDate[(string)$row['activity_date']] = [
+            'count' => (int)$row['journal_count'],
+            'participants' => (int)$row['participant_count'],
+        ];
     }
     $activityStmt->close();
 
     $activity = [];
     $peakDate = null;
     $peakCount = 0;
+    $activityHasSuppressedDays = false;
     for ($offset = 0; $offset < $range['days']; $offset++) {
         $date = $range['start']->modify('+' . $offset . ' days')->format('Y-m-d');
-        $count = $activityByDate[$date] ?? 0;
+        $day = $activityByDate[$date] ?? ['count' => 0, 'participants' => 0];
+        $count = adminAggregateSensitiveCount(
+            $day['count'],
+            $day['participants'],
+            (int)$studentRow['eligible_students']
+        );
         $activity[] = ['date' => $date, 'count' => $count];
-        if ($count > $peakCount) {
+        $activityHasSuppressedDays = $activityHasSuppressedDays || $count === null;
+        if ($count !== null && $count > $peakCount) {
             $peakDate = $date;
             $peakCount = $count;
         }
@@ -200,7 +211,7 @@ function fetchAdminReport(mysqli $conn, array $range): array
     $emotionStmt->close();
 
     $comparableEmotionCount = array_sum($rawDistribution);
-    $emotionSuppressed = $comparableEmotionCount < ADMIN_REPORT_PRIVACY_THRESHOLD;
+    $emotionSuppressed = !adminAggregateGroupMeetsPrivacyThreshold($comparableEmotionCount);
     $emotionDistribution = [];
     $dominantEmotion = null;
     $dominantCount = 0;
@@ -220,7 +231,23 @@ function fetchAdminReport(mysqli $conn, array $range): array
     $journalCount = (int)$journalRow['journal_count'];
     $rawActiveParticipants = (int)$journalRow['active_participants'];
     $eligibleStudents = (int)$studentRow['eligible_students'];
-    $participationSuppressed = $rawActiveParticipants < ADMIN_REPORT_PRIVACY_THRESHOLD;
+    $visibleActiveParticipants = adminAggregateSensitiveCount(
+        $rawActiveParticipants,
+        $rawActiveParticipants,
+        $eligibleStudents
+    );
+    $participationSuppressed = $visibleActiveParticipants === null;
+    $visibleJournalCount = adminAggregateSensitiveCount(
+        $journalCount,
+        $rawActiveParticipants,
+        $eligibleStudents
+    );
+    $newRegistrations = (int)$studentRow['new_registrations'];
+    $visibleNewRegistrations = adminAggregateSensitiveCount(
+        $newRegistrations,
+        $newRegistrations,
+        $eligibleStudents
+    );
 
     $generatedStmt = $conn->prepare('SELECT NOW() AS generated_at');
     $generatedStmt->execute();
@@ -238,15 +265,17 @@ function fetchAdminReport(mysqli $conn, array $range): array
         'generated_at' => $generatedAt,
         'overall' => [
             'eligible_students' => $eligibleStudents,
-            'new_registrations' => (int)$studentRow['new_registrations'],
-            'journal_count' => $journalCount,
-            'average_per_day' => $journalCount / $range['days'],
+            'new_registrations' => $visibleNewRegistrations,
+            'journal_count' => $visibleJournalCount,
+            'average_per_day' => $visibleJournalCount === null
+                ? null
+                : $visibleJournalCount / $range['days'],
             'dominant_emotion' => $emotionSuppressed ? null : $dominantEmotion,
         ],
         'activity' => [
             'daily' => $activity,
             'peak_date' => $peakDate,
-            'peak_count' => $peakCount,
+            'peak_count' => $peakDate === null && $activityHasSuppressedDays ? null : $peakCount,
         ],
         'emotions' => [
             'suppressed' => $emotionSuppressed,
@@ -257,15 +286,15 @@ function fetchAdminReport(mysqli $conn, array $range): array
         'participation' => [
             'suppressed' => $participationSuppressed,
             'eligible_students' => $eligibleStudents,
-            'new_registrations' => (int)$studentRow['new_registrations'],
-            'active_participants' => $participationSuppressed ? null : $rawActiveParticipants,
+            'new_registrations' => $visibleNewRegistrations,
+            'active_participants' => $visibleActiveParticipants,
             'participation_rate' => $participationSuppressed || $eligibleStudents === 0
                 ? null
                 : ($rawActiveParticipants / $eligibleStudents) * 100,
-            'journals_per_participant' => $participationSuppressed || $rawActiveParticipants === 0
+            'journals_per_participant' => $participationSuppressed
                 ? null
-                : $journalCount / $rawActiveParticipants,
+                : ($rawActiveParticipants === 0 ? 0.0 : $journalCount / $rawActiveParticipants),
         ],
-        'privacy_threshold' => ADMIN_REPORT_PRIVACY_THRESHOLD,
+        'privacy_threshold' => ADMIN_AGGREGATE_PRIVACY_THRESHOLD,
     ];
 }

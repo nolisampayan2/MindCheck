@@ -8,8 +8,12 @@ require_once __DIR__ . '/includes/admin_analytics.php';
 $csrfToken = adminCsrfToken();
 $analytics = fetchAdminDashboardAnalytics($conn);
 $maxEmotionCount = max(1, ...array_values($analytics['emotion_distribution']));
-$activityCounts = array_column($analytics['activity_trend'], 'count');
+$activityCounts = array_values(array_filter(
+    array_column($analytics['activity_trend'], 'count'),
+    'is_int'
+));
 $maxActivityCount = max(1, ...$activityCounts);
+$privacyMessage = adminAggregateSuppressionMessage();
 $adminName = (string)$_SESSION['admin_name'];
 $adminInitial = mb_strtoupper(mb_substr($adminName, 0, 1, 'UTF-8'), 'UTF-8');
 $appBasePath = dirname(adminUrl());
@@ -132,8 +136,8 @@ $emotionClassNames = [
                         <span class="stat-icon stat-icon--<?= $card['tone'] ?>" aria-hidden="true"><?= $card['icon'] ?></span>
                         <div>
                             <p><?= htmlspecialchars($card['label'], ENT_QUOTES, 'UTF-8') ?></p>
-                            <strong><?= (int)$card['value'] ?></strong>
-                            <small><?= htmlspecialchars($card['note'], ENT_QUOTES, 'UTF-8') ?></small>
+                            <strong><?= $card['value'] === null ? 'Not shown' : (int)$card['value'] ?></strong>
+                            <small><?= htmlspecialchars($card['value'] === null ? $privacyMessage : $card['note'], ENT_QUOTES, 'UTF-8') ?></small>
                         </div>
                     </article>
                 <?php endforeach; ?>
@@ -142,8 +146,8 @@ $emotionClassNames = [
                     <span class="stat-icon stat-icon--rose" aria-hidden="true">♡</span>
                     <div>
                         <p>Dominant Emotion</p>
-                        <strong class="emotion-name"><?= htmlspecialchars($analytics['dominant_emotion'] ?? 'No data', ENT_QUOTES, 'UTF-8') ?></strong>
-                        <small>Across all journals</small>
+                        <strong class="emotion-name"><?= htmlspecialchars($analytics['emotion_suppressed'] ? 'Not shown' : ($analytics['dominant_emotion'] ?? 'No data'), ENT_QUOTES, 'UTF-8') ?></strong>
+                        <small><?= htmlspecialchars($analytics['emotion_suppressed'] ? $privacyMessage : 'Across all journals', ENT_QUOTES, 'UTF-8') ?></small>
                     </div>
                 </article>
             </section>
@@ -158,6 +162,9 @@ $emotionClassNames = [
                         <span class="aggregate-badge">Aggregate only</span>
                     </header>
 
+                    <?php if ($analytics['emotion_suppressed']): ?>
+                        <p role="note"><?= htmlspecialchars($privacyMessage, ENT_QUOTES, 'UTF-8') ?></p>
+                    <?php else: ?>
                     <div class="emotion-chart" aria-label="Aggregate journal counts for Happy, Sad, Anxious, Angry, Calm, and Neutral">
                         <?php foreach ($analytics['emotion_distribution'] as $emotion => $count):
                             $percentage = ((int)$count / $maxEmotionCount) * 100;
@@ -175,6 +182,7 @@ $emotionClassNames = [
                             </div>
                         <?php endforeach; ?>
                     </div>
+                    <?php endif; ?>
                 </section>
 
                 <section class="dashboard-card activity-card" aria-labelledby="activity-trend-heading">
@@ -188,11 +196,11 @@ $emotionClassNames = [
 
                     <div class="activity-chart" aria-label="Daily aggregate journal counts for the last seven days">
                         <?php foreach ($analytics['activity_trend'] as $activity):
-                            $height = ((int)$activity['count'] / $maxActivityCount) * 100;
+                            $height = $activity['count'] === null ? 0 : ((int)$activity['count'] / $maxActivityCount) * 100;
                             $date = new DateTimeImmutable($activity['date']);
                         ?>
                             <div class="activity-column">
-                                <span class="activity-count"><?= (int)$activity['count'] ?></span>
+                                <span class="activity-count"><?= $activity['count'] === null ? 'Not shown' : (int)$activity['count'] ?></span>
                                 <div class="activity-track" aria-hidden="true">
                                     <span class="activity-bar" style="--bar-size: <?= number_format($height, 2, '.', '') ?>%"></span>
                                 </div>

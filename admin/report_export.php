@@ -28,6 +28,7 @@ try {
 }
 $filename = 'mindcheck-aggregate-report-'
     . $report['period']['start'] . '-to-' . $report['period']['end'] . '.csv';
+$suppressedValue = adminAggregateSuppressionMessage();
 
 header('Content-Type: text/csv; charset=UTF-8');
 header('Content-Disposition: attachment; filename="' . $filename . '"');
@@ -50,25 +51,25 @@ fputcsv($output, []);
 fputcsv($output, ['Overall System Summary']);
 fputcsv($output, ['Metric', 'Value']);
 fputcsv($output, ['Registered students by period end', (string)$report['overall']['eligible_students']]);
-fputcsv($output, ['New registrations during period', (string)$report['overall']['new_registrations']]);
-fputcsv($output, ['Journal entries during period', (string)$report['overall']['journal_count']]);
-fputcsv($output, ['Average journal entries per calendar day', number_format($report['overall']['average_per_day'], 2, '.', '')]);
-fputcsv($output, ['Active student participants', $report['participation']['suppressed'] ? 'Suppressed: fewer than 5 participants' : (string)$report['participation']['active_participants']]);
-fputcsv($output, ['Dominant recorded emotion', $report['emotions']['suppressed'] ? 'Suppressed: fewer than 5 comparable records' : ($report['overall']['dominant_emotion'] ?? 'No data')]);
+fputcsv($output, ['New registrations during period', $report['overall']['new_registrations'] === null ? $suppressedValue : (string)$report['overall']['new_registrations']]);
+fputcsv($output, ['Journal entries during period', $report['overall']['journal_count'] === null ? $suppressedValue : (string)$report['overall']['journal_count']]);
+fputcsv($output, ['Average journal entries per calendar day', $report['overall']['average_per_day'] === null ? $suppressedValue : number_format($report['overall']['average_per_day'], 2, '.', '')]);
+fputcsv($output, ['Active student participants', $report['participation']['suppressed'] ? $suppressedValue : (string)$report['participation']['active_participants']]);
+fputcsv($output, ['Dominant recorded emotion', $report['emotions']['suppressed'] ? $suppressedValue : ($report['overall']['dominant_emotion'] ?? 'No data')]);
 fputcsv($output, []);
 
 fputcsv($output, ['Journal Activity']);
 fputcsv($output, ['Date', 'Aggregate journal entries']);
 foreach ($report['activity']['daily'] as $day) {
-    fputcsv($output, [$day['date'], (string)$day['count']]);
+    fputcsv($output, [$day['date'], $day['count'] === null ? $suppressedValue : (string)$day['count']]);
 }
-fputcsv($output, ['Peak activity date', $report['activity']['peak_date'] ?? 'No activity']);
-fputcsv($output, ['Peak activity count', (string)$report['activity']['peak_count']]);
+fputcsv($output, ['Peak visible activity date', $report['activity']['peak_count'] === null ? $suppressedValue : ($report['activity']['peak_date'] ?? 'No activity')]);
+fputcsv($output, ['Peak visible activity count', $report['activity']['peak_count'] === null ? $suppressedValue : (string)$report['activity']['peak_count']]);
 fputcsv($output, []);
 
 fputcsv($output, ['Emotional Distribution']);
 if ($report['emotions']['suppressed']) {
-    fputcsv($output, ['Suppressed', 'Fewer than 5 comparable emotion records']);
+    fputcsv($output, ['Not shown', $suppressedValue]);
 } else {
     fputcsv($output, ['Canonical emotion', 'Aggregate count', 'Percentage']);
     foreach ($report['emotions']['distribution'] as $emotion => $values) {
@@ -85,9 +86,9 @@ fputcsv($output, []);
 
 fputcsv($output, ['Student Participation']);
 fputcsv($output, ['Eligible registered students', (string)$report['participation']['eligible_students']]);
-fputcsv($output, ['New registrations', (string)$report['participation']['new_registrations']]);
+fputcsv($output, ['New registrations', $report['participation']['new_registrations'] === null ? $suppressedValue : (string)$report['participation']['new_registrations']]);
 if ($report['participation']['suppressed']) {
-    fputcsv($output, ['Participation metrics', 'Suppressed: fewer than 5 participants']);
+    fputcsv($output, ['Participation metrics', $suppressedValue]);
 } else {
     fputcsv($output, ['Active participants', (string)$report['participation']['active_participants']]);
     fputcsv($output, ['Participation rate', number_format($report['participation']['participation_rate'], 1, '.', '') . '%']);
