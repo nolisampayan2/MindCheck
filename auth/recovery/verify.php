@@ -57,6 +57,11 @@ $csrfToken = passwordRecoveryCsrfToken('verify');
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<link rel="icon" href="../../assets/favicon/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="../../assets/favicon/favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="../../assets/favicon/apple-touch-icon.png">
+<link rel="manifest" href="../../assets/favicon/site.webmanifest">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Verify Recovery Code | MindCheck</title>
@@ -104,4 +109,3 @@ $csrfToken = passwordRecoveryCsrfToken('verify');
 </main>
 </body>
 </html>
-
