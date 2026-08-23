@@ -4,10 +4,8 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/admin_session.php';
 startAdminSession();
 require_once __DIR__ . '/includes/admin_csrf.php';
+require_once __DIR__ . '/includes/admin_login_security.php';
 require_once dirname(__DIR__) . '/database/connection.php';
-
-const ADMIN_LOGIN_MAX_FAILURES = 5;
-const ADMIN_LOGIN_WINDOW_SECONDS = 10 * 60;
 
 if (isset($_SESSION['admin_id'])) {
     header('Location: ' . adminUrl('dashboard.php'));
@@ -16,6 +14,8 @@ if (isset($_SESSION['admin_id'])) {
 
 $message = '';
 $email = '';
+$invalidCredentialsMessage = 'Invalid email or password.';
+$throttledMessage = 'Unable to sign in. Please wait and try again.';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $submittedToken = $_POST['csrf_token'] ?? null;
@@ -26,63 +26,87 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         http_response_code(403);
         $message = 'The login request could not be completed. Please try again.';
     } else {
-        $now = time();
-        $failures = is_array($_SESSION['admin_login_failures'] ?? null)
-            ? $_SESSION['admin_login_failures']
-            : [];
-        $failures = array_values(array_filter(
-            $failures,
-            static fn ($timestamp): bool => is_int($timestamp) && ($now - $timestamp) < ADMIN_LOGIN_WINDOW_SECONDS
-        ));
-
-        if (count($failures) >= ADMIN_LOGIN_MAX_FAILURES) {
-            $_SESSION['admin_login_failures'] = $failures;
-            http_response_code(429);
-            $message = 'Unable to sign in. Please wait and try again.';
-        } elseif ($email === '' || $password === '') {
-            $failures[] = $now;
-            $_SESSION['admin_login_failures'] = $failures;
-            $message = 'Invalid email or password.';
-        } else {
-            $stmt = $conn->prepare(
-                "SELECT admin_id, full_name, email, password, account_status
-                 FROM admin_accounts
-                 WHERE email = ?
-                 LIMIT 1"
+        try {
+            $fingerprints = adminLoginRequestFingerprints($email, $_SERVER);
+            cleanupAdminLoginAttempts($conn);
+            $throttle = fetchAdminLoginThrottleState(
+                $conn,
+                $fingerprints['email'],
+                $fingerprints['ip']
             );
-            $stmt->bind_param('s', $email);
-            $stmt->execute();
-            $result = $stmt->get_result();
-            $admin = $result->fetch_assoc();
-            $stmt->close();
 
-            $authenticated = $admin
-                && $admin['account_status'] === 'active'
-                && password_verify($password, $admin['password']);
-
-            if (!$authenticated) {
-                $failures[] = $now;
-                $_SESSION['admin_login_failures'] = $failures;
-                $message = 'Invalid email or password.';
-            } else {
-                session_regenerate_id(true);
-                $_SESSION['admin_id'] = (int)$admin['admin_id'];
-                $_SESSION['admin_name'] = $admin['full_name'];
-                $_SESSION['admin_email'] = $admin['email'];
-                $_SESSION['admin_session_started_at'] = $now;
-                $_SESSION['admin_last_activity_at'] = $now;
-                unset($_SESSION['admin_login_failures']);
-
-                $update = $conn->prepare(
-                    'UPDATE admin_accounts SET last_login_at = NOW() WHERE admin_id = ?'
+            if (
+                $throttle['pair_blocked']
+                || $throttle['email_blocked']
+                || $throttle['ip_blocked']
+            ) {
+                performAdminLoginDummyPasswordCheck($password);
+                http_response_code(429);
+                $message = $throttledMessage;
+            } elseif ($email === '' || $password === '') {
+                performAdminLoginDummyPasswordCheck($password);
+                recordAdminLoginFailure(
+                    $conn,
+                    $fingerprints['email'],
+                    $fingerprints['ip']
                 );
-                $update->bind_param('i', $_SESSION['admin_id']);
-                $update->execute();
-                $update->close();
+                $message = $invalidCredentialsMessage;
+            } else {
+                $statement = $conn->prepare(
+                    "SELECT admin_id, full_name, email, password, account_status
+                     FROM admin_accounts
+                     WHERE email = ?
+                     LIMIT 1"
+                );
+                $statement->bind_param('s', $email);
+                $statement->execute();
+                $result = $statement->get_result();
+                $admin = $result->fetch_assoc();
+                $statement->close();
 
-                header('Location: ' . adminUrl('dashboard.php'), true, 303);
-                exit;
+                $passwordMatches = false;
+                if (is_array($admin) && is_string($admin['password'] ?? null)) {
+                    $passwordMatches = password_verify($password, $admin['password']);
+                } else {
+                    performAdminLoginDummyPasswordCheck($password);
+                }
+
+                $authenticated = is_array($admin)
+                    && $admin['account_status'] === 'active'
+                    && $passwordMatches;
+
+                if (!$authenticated) {
+                    recordAdminLoginFailure(
+                        $conn,
+                        $fingerprints['email'],
+                        $fingerprints['ip']
+                    );
+                    $message = $invalidCredentialsMessage;
+                } else {
+                    clearAdminLoginEmailFailures($conn, $fingerprints['email']);
+                    $now = time();
+                    session_regenerate_id(true);
+                    $_SESSION['admin_id'] = (int)$admin['admin_id'];
+                    $_SESSION['admin_name'] = $admin['full_name'];
+                    $_SESSION['admin_email'] = $admin['email'];
+                    $_SESSION['admin_session_started_at'] = $now;
+                    $_SESSION['admin_last_activity_at'] = $now;
+
+                    $update = $conn->prepare(
+                        'UPDATE admin_accounts SET last_login_at = NOW() WHERE admin_id = ?'
+                    );
+                    $update->bind_param('i', $_SESSION['admin_id']);
+                    $update->execute();
+                    $update->close();
+
+                    header('Location: ' . adminUrl('dashboard.php'), true, 303);
+                    exit;
+                }
             }
+        } catch (Throwable $exception) {
+            error_log('MindCheck Admin login security processing failed.');
+            http_response_code(503);
+            $message = 'Sign in is temporarily unavailable. Please try again later.';
         }
     }
 }
