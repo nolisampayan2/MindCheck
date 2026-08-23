@@ -180,6 +180,12 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                  SET journal_text = ?,
                      mood = ?,
                      ai_analysis_status = ?,
+                     ai_emotion = NULL,
+                     ai_summary = NULL,
+                     ai_reflection = NULL,
+                     ai_analyzed_at = NULL,
+                     ai_model = NULL,
+                     ai_prompt_version = NULL,
                      updated_at = NOW()
                  WHERE id = ?
                  AND user_id = ?
