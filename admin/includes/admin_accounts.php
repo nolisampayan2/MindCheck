@@ -113,6 +113,161 @@ function createAdminAccount(
     return ['success' => true, 'code' => 'CREATED', 'admin_id' => $adminId];
 }
 
+function parseAdminAccountId(mixed $value): ?int
+{
+    if ((!is_string($value) && !is_int($value))
+        || preg_match('/^[1-9]\d*$/D', (string)$value) !== 1) {
+        return null;
+    }
+
+    $id = filter_var((string)$value, FILTER_VALIDATE_INT, [
+        'options' => ['min_range' => 1, 'max_range' => PHP_INT_MAX],
+    ]);
+
+    return $id === false ? null : $id;
+}
+
+function isAdminAccountAction(mixed $action): bool
+{
+    return is_string($action)
+        && in_array($action, ['promote', 'demote', 'deactivate', 'reactivate'], true);
+}
+
+/** @return array{success:bool,code:string} */
+function transitionAdminAccount(
+    mysqli $conn,
+    int $actorAdminId,
+    int $targetAdminId,
+    string $action
+): array {
+    if ($actorAdminId < 1 || $targetAdminId < 1 || !isAdminAccountAction($action)) {
+        return ['success' => false, 'code' => 'INVALID_REQUEST'];
+    }
+
+    $conn->begin_transaction();
+
+    try {
+        $lockStmt = $conn->prepare(
+            'SELECT admin_id, role, account_status
+             FROM admin_accounts
+             ORDER BY admin_id
+             FOR UPDATE'
+        );
+        $lockStmt->execute();
+        $result = $lockStmt->get_result();
+        $accounts = [];
+
+        while ($row = $result->fetch_assoc()) {
+            $accounts[(int)$row['admin_id']] = [
+                'admin_id' => (int)$row['admin_id'],
+                'role' => (string)$row['role'],
+                'account_status' => (string)$row['account_status'],
+            ];
+        }
+        $lockStmt->close();
+
+        $actor = $accounts[$actorAdminId] ?? null;
+        if ($actor === null
+            || $actor['role'] !== ADMIN_ROLE_SUPER_ADMIN
+            || $actor['account_status'] !== 'active') {
+            $conn->rollback();
+            return ['success' => false, 'code' => 'ACTOR_FORBIDDEN'];
+        }
+
+        $target = $accounts[$targetAdminId] ?? null;
+        if ($target === null) {
+            $conn->rollback();
+            return ['success' => false, 'code' => 'NOT_FOUND'];
+        }
+
+        if ($targetAdminId === $actorAdminId) {
+            $conn->rollback();
+            return ['success' => false, 'code' => 'SELF_MODIFICATION'];
+        }
+
+        $transitions = [
+            'promote' => ['field' => 'role', 'from' => ADMIN_ROLE_ADMIN, 'to' => ADMIN_ROLE_SUPER_ADMIN],
+            'demote' => ['field' => 'role', 'from' => ADMIN_ROLE_SUPER_ADMIN, 'to' => ADMIN_ROLE_ADMIN],
+            'deactivate' => ['field' => 'account_status', 'from' => 'active', 'to' => 'disabled'],
+            'reactivate' => ['field' => 'account_status', 'from' => 'disabled', 'to' => 'active'],
+        ];
+        $transition = $transitions[$action];
+
+        if ($target[$transition['field']] !== $transition['from']) {
+            $conn->rollback();
+            return ['success' => false, 'code' => 'INVALID_TRANSITION'];
+        }
+
+        $activeSuperAdminCount = 0;
+        foreach ($accounts as $account) {
+            if ($account['role'] === ADMIN_ROLE_SUPER_ADMIN
+                && $account['account_status'] === 'active') {
+                $activeSuperAdminCount++;
+            }
+        }
+
+        $removesActiveSuperAdmin = $target['role'] === ADMIN_ROLE_SUPER_ADMIN
+            && $target['account_status'] === 'active'
+            && in_array($action, ['demote', 'deactivate'], true);
+
+        if ($removesActiveSuperAdmin && $activeSuperAdminCount <= 1) {
+            $conn->rollback();
+            return ['success' => false, 'code' => 'FINAL_ACTIVE_SUPER_ADMIN'];
+        }
+
+        if ($transition['field'] === 'role') {
+            $updateStmt = $conn->prepare(
+                'UPDATE admin_accounts
+                 SET role = ?, updated_at = NOW()
+                 WHERE admin_id = ? AND BINARY role = ? AND BINARY account_status = ?'
+            );
+            $updateStmt->bind_param(
+                'siss',
+                $transition['to'],
+                $targetAdminId,
+                $target['role'],
+                $target['account_status']
+            );
+        } else {
+            $updateStmt = $conn->prepare(
+                'UPDATE admin_accounts
+                 SET account_status = ?, updated_at = NOW()
+                 WHERE admin_id = ? AND BINARY role = ? AND BINARY account_status = ?'
+            );
+            $updateStmt->bind_param(
+                'siss',
+                $transition['to'],
+                $targetAdminId,
+                $target['role'],
+                $target['account_status']
+            );
+        }
+
+        $updateStmt->execute();
+        $changed = $updateStmt->affected_rows === 1;
+        $updateStmt->close();
+
+        if (!$changed) {
+            $conn->rollback();
+            return ['success' => false, 'code' => 'STALE_STATE'];
+        }
+
+        $conn->commit();
+        return ['success' => true, 'code' => strtoupper($action) . 'D'];
+    } catch (mysqli_sql_exception $exception) {
+        $conn->rollback();
+
+        if (in_array((int)$exception->getCode(), [1205, 1213], true)) {
+            return ['success' => false, 'code' => 'LOCK_CONFLICT'];
+        }
+
+        throw $exception;
+    } catch (Throwable $exception) {
+        $conn->rollback();
+        throw $exception;
+    }
+}
+
 /**
  * Returns administrator directory metadata only. Passwords and student data are
  * intentionally outside this query.

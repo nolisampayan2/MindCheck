@@ -8,6 +8,17 @@ require_once __DIR__ . '/includes/admin_accounts.php';
 
 $showCreatedFlash = ($_SESSION['admin_account_created_flash'] ?? false) === true;
 unset($_SESSION['admin_account_created_flash']);
+$actionFlashCode = $_SESSION['admin_account_action_flash'] ?? null;
+unset($_SESSION['admin_account_action_flash']);
+$actionFlashMessages = [
+    'promoted' => ['Administrator promoted', 'The account now has Super Admin access.'],
+    'demoted' => ['Administrator demoted', 'The account now has regular Admin access.'],
+    'deactivated' => ['Administrator deactivated', 'The account can no longer sign in.'],
+    'reactivated' => ['Administrator reactivated', 'The account can sign in again.'],
+];
+$actionFlash = is_string($actionFlashCode)
+    ? ($actionFlashMessages[$actionFlashCode] ?? null)
+    : null;
 $csrfToken = adminCsrfToken();
 $adminAccounts = fetchAdminAccountDirectory($conn);
 $currentAdminId = (int)$admin['admin_id'];
@@ -72,6 +83,9 @@ $appBasePath = dirname(adminUrl());
             <?php if ($showCreatedFlash): ?>
                 <div class="admin-success-banner" role="status" aria-live="polite"><span aria-hidden="true">&#10003;</span><p><strong>Administrator created</strong><small>The new administrator account is ready to use.</small></p></div>
             <?php endif; ?>
+            <?php if ($actionFlash !== null): ?>
+                <div class="admin-success-banner" role="status" aria-live="polite"><span aria-hidden="true">&#10003;</span><p><strong><?= htmlspecialchars($actionFlash[0], ENT_QUOTES, 'UTF-8') ?></strong><small><?= htmlspecialchars($actionFlash[1], ENT_QUOTES, 'UTF-8') ?></small></p></div>
+            <?php endif; ?>
 
             <section class="dashboard-card admin-directory-card" aria-labelledby="admin-list-heading">
                 <header class="card-header admin-directory-card-header">
@@ -84,7 +98,7 @@ $appBasePath = dirname(adminUrl());
                 <?php else: ?>
                     <div class="admin-directory-table-wrap" tabindex="0" aria-label="Scrollable administrator directory">
                         <table class="admin-directory-table">
-                            <thead><tr><th scope="col">Administrator</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Created</th><th scope="col">Last login</th></tr></thead>
+                            <thead><tr><th scope="col">Administrator</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Created</th><th scope="col">Last login</th><th scope="col">Actions</th></tr></thead>
                             <tbody>
                             <?php foreach ($adminAccounts as $account): $isCurrent = $account['admin_id'] === $currentAdminId; ?>
                                 <tr class="<?= $isCurrent ? 'is-current' : '' ?>">
@@ -93,6 +107,32 @@ $appBasePath = dirname(adminUrl());
                                     <td><span class="status-badge status-badge--<?= $account['account_status'] ?>"><span aria-hidden="true"></span><?= htmlspecialchars(adminAccountStatusLabel($account['account_status']), ENT_QUOTES, 'UTF-8') ?></span></td>
                                     <td><time datetime="<?= htmlspecialchars($account['created_at'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars(formatAdminDirectoryDate($account['created_at'], 'Unknown'), ENT_QUOTES, 'UTF-8') ?></time></td>
                                     <td><?= htmlspecialchars(formatAdminDirectoryDate($account['last_login_at']), ENT_QUOTES, 'UTF-8') ?></td>
+                                    <td>
+                                        <?php if ($isCurrent): ?>
+                                            <span class="admin-self-note">Your role and status cannot be changed here.</span>
+                                        <?php else: ?>
+                                            <div class="admin-account-actions">
+                                                <form method="POST" action="<?= htmlspecialchars(adminUrl('admin_action.php'), ENT_QUOTES, 'UTF-8') ?>">
+                                                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                                                    <input type="hidden" name="target_admin_id" value="<?= $account['admin_id'] ?>">
+                                                    <?php if ($account['role'] === ADMIN_ROLE_ADMIN): ?>
+                                                        <button class="admin-action-button admin-action-button--positive" type="submit" name="action" value="promote" aria-label="Promote <?= htmlspecialchars($account['full_name'], ENT_QUOTES, 'UTF-8') ?> to Super Admin">Promote</button>
+                                                    <?php else: ?>
+                                                        <button class="admin-action-button admin-action-button--neutral" type="submit" name="action" value="demote" aria-label="Demote <?= htmlspecialchars($account['full_name'], ENT_QUOTES, 'UTF-8') ?> to Admin">Demote</button>
+                                                    <?php endif; ?>
+                                                </form>
+                                                <form method="POST" action="<?= htmlspecialchars(adminUrl('admin_action.php'), ENT_QUOTES, 'UTF-8') ?>">
+                                                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                                                    <input type="hidden" name="target_admin_id" value="<?= $account['admin_id'] ?>">
+                                                    <?php if ($account['account_status'] === 'active'): ?>
+                                                        <button class="admin-action-button admin-action-button--warning" type="submit" name="action" value="deactivate" aria-label="Deactivate <?= htmlspecialchars($account['full_name'], ENT_QUOTES, 'UTF-8') ?> administrator account">Deactivate</button>
+                                                    <?php else: ?>
+                                                        <button class="admin-action-button admin-action-button--positive" type="submit" name="action" value="reactivate" aria-label="Reactivate <?= htmlspecialchars($account['full_name'], ENT_QUOTES, 'UTF-8') ?> administrator account">Reactivate</button>
+                                                    <?php endif; ?>
+                                                </form>
+                                            </div>
+                                        <?php endif; ?>
+                                    </td>
                                 </tr>
                             <?php endforeach; ?>
                             </tbody>
@@ -104,6 +144,14 @@ $appBasePath = dirname(adminUrl());
                         <article class="admin-account-card <?= $isCurrent ? 'is-current' : '' ?>">
                             <header><span class="directory-avatar" aria-hidden="true"><?= htmlspecialchars(mb_strtoupper(mb_substr($account['full_name'], 0, 1, 'UTF-8'), 'UTF-8'), ENT_QUOTES, 'UTF-8') ?></span><div><h3><?= htmlspecialchars($account['full_name'], ENT_QUOTES, 'UTF-8') ?><?php if ($isCurrent): ?> <small class="you-badge">You</small><?php endif; ?></h3><p><?= htmlspecialchars($account['email'], ENT_QUOTES, 'UTF-8') ?></p></div></header>
                             <dl><div><dt>Role</dt><dd><span class="role-badge role-badge--<?= $account['role'] === ADMIN_ROLE_SUPER_ADMIN ? 'super' : 'admin' ?>"><?= htmlspecialchars(adminRoleLabel($account['role']), ENT_QUOTES, 'UTF-8') ?></span></dd></div><div><dt>Status</dt><dd><span class="status-badge status-badge--<?= $account['account_status'] ?>"><span aria-hidden="true"></span><?= htmlspecialchars(adminAccountStatusLabel($account['account_status']), ENT_QUOTES, 'UTF-8') ?></span></dd></div><div><dt>Created</dt><dd><?= htmlspecialchars(formatAdminDirectoryDate($account['created_at'], 'Unknown'), ENT_QUOTES, 'UTF-8') ?></dd></div><div><dt>Last login</dt><dd><?= htmlspecialchars(formatAdminDirectoryDate($account['last_login_at']), ENT_QUOTES, 'UTF-8') ?></dd></div></dl>
+                            <?php if ($isCurrent): ?>
+                                <p class="admin-self-note">Your role and status cannot be changed here.</p>
+                            <?php else: ?>
+                                <div class="admin-account-actions admin-account-actions--mobile">
+                                    <form method="POST" action="<?= htmlspecialchars(adminUrl('admin_action.php'), ENT_QUOTES, 'UTF-8') ?>"><input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"><input type="hidden" name="target_admin_id" value="<?= $account['admin_id'] ?>"><?php if ($account['role'] === ADMIN_ROLE_ADMIN): ?><button class="admin-action-button admin-action-button--positive" type="submit" name="action" value="promote" aria-label="Promote <?= htmlspecialchars($account['full_name'], ENT_QUOTES, 'UTF-8') ?> to Super Admin">Promote to Super Admin</button><?php else: ?><button class="admin-action-button admin-action-button--neutral" type="submit" name="action" value="demote" aria-label="Demote <?= htmlspecialchars($account['full_name'], ENT_QUOTES, 'UTF-8') ?> to Admin">Demote to Admin</button><?php endif; ?></form>
+                                    <form method="POST" action="<?= htmlspecialchars(adminUrl('admin_action.php'), ENT_QUOTES, 'UTF-8') ?>"><input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"><input type="hidden" name="target_admin_id" value="<?= $account['admin_id'] ?>"><?php if ($account['account_status'] === 'active'): ?><button class="admin-action-button admin-action-button--warning" type="submit" name="action" value="deactivate" aria-label="Deactivate <?= htmlspecialchars($account['full_name'], ENT_QUOTES, 'UTF-8') ?> administrator account">Deactivate</button><?php else: ?><button class="admin-action-button admin-action-button--positive" type="submit" name="action" value="reactivate" aria-label="Reactivate <?= htmlspecialchars($account['full_name'], ENT_QUOTES, 'UTF-8') ?> administrator account">Reactivate</button><?php endif; ?></form>
+                                </div>
+                            <?php endif; ?>
                         </article>
                     <?php endforeach; ?>
                     </div>
