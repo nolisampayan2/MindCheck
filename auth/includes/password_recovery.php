@@ -38,7 +38,9 @@ function passwordRecoveryEnsureSession(): void
         return;
     }
 
-    if (headers_sent() || !session_start()) {
+    try {
+        startStudentSession();
+    } catch (Throwable $exception) {
         throw new PasswordRecoveryException('Password recovery session is unavailable.');
     }
 }

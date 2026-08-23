@@ -33,6 +33,7 @@ $studentNavItems = [
     "announcements" => ["label" => "Announcements", "href" => $studentNavAuthBase . "announcements.php"],
 ];
 $studentNavProfileName = $_SESSION["full_name"] ?? "Student";
+$studentLogoutCsrfToken = studentLogoutCsrfToken();
 ?>
 <header class="student-navbar">
     <a
@@ -80,8 +81,15 @@ $studentNavProfileName = $_SESSION["full_name"] ?? "Student";
             </a>
         </nav>
 
-        <a href="<?= htmlspecialchars($studentNavAuthBase . "logout.php", ENT_QUOTES, "UTF-8") ?>" class="student-navbar__logout">
-            Log Out
-        </a>
+        <form
+            method="post"
+            action="<?= htmlspecialchars($studentNavAuthBase . "logout.php", ENT_QUOTES, "UTF-8") ?>"
+            class="student-navbar__logout-form">
+            <input
+                type="hidden"
+                name="csrf_token"
+                value="<?= htmlspecialchars($studentLogoutCsrfToken, ENT_QUOTES, "UTF-8") ?>">
+            <button type="submit" class="student-navbar__logout">Log Out</button>
+        </form>
     </div>
 </header>

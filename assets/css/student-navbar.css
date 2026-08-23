@@ -135,9 +135,15 @@
   color: #b86845;
   background: #f7e9de;
   font-size: 0.9rem;
+  font-family: inherit;
   font-weight: 600;
   text-decoration: none;
+  cursor: pointer;
   transition: color 180ms ease, border-color 180ms ease, background-color 180ms ease;
+}
+
+.student-navbar .student-navbar__logout-form {
+  margin: 0;
 }
 
 .student-navbar .student-navbar__logout:hover {
@@ -151,6 +157,7 @@
 }
 
 .student-navbar a:focus-visible,
+.student-navbar .student-navbar__logout:focus-visible,
 .student-navbar .student-navbar__toggle:focus-visible {
   outline: 3px solid #c97d53;
   outline-offset: 3px;
@@ -252,6 +259,10 @@
     align-items: center;
     justify-content: center;
     text-align: center;
+  }
+
+  .student-navbar .student-navbar__logout-form {
+    width: 100%;
   }
 
   .student-navbar .student-navbar__profile {

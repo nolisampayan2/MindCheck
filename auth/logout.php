@@ -1,9 +1,22 @@
 <?php
+declare(strict_types=1);
 
-session_start();
-
-require_once "../database/connection.php";
+require_once __DIR__ . "/includes/student_session.php";
 require_once __DIR__ . "/includes/remember_me.php";
+startStudentSession();
+
+if ($_SERVER["REQUEST_METHOD"] !== "POST") {
+    header("Allow: POST");
+    http_response_code(405);
+    exit("Method Not Allowed");
+}
+
+if (!validateStudentLogoutCsrf($_POST["csrf_token"] ?? null)) {
+    http_response_code(403);
+    exit("The logout request could not be completed.");
+}
+
+require_once __DIR__ . "/../database/connection.php";
 
 
 // ==========================
@@ -61,5 +74,3 @@ session_destroy();
 
 header("Location: login.php");
 exit;
-
-?>

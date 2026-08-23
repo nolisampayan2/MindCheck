@@ -1,8 +1,7 @@
 <?php
 
-if (session_status() !== PHP_SESSION_ACTIVE) {
-    session_start();
-}
+require_once __DIR__ . "/student_session.php";
+startStudentSession();
 
 require_once dirname(__DIR__, 2) . "/database/connection.php";
 require_once __DIR__ . "/remember_me.php";

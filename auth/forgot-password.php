@@ -7,7 +7,8 @@ if (!legacySecurityRecoveryEnabled()) {
     exit;
 }
 
-session_start();
+require_once __DIR__ . "/includes/student_session.php";
+startStudentSession();
 
 require_once "../database/connection.php";
 require_once __DIR__ . "/includes/remember_me.php";

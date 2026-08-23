@@ -1,6 +1,7 @@
 <?php
 
-session_start();
+require_once __DIR__ . "/includes/student_session.php";
+startStudentSession();
 
 require_once "../database/connection.php";
 require_once __DIR__ . "/includes/remember_me.php";
@@ -172,13 +173,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 setcookie(
                     "remember_email",
                     $email,
-                    [
-                        "expires" => time() + (30 * 24 * 60 * 60),
-                        "path" => "/",
-                        "secure" => false,
-                        "httponly" => true,
-                        "samesite" => "Lax"
-                    ]
+                    studentPersistentCookieOptions(time() + (30 * 24 * 60 * 60), true)
                 );
 
             } else {
@@ -192,10 +187,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 setcookie(
                     "remember_email",
                     "",
-                    [
-                        "expires" => time() - 3600,
-                        "path" => "/"
-                    ]
+                    studentPersistentCookieOptions(time() - 3600, true)
                 );
             }
 

@@ -1,28 +1,13 @@
 <?php
 
+require_once __DIR__ . '/student_session.php';
+
 const REMEMBER_TOKEN_COOKIE = "remember_token";
 const REMEMBER_TOKEN_LIFETIME = 30 * 24 * 60 * 60;
 
-function rememberTokenCookieSecure(): bool
-{
-    $configuredValue = getenv("MINDCHECK_COOKIE_SECURE");
-
-    if ($configuredValue === false) {
-        return false;
-    }
-
-    return filter_var($configuredValue, FILTER_VALIDATE_BOOLEAN);
-}
-
 function rememberTokenCookieOptions(int $expires): array
 {
-    return [
-        "expires" => $expires,
-        "path" => "/",
-        "secure" => rememberTokenCookieSecure(),
-        "httponly" => true,
-        "samesite" => "Lax"
-    ];
+    return studentPersistentCookieOptions($expires, true);
 }
 
 function generateRememberToken(): string
