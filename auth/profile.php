@@ -166,7 +166,7 @@ require __DIR__ . "/includes/student_navbar.php";
                 <?php if (!empty($user["profile_image"])): ?>
 
                     <img
-                        src="../<?php echo htmlspecialchars($user["profile_image"]); ?>"
+                        src="avatar.php"
                         alt="Profile Avatar">
 
                 <?php else: ?>

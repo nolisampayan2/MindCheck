@@ -1,0 +1,5 @@
+/assets/uploads/*
+!/assets/uploads/.htaccess
+
+# Avatar storage must be configured outside the public document root.
+/storage/avatars/

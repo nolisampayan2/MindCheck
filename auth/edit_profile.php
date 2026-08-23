@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . "/includes/auth_bootstrap.php";
+require_once __DIR__ . "/includes/avatar_storage.php";
 
 $user_id = $_SESSION["user_id"];
 $allowed_genders = ["Male", "Female", "Non-binary", "Prefer not to say"];
@@ -213,87 +214,17 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     ) {
 
         if ($_FILES["profile_image"]["error"] !== UPLOAD_ERR_OK) {
-            die("There was a problem uploading the image.");
+            exit("The profile picture could not be processed. Please try another image.");
         }
 
-        $file = $_FILES["profile_image"];
-
-        $file_tmp = $file["tmp_name"];
-        $file_size = $file["size"];
-
-        // ==========================
-        // FILE SIZE LIMIT
-        // ==========================
-
-        if ($file_size > 5 * 1024 * 1024) {
-            die("Image is too large. Maximum size is 5MB.");
+        try {
+            $prepared_avatar = prepareStudentAvatar((string) $_FILES["profile_image"]["tmp_name"]);
+            $image_path = $prepared_avatar["reference"];
+            $new_uploaded_file = $prepared_avatar["path"];
+        } catch (Throwable $exception) {
+            error_log('MindCheck avatar upload failed.');
+            exit("The profile picture could not be processed. Please try another image.");
         }
-
-
-        // ==========================
-        // CHECK IMAGE TYPE
-        // ==========================
-
-        $allowed_types = [
-            "image/jpeg" => "jpg",
-            "image/png"  => "png",
-            "image/webp" => "webp"
-        ];
-
-        $finfo = finfo_open(FILEINFO_MIME_TYPE);
-
-        $mime_type = finfo_file(
-            $finfo,
-            $file_tmp
-        );
-
-        finfo_close($finfo);
-
-
-        if (!isset($allowed_types[$mime_type])) {
-            die("Invalid image type. Please use JPG, PNG, or WEBP.");
-        }
-
-
-        // ==========================
-        // CREATE UNIQUE FILE NAME
-        // ==========================
-
-        $extension = $allowed_types[$mime_type];
-
-        $new_file_name =
-            "avatar_" .
-            $user_id .
-            "_" .
-            time() .
-            "." .
-            $extension;
-
-
-        // ==========================
-        // UPLOAD LOCATION
-        // ==========================
-
-        $upload_dir =
-            __DIR__ . "/../assets/uploads/";
-
-        $upload_path =
-            $upload_dir . $new_file_name;
-
-
-        // ==========================
-        // MOVE IMAGE
-        // ==========================
-
-        if (!move_uploaded_file($file_tmp, $upload_path)) {
-            die("Failed to upload the image.");
-        }
-
-
-        $image_path =
-            "assets/uploads/" . $new_file_name;
-
-        $new_uploaded_file = $upload_path;
     }
 
 
@@ -356,6 +287,14 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     if ($stmt->execute()) {
 
         $stmt->close();
+
+        if ($image_path !== null && is_string($user["profile_image"] ?? null)) {
+            try {
+                deleteStudentAvatar($user["profile_image"]);
+            } catch (Throwable $exception) {
+                error_log('MindCheck previous avatar cleanup failed.');
+            }
+        }
 
         $updated_profile_fields = [];
 
@@ -474,7 +413,7 @@ require __DIR__ . "/includes/student_navbar.php";
         <?php if (!empty($user["profile_image"])): ?>
 
             <img
-                src="../<?php echo htmlspecialchars($user["profile_image"]); ?>"
+                src="avatar.php"
                 alt="Profile Avatar">
 
         <?php else: ?>

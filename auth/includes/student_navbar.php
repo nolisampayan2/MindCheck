@@ -72,7 +72,7 @@ $studentLogoutCsrfToken = studentLogoutCsrfToken();
                 <?= $studentNavActive === "profile" ? 'aria-current="page"' : "" ?>>
                 <?php if (!empty($profile_image)): ?>
                     <img
-                        src="<?= htmlspecialchars($studentNavRootBase . $profile_image, ENT_QUOTES, "UTF-8") ?>"
+                        src="<?= htmlspecialchars($studentNavAuthBase . "avatar.php", ENT_QUOTES, "UTF-8") ?>"
                         alt="Profile Avatar">
                 <?php else: ?>
                     <span class="default-profile-icon" aria-hidden="true">🖼️</span>
