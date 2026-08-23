@@ -48,7 +48,7 @@ function journalDrawingStorageDirectory(): string
 
     $projectRoot = realpath(dirname(__DIR__, 2));
     if ($projectRoot !== false) {
-        $webRoots[] = dirname($projectRoot);
+        $webRoots[] = $projectRoot;
     }
 
     foreach (array_unique($webRoots) as $webRoot) {
