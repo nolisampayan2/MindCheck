@@ -6,6 +6,8 @@ requireSuperAdmin($admin);
 require_once __DIR__ . '/includes/admin_csrf.php';
 require_once __DIR__ . '/includes/admin_accounts.php';
 
+$showCreatedFlash = ($_SESSION['admin_account_created_flash'] ?? false) === true;
+unset($_SESSION['admin_account_created_flash']);
 $csrfToken = adminCsrfToken();
 $adminAccounts = fetchAdminAccountDirectory($conn);
 $currentAdminId = (int)$admin['admin_id'];
@@ -67,10 +69,14 @@ $appBasePath = dirname(adminUrl());
                 <div class="admin-directory-mark" aria-hidden="true"><span></span><span></span><span></span></div>
             </section>
 
+            <?php if ($showCreatedFlash): ?>
+                <div class="admin-success-banner" role="status" aria-live="polite"><span aria-hidden="true">&#10003;</span><p><strong>Administrator created</strong><small>The new administrator account is ready to use.</small></p></div>
+            <?php endif; ?>
+
             <section class="dashboard-card admin-directory-card" aria-labelledby="admin-list-heading">
                 <header class="card-header admin-directory-card-header">
                     <div><p class="eyebrow">Authorized accounts</p><h2 id="admin-list-heading">Administrators</h2></div>
-                    <span class="admin-count-badge"><?= count($adminAccounts) ?> total</span>
+                    <div class="admin-directory-header-actions"><span class="admin-count-badge"><?= count($adminAccounts) ?> total</span><a class="admin-create-button" href="<?= htmlspecialchars(adminUrl('admin_create.php'), ENT_QUOTES, 'UTF-8') ?>"><span aria-hidden="true">+</span> Add Administrator</a></div>
                 </header>
 
                 <?php if ($adminAccounts === []): ?>
@@ -109,4 +115,3 @@ $appBasePath = dirname(adminUrl());
 <script src="<?= htmlspecialchars($appBasePath . '/assets/js/admin/dashboard.js', ENT_QUOTES, 'UTF-8') ?>" defer></script>
 </body>
 </html>
-
