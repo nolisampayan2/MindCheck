@@ -24,17 +24,20 @@ $creativeSubmissionNonce = $_SESSION['creative_journal_submission_nonce'];
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Express Yourself | MindCheck</title>
     <link rel="stylesheet" href="../../assets/css/drawing_journal.css">
+    <link rel="stylesheet" href="../../assets/css/student-navbar.css">
     <script src="../../assets/js/drawing_journal.js" defer></script>
 </head>
 <body>
-    <header class="creative-navbar">
-        <a href="../dashboard.php" class="creative-brand" aria-label="MindCheck Dashboard">
-            <span aria-hidden="true">🌿</span>
-            <span>MindCheck</span>
-        </a>
+    <?php
+    $studentNavActive = "journal";
+    $studentNavAuthBase = "../";
+    $studentNavRootBase = "../../";
+    require __DIR__ . "/../includes/student_navbar.php";
+    ?>
 
+    <div class="creative-context-nav">
         <a href="journal.php" class="back-to-prompts">← Journal prompts</a>
-    </header>
+    </div>
 
     <main class="creative-container">
         <header class="creative-intro">
@@ -146,5 +149,6 @@ $creativeSubmissionNonce = $_SESSION['creative_journal_submission_nonce'];
             <input type="file" name="drawing_png" id="creativeDrawingFile" accept="image/png" tabindex="-1">
         </form>
     </main>
+    <script src="../../assets/js/student-navbar.js"></script>
 </body>
 </html>

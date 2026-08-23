@@ -1,51 +1,51 @@
-const dashboardNavToggle = document.querySelector(".dashboard-nav-toggle");
-const dashboardMenu = document.querySelector(".dashboard-menu");
+const studentNavToggle = document.querySelector(".student-navbar__toggle");
+const studentNavMenu = document.querySelector(".student-navbar__menu");
 
-if (dashboardNavToggle && dashboardMenu) {
-    const closeDashboardMenu = () => {
-        dashboardNavToggle.setAttribute("aria-expanded", "false");
-        dashboardNavToggle.setAttribute("aria-label", "Open dashboard navigation");
-        dashboardMenu.classList.remove("is-open");
+if (studentNavToggle && studentNavMenu) {
+    const closeStudentMenu = () => {
+        studentNavToggle.setAttribute("aria-expanded", "false");
+        studentNavToggle.setAttribute("aria-label", "Open Student navigation");
+        studentNavMenu.classList.remove("is-open");
     };
 
-    dashboardNavToggle.addEventListener("click", () => {
-        const isOpen = dashboardNavToggle.getAttribute("aria-expanded") === "true";
+    studentNavToggle.addEventListener("click", () => {
+        const isOpen = studentNavToggle.getAttribute("aria-expanded") === "true";
 
-        dashboardNavToggle.setAttribute("aria-expanded", String(!isOpen));
-        dashboardNavToggle.setAttribute(
+        studentNavToggle.setAttribute("aria-expanded", String(!isOpen));
+        studentNavToggle.setAttribute(
             "aria-label",
-            isOpen ? "Open dashboard navigation" : "Close dashboard navigation"
+            isOpen ? "Open Student navigation" : "Close Student navigation"
         );
-        dashboardMenu.classList.toggle("is-open", !isOpen);
+        studentNavMenu.classList.toggle("is-open", !isOpen);
     });
 
-    dashboardMenu.querySelectorAll("a").forEach(link => {
-        link.addEventListener("click", closeDashboardMenu);
+    studentNavMenu.querySelectorAll("a").forEach(link => {
+        link.addEventListener("click", closeStudentMenu);
     });
 
     document.addEventListener("keydown", event => {
         if (
             event.key === "Escape" &&
-            dashboardNavToggle.getAttribute("aria-expanded") === "true"
+            studentNavToggle.getAttribute("aria-expanded") === "true"
         ) {
-            closeDashboardMenu();
-            dashboardNavToggle.focus();
+            closeStudentMenu();
+            studentNavToggle.focus();
         }
     });
 
     document.addEventListener("click", event => {
         if (
-            dashboardNavToggle.getAttribute("aria-expanded") === "true" &&
-            !dashboardMenu.contains(event.target) &&
-            !dashboardNavToggle.contains(event.target)
+            studentNavToggle.getAttribute("aria-expanded") === "true" &&
+            !studentNavMenu.contains(event.target) &&
+            !studentNavToggle.contains(event.target)
         ) {
-            closeDashboardMenu();
+            closeStudentMenu();
         }
     });
 
     window.addEventListener("resize", () => {
         if (window.innerWidth > 760) {
-            closeDashboardMenu();
+            closeStudentMenu();
         }
     });
 }

@@ -298,9 +298,17 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     <title>Edit Journal</title>
     <link rel="stylesheet" href="../../assets/css/edit_journal.css">
     <link rel="stylesheet" href="../../assets/css/student-feedback.css">
+    <link rel="stylesheet" href="../../assets/css/student-navbar.css">
 </head>
 
 <body class="<?= htmlspecialchars($journal['theme']) ?>">
+
+<?php
+$studentNavActive = "history";
+$studentNavAuthBase = "../";
+$studentNavRootBase = "../../";
+require __DIR__ . "/../includes/student_navbar.php";
+?>
 
 <div class="edit-container">
 
@@ -441,6 +449,7 @@ switch ($journal["mood"]) {
 <?php endif; ?>
 
 <script src="../../assets/js/student-feedback.js"></script>
+<script src="../../assets/js/student-navbar.js"></script>
 
 </body>
 </html>

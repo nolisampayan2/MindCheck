@@ -32,26 +32,30 @@ $studentNavItems = [
     "history" => ["label" => "History", "href" => $studentNavAuthBase . "history.php"],
     "announcements" => ["label" => "Announcements", "href" => $studentNavAuthBase . "announcements.php"],
 ];
+$studentNavProfileName = $_SESSION["full_name"] ?? "Student";
 ?>
-<header class="dashboard-navbar student-navbar">
-    <div class="brand student-navbar__brand">
+<header class="student-navbar">
+    <a
+        href="<?= htmlspecialchars($studentNavAuthBase . "dashboard.php", ENT_QUOTES, "UTF-8") ?>"
+        class="student-navbar__brand"
+        aria-label="MindCheck Student Dashboard">
         <span class="brand-icon" aria-hidden="true">🌿</span>
         <span>MindCheck</span>
-    </div>
+    </a>
 
     <button
         type="button"
-        class="dashboard-nav-toggle"
+        class="student-navbar__toggle"
         aria-expanded="false"
-        aria-controls="dashboard-menu"
-        aria-label="Open dashboard navigation">
+        aria-controls="student-application-menu"
+        aria-label="Open Student navigation">
         <span></span>
         <span></span>
         <span></span>
     </button>
 
-    <div class="dashboard-menu" id="dashboard-menu">
-        <nav class="dashboard-nav" aria-label="Student navigation">
+    <div class="student-navbar__menu" id="student-application-menu">
+        <nav class="student-navbar__nav" aria-label="Student navigation">
             <?php foreach ($studentNavItems as $key => $item): ?>
                 <a
                     href="<?= htmlspecialchars($item["href"], ENT_QUOTES, "UTF-8") ?>"
@@ -60,7 +64,11 @@ $studentNavItems = [
                 </a>
             <?php endforeach; ?>
 
-            <a href="<?= htmlspecialchars($studentNavAuthBase . "profile.php", ENT_QUOTES, "UTF-8") ?>" class="profile-menu">
+            <a
+                href="<?= htmlspecialchars($studentNavAuthBase . "profile.php", ENT_QUOTES, "UTF-8") ?>"
+                class="student-navbar__profile<?= $studentNavActive === "profile" ? " active" : "" ?>"
+                aria-label="Profile: <?= htmlspecialchars($studentNavProfileName, ENT_QUOTES, "UTF-8") ?>"
+                <?= $studentNavActive === "profile" ? 'aria-current="page"' : "" ?>>
                 <?php if (!empty($profile_image)): ?>
                     <img
                         src="<?= htmlspecialchars($studentNavRootBase . $profile_image, ENT_QUOTES, "UTF-8") ?>"
@@ -68,11 +76,11 @@ $studentNavItems = [
                 <?php else: ?>
                     <span class="default-profile-icon" aria-hidden="true">🖼️</span>
                 <?php endif; ?>
-                <span><?= htmlspecialchars($_SESSION["full_name"] ?? "Student", ENT_QUOTES, "UTF-8") ?></span>
+                <span class="student-navbar__profile-name"><?= htmlspecialchars($studentNavProfileName, ENT_QUOTES, "UTF-8") ?></span>
             </a>
         </nav>
 
-        <a href="<?= htmlspecialchars($studentNavAuthBase . "logout.php", ENT_QUOTES, "UTF-8") ?>" class="logout-btn">
+        <a href="<?= htmlspecialchars($studentNavAuthBase . "logout.php", ENT_QUOTES, "UTF-8") ?>" class="student-navbar__logout">
             Log Out
         </a>
     </div>

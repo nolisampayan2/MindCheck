@@ -209,10 +209,21 @@ $themeClass = $isDrawing
         rel="stylesheet"
         href="../assets/css/student-feedback.css"
     >
+    <link
+        rel="stylesheet"
+        href="../assets/css/student-navbar.css"
+    >
 
 </head>
 
 <body>
+
+<?php
+$studentNavActive = "history";
+$studentNavAuthBase = "";
+$studentNavRootBase = "../";
+require __DIR__ . "/includes/student_navbar.php";
+?>
 
 <main class="view-journal-container">
 
@@ -419,6 +430,7 @@ $themeClass = $isDrawing
 </dialog>
 
 <script src="../assets/js/student-feedback.js"></script>
+<script src="../assets/js/student-navbar.js"></script>
 
 </body>
 
