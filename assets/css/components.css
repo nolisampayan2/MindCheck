@@ -735,13 +735,14 @@
 footer {
   background: var(--footer-bg);
   color: var(--footer-text);
-  padding: 60px 20px;
+  padding: 32px 20px;
   text-align: center;
+  overflow: hidden;
 }
 
 .footer-content h2 {
   font-size: 32px;
-  margin-bottom: 15px;
+  margin-bottom: 6px;
   color: var(--footer-text);
   font-weight: 600;
 }
@@ -752,7 +753,7 @@ footer {
 }
 
 .footer-copy {
-  margin-top: 28px;
+  margin-top: 14px;
   font-size: 14px;
   opacity: 0.65;
   line-height: 1.8;
