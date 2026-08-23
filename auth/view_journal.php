@@ -181,6 +181,11 @@ $storedTheme = is_string($journal["theme"] ?? null)
 $themeClass = $isDrawing
     ? "creative"
     : (in_array($storedTheme, $allowedThemeClasses, true) ? $storedTheme : "default");
+$showAiReflectionCallout = $hasCompleteAiAnalysis
+    && (
+        trim((string) ($journal["ai_summary"] ?? "")) !== ""
+        || trim((string) ($journal["ai_reflection"] ?? "")) !== ""
+    );
 
 ?>
 
@@ -225,7 +230,10 @@ $studentNavRootBase = "../";
 require __DIR__ . "/includes/student_navbar.php";
 ?>
 
-<main class="view-journal-container">
+<main
+    class="view-journal-container"
+    data-theme="<?= htmlspecialchars($themeClass, ENT_QUOTES, "UTF-8") ?>"
+    data-entry-type="<?= $isDrawing ? "drawing" : "text" ?>">
 
 
     <!-- ==========================
@@ -251,13 +259,17 @@ require __DIR__ . "/includes/student_navbar.php";
 
         <?php if ($isDrawing): ?>
 
-            <div class="creative-journal-label">🎨 Creative Journal</div>
+            <header class="journal-entry-header creative-entry-header">
+                <div class="creative-journal-label"><span aria-hidden="true">🎨</span> Creative Journal</div>
 
-            <h1>Creative Journal</h1>
+                <h1>Creative Journal</h1>
 
-            <p class="journal-date">
-                <?= date("F j, Y • g:i A", strtotime($journal["created_at"])) ?>
-            </p>
+                <time
+                    class="journal-date"
+                    datetime="<?= htmlspecialchars(date("c", strtotime($journal["created_at"])), ENT_QUOTES, "UTF-8") ?>">
+                    <?= date("F j, Y • g:i A", strtotime($journal["created_at"])) ?>
+                </time>
+            </header>
 
             <div class="creative-artwork">
                 <img
@@ -268,40 +280,45 @@ require __DIR__ . "/includes/student_navbar.php";
 
         <?php else: ?>
 
-        <!-- MOOD -->
+        <header class="journal-entry-header">
+            <p class="prompt-label">Reflection Prompt</p>
 
-        <div class="journal-mood">
+            <h1>
+                <?= htmlspecialchars($journal["prompt"]) ?>
+            </h1>
 
-            <?= $moodEmoji ?>
+            <div class="journal-meta">
+                <time
+                    class="journal-date"
+                    datetime="<?= htmlspecialchars(date("c", strtotime($journal["created_at"])), ENT_QUOTES, "UTF-8") ?>">
+                    <?= date(
+                        "F j, Y • g:i A",
+                        strtotime($journal["created_at"])
+                    ) ?>
+                </time>
 
-            <?= htmlspecialchars($effectiveEmotion, ENT_QUOTES, "UTF-8") ?>
+                <div class="journal-mood">
+                    <span aria-hidden="true"><?= $moodEmoji ?></span>
+                    <span><?= htmlspecialchars($effectiveEmotion, ENT_QUOTES, "UTF-8") ?></span>
+                </div>
+            </div>
+        </header>
 
-        </div>
-
-        <!-- PROMPT -->
-
-        <h1>
-
-            <?= htmlspecialchars($journal["prompt"]) ?>
-
-        </h1>
-
-
-        <!-- DATE -->
-
-        <p class="journal-date">
-
-            <?= date(
-                "F j, Y • g:i A",
-                strtotime($journal["created_at"])
-            ) ?>
-
-        </p>
+        <?php if ($showAiReflectionCallout): ?>
+            <aside class="reflection-ready" aria-labelledby="reflection-ready-title">
+                <span class="reflection-ready-icon" aria-hidden="true">✨</span>
+                <div class="reflection-ready-copy">
+                    <h2 id="reflection-ready-title">Your reflection is ready</h2>
+                    <p>MindCheck created a short reflection from this journal.</p>
+                </div>
+                <a href="#journal-reflection" class="reflection-ready-link">View Reflection <span aria-hidden="true">↓</span></a>
+            </aside>
+        <?php endif; ?>
 
 
         <!-- JOURNAL TEXT -->
 
-        <div class="journal-content">
+        <div class="journal-content" aria-label="Your journal reflection">
 
             <?= nl2br(
                 htmlspecialchars($journal["journal_text"])
@@ -323,7 +340,7 @@ require __DIR__ . "/includes/student_navbar.php";
                 href="journal/edit_journal.php?id=<?= $journal["id"] ?>"
                 class="edit-btn"
             >
-                ✏️ Edit Journal
+                <span aria-hidden="true">✏️</span> Edit Journal
             </a>
             <?php endif; ?>
 
@@ -342,7 +359,7 @@ require __DIR__ . "/includes/student_navbar.php";
                 <input type="hidden" name="return_search" value="<?= htmlspecialchars($returnSearch) ?>">
 
                 <button type="submit" class="delete-btn">
-                    🗑 Delete
+                    <span aria-hidden="true">🗑</span> Delete
                 </button>
             </form>
 
@@ -358,27 +375,31 @@ require __DIR__ . "/includes/student_navbar.php";
 
     <?php if (!$isDrawing): ?>
 
-    <section class="reflection-card">
+    <section
+        class="reflection-card"
+        id="journal-reflection"
+        aria-labelledby="journal-reflection-title">
 
         <p class="section-tag">
-            🌿 MindCheck Reflection
+            <span aria-hidden="true">🌿</span> MindCheck Reflection
         </p>
+
+        <h2 id="journal-reflection-title">Your Reflection</h2>
 
         <?php if ($hasCompleteAiAnalysis): ?>
 
             <div class="analysis-block">
-                <h2>Summary</h2>
+                <h3>Summary</h3>
                 <p><?= htmlspecialchars($journal["ai_summary"] ?? "", ENT_QUOTES, "UTF-8") ?></p>
             </div>
 
             <div class="analysis-block">
-                <h2>Supportive reflection</h2>
+                <h3>Supportive reflection</h3>
                 <p><?= htmlspecialchars($journal["ai_reflection"] ?? "", ENT_QUOTES, "UTF-8") ?></p>
             </div>
 
         <?php else: ?>
 
-            <h2>Supportive reflection</h2>
             <p class="reflection-placeholder">
                 <?= htmlspecialchars($analysisUnavailableMessage, ENT_QUOTES, "UTF-8") ?>
             </p>
