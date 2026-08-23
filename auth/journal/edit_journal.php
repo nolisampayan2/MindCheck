@@ -289,6 +289,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     $journal["journal_text"] = $submittedText;
 }
+
+// Presentation only: keep the saved database value unchanged while ensuring
+// an unexpected legacy value receives the Calm visual treatment.
+$editPresentationThemes = ["default", "calm", "ocean", "blossom", "dark", "sunny"];
+$editPresentationTheme = in_array($journal["theme"] ?? "", $editPresentationThemes, true)
+    ? $journal["theme"]
+    : "default";
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -301,7 +308,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     <link rel="stylesheet" href="../../assets/css/student-navbar.css">
 </head>
 
-<body class="<?= htmlspecialchars($journal['theme']) ?>">
+<body class="edit-journal-page <?= htmlspecialchars($editPresentationTheme) ?>">
 
 <?php
 $studentNavActive = "history";
@@ -310,15 +317,15 @@ $studentNavRootBase = "../../";
 require __DIR__ . "/../includes/student_navbar.php";
 ?>
 
-<div class="edit-container">
+<main class="edit-container" data-theme="<?= htmlspecialchars($editPresentationTheme) ?>">
 
-    <h1>Continue Your Reflection 🌿</h1>
+    <h1>Continue Your Reflection <span aria-hidden="true">🌿</span></h1>
 
     <p class="subtitle">
         Your previous thoughts are waiting.
     </p>
 
-    <form method="POST">
+    <form method="POST" class="edit-journal-form">
 
         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>">
 
@@ -326,17 +333,17 @@ require __DIR__ . "/../includes/student_navbar.php";
             <p class="form-error" role="alert"><?= htmlspecialchars($formError) ?></p>
         <?php endif; ?>
 
-        <label>Prompt</label>
+        <p class="edit-section-label" id="editPromptLabel">Reflection Prompt</p>
 
       <div class="journal-info">
 
-    <span class="prompt-badge">
-        📝 <?php echo htmlspecialchars($journal["prompt"]); ?>
-    </span>
+    <p class="prompt-badge">
+        <span aria-hidden="true">📝</span> <?php echo htmlspecialchars($journal["prompt"]); ?>
+    </p>
 
 </div>
 
-        <label>Mood</label>
+        <p class="edit-section-label" id="editMoodLabel">Saved emotion</p>
 
         <span class="mood-badge">
 
@@ -344,38 +351,38 @@ require __DIR__ . "/../includes/student_navbar.php";
 switch ($journal["mood"]) {
 
     case "Happy":
-        echo "😊 Happy";
+        echo '<span aria-hidden="true">😊</span> Happy';
         break;
 
     case "Sad":
-        echo "😢 Sad";
+        echo '<span aria-hidden="true">😢</span> Sad';
         break;
 
     case "Anxious":
-        echo "😰 Anxious";
+        echo '<span aria-hidden="true">😰</span> Anxious';
         break;
 
     case "Calm":
-        echo "😌 Calm";
+        echo '<span aria-hidden="true">😌</span> Calm';
         break;
 
     case "Angry":
-        echo "😡 Angry";
+        echo '<span aria-hidden="true">😡</span> Angry';
         break;
 
     default:
-        echo "😐 Neutral";
+        echo '<span aria-hidden="true">😐</span> Neutral';
 }
 ?>
 
-<hr class="journal-divider">
-
 </span>
+
+<hr class="journal-divider">
 
 <div class="reflection-guide">
 
     <div class="reflection-guide-title">
-        🌿 Reflection Guide
+        <span aria-hidden="true">🌿</span> Reflection Guide
     </div>
 
     <p>
@@ -384,31 +391,45 @@ switch ($journal["mood"]) {
     </p>
 
     <div class="reflection-question">
-        💭 What is one thing you would like to remember about this moment?
+        <span aria-hidden="true">💭</span> What is one thing you would like to remember about this moment?
     </div>
 
 </div>
 
 
+        <label class="journal-text-label" for="editJournalText">Your journal reflection</label>
+
+        <div class="edit-paper">
         <textarea
+            id="editJournalText"
             name="journal_text"
-            maxlength="<?= EDIT_JOURNAL_MAX_CHARACTERS ?>"><?php echo htmlspecialchars($journal["journal_text"]); ?></textarea>
+            maxlength="<?= EDIT_JOURNAL_MAX_CHARACTERS ?>"
+            aria-describedby="editPrivacyNote editCharacterCount"><?php echo htmlspecialchars($journal["journal_text"]); ?></textarea>
+
+        <div class="edit-paper-status">
+            <p class="edit-privacy-note" id="editPrivacyNote">Your reflection stays private to your MindCheck account.</p>
+            <output
+                class="edit-character-counter"
+                id="editCharacterCount"
+                for="editJournalText"><?= mb_strlen($journal["journal_text"] ?? "") ?> / <?= EDIT_JOURNAL_MAX_CHARACTERS ?></output>
+        </div>
+        </div>
 
         <div class="button-group">
 
-            <a href="../history.php" class="cancel-btn">
+            <a href="../view_journal.php?id=<?= (int)$journal_id ?>" class="cancel-btn">
                 Cancel
             </a>
 
             <button class="save-btn" type="submit">
-                💾 Save Changes
+                <span aria-hidden="true">💾</span> Save Changes
             </button>   
 
         </div>
 
     </form>
 
-</div>
+</main>
 
 <?php if ($showEditSuccess): ?>
     <dialog
@@ -450,6 +471,7 @@ switch ($journal["mood"]) {
 
 <script src="../../assets/js/student-feedback.js"></script>
 <script src="../../assets/js/student-navbar.js"></script>
+<script src="../../assets/js/edit_journal.js"></script>
 
 </body>
 </html>

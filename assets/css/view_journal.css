@@ -964,12 +964,25 @@ html {
   opacity: 0.76;
 }
 
+@media (min-width: 701px) {
+  .view-journal-container .reflection-card > .section-tag,
+  .view-journal-container .reflection-card > h2 {
+    width: min(100%, 39rem);
+  }
+}
+
 .view-journal-container .reflection-card > h2 {
   margin-bottom: 27px;
   color: var(--view-text);
   font-family: Georgia, "Times New Roman", serif;
   font-size: clamp(1.65rem, 4vw, 2.25rem);
   font-weight: 500;
+}
+
+@media (min-width: 701px) {
+  .view-journal-container .reflection-card > h2 {
+    font-size: clamp(1.65rem, 3vw, 2rem);
+  }
 }
 
 .view-journal-container .analysis-block h3 {
