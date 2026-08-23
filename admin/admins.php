@@ -55,7 +55,7 @@ $appBasePath = dirname(adminUrl());
             <a class="nav-item" href="<?= htmlspecialchars(adminUrl('announcements.php'), ENT_QUOTES, 'UTF-8') ?>"><span class="nav-icon" aria-hidden="true">&#9671;</span><span>Announcements</span></a>
             <a class="nav-item" href="<?= htmlspecialchars(adminUrl('content.php'), ENT_QUOTES, 'UTF-8') ?>"><span class="nav-icon" aria-hidden="true">&#9636;</span><span>Content</span></a>
             <a class="nav-item is-active" href="<?= htmlspecialchars(adminUrl('admins.php'), ENT_QUOTES, 'UTF-8') ?>" aria-current="page"><span class="nav-icon" aria-hidden="true">&#9881;</span><span>Admin Management</span></a>
-            <span class="nav-item is-placeholder" aria-disabled="true" title="Coming in a future admin batch"><span class="nav-icon" aria-hidden="true">&#9637;</span><span>Reports</span><small>Soon</small></span>
+            <a class="nav-item" href="<?= htmlspecialchars(adminUrl('reports.php'), ENT_QUOTES, 'UTF-8') ?>"><span class="nav-icon" aria-hidden="true">&#9637;</span><span>Reports</span></a>
         </nav>
         <div class="sidebar-footer"><div class="privacy-note"><span aria-hidden="true">&#9672;</span><p><strong>Privacy protected</strong><small>Administrator accounts only</small></p></div></div>
     </aside>

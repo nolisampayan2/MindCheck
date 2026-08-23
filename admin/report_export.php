@@ -1,0 +1,98 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/includes/admin_auth_bootstrap.php';
+require_once __DIR__ . '/includes/admin_csrf.php';
+require_once __DIR__ . '/includes/admin_reports.php';
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    header('Allow: POST');
+    http_response_code(405);
+    exit('Method not allowed.');
+}
+
+requireValidAdminCsrf($_POST['csrf_token'] ?? null);
+
+try {
+    $range = normalizeAdminReportRange($conn, $_POST);
+
+    if (!$range['valid']) {
+        http_response_code(422);
+        exit('The report date range is invalid. Return to Reports and correct the filters.');
+    }
+
+    $report = fetchAdminReport($conn, $range);
+} catch (Throwable $exception) {
+    http_response_code(500);
+    exit('The aggregate report could not be exported.');
+}
+$filename = 'mindcheck-aggregate-report-'
+    . $report['period']['start'] . '-to-' . $report['period']['end'] . '.csv';
+
+header('Content-Type: text/csv; charset=UTF-8');
+header('Content-Disposition: attachment; filename="' . $filename . '"');
+header('X-Content-Type-Options: nosniff');
+header('Cache-Control: no-store, private');
+
+$output = fopen('php://output', 'wb');
+if ($output === false) {
+    http_response_code(500);
+    exit('The report could not be exported.');
+}
+
+fwrite($output, "\xEF\xBB\xBF");
+fputcsv($output, ['MindCheck Aggregate Institutional Report']);
+fputcsv($output, ['Reporting period', $report['period']['label']]);
+fputcsv($output, ['Generated at', $report['generated_at']]);
+fputcsv($output, ['Privacy threshold', (string)$report['privacy_threshold']]);
+fputcsv($output, []);
+
+fputcsv($output, ['Overall System Summary']);
+fputcsv($output, ['Metric', 'Value']);
+fputcsv($output, ['Registered students by period end', (string)$report['overall']['eligible_students']]);
+fputcsv($output, ['New registrations during period', (string)$report['overall']['new_registrations']]);
+fputcsv($output, ['Journal entries during period', (string)$report['overall']['journal_count']]);
+fputcsv($output, ['Average journal entries per calendar day', number_format($report['overall']['average_per_day'], 2, '.', '')]);
+fputcsv($output, ['Active student participants', $report['participation']['suppressed'] ? 'Suppressed: fewer than 5 participants' : (string)$report['participation']['active_participants']]);
+fputcsv($output, ['Dominant recorded emotion', $report['emotions']['suppressed'] ? 'Suppressed: fewer than 5 comparable records' : ($report['overall']['dominant_emotion'] ?? 'No data')]);
+fputcsv($output, []);
+
+fputcsv($output, ['Journal Activity']);
+fputcsv($output, ['Date', 'Aggregate journal entries']);
+foreach ($report['activity']['daily'] as $day) {
+    fputcsv($output, [$day['date'], (string)$day['count']]);
+}
+fputcsv($output, ['Peak activity date', $report['activity']['peak_date'] ?? 'No activity']);
+fputcsv($output, ['Peak activity count', (string)$report['activity']['peak_count']]);
+fputcsv($output, []);
+
+fputcsv($output, ['Emotional Distribution']);
+if ($report['emotions']['suppressed']) {
+    fputcsv($output, ['Suppressed', 'Fewer than 5 comparable emotion records']);
+} else {
+    fputcsv($output, ['Canonical emotion', 'Aggregate count', 'Percentage']);
+    foreach ($report['emotions']['distribution'] as $emotion => $values) {
+        fputcsv($output, [
+            $emotion,
+            (string)$values['count'],
+            number_format($values['percentage'], 1, '.', '') . '%',
+        ]);
+    }
+    fputcsv($output, ['Comparable emotion total', (string)$report['emotions']['comparable_total']]);
+    fputcsv($output, ['Dominant category', $report['emotions']['dominant'] ?? 'No data']);
+}
+fputcsv($output, []);
+
+fputcsv($output, ['Student Participation']);
+fputcsv($output, ['Eligible registered students', (string)$report['participation']['eligible_students']]);
+fputcsv($output, ['New registrations', (string)$report['participation']['new_registrations']]);
+if ($report['participation']['suppressed']) {
+    fputcsv($output, ['Participation metrics', 'Suppressed: fewer than 5 participants']);
+} else {
+    fputcsv($output, ['Active participants', (string)$report['participation']['active_participants']]);
+    fputcsv($output, ['Participation rate', number_format($report['participation']['participation_rate'], 1, '.', '') . '%']);
+    fputcsv($output, ['Journal entries per active participant', number_format($report['participation']['journals_per_participant'], 2, '.', '')]);
+}
+
+fclose($output);
+exit;
