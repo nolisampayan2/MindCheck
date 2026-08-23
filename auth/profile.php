@@ -135,6 +135,7 @@ for ($i = 1; $i < count($journal_dates); $i++) {
 
     <link rel="stylesheet" href="../assets/css/profile.css">
     <link rel="stylesheet" href="../assets/css/student-navbar.css">
+    <link rel="stylesheet" href="../assets/css/student-onboarding.css">
 
 </head>
 
@@ -260,9 +261,14 @@ require __DIR__ . "/includes/student_navbar.php";
             </div>
  <!-- EDIT PROFILE BUTTON -->
 
-            <a href="edit_profile.php" class="edit-profile-btn">
-                Edit Profile
-            </a>
+            <div class="student-profile-actions">
+                <a href="edit_profile.php" class="edit-profile-btn">
+                    Edit Profile
+                </a>
+                <a href="dashboard.php?tour=1" class="student-take-tour-btn">
+                    Take the Tour Again
+                </a>
+            </div>
         </section>
     <!-- ==========================
          ACHIEVEMENTS

@@ -7,7 +7,7 @@ require_once __DIR__ . "/includes/auth_bootstrap.php";
 ========================== */
 
 $stmt = $conn->prepare(
-    "SELECT profile_image
+    "SELECT profile_image, student_onboarding_version
      FROM users
      WHERE user_id = ?"
 );
@@ -26,6 +26,19 @@ $user = $result->fetch_assoc();
 $stmt->close();
 
 $profile_image = $user["profile_image"];
+$studentOnboardingVersion = (int) ($user["student_onboarding_version"] ?? 0);
+$studentOnboardingManualReplay = isset($_GET["tour"]) && $_GET["tour"] === "1";
+$studentOnboardingShouldOpen = $studentOnboardingVersion === 0 || $studentOnboardingManualReplay;
+
+if (
+    !isset($_SESSION["student_onboarding_csrf_token"])
+    || !is_string($_SESSION["student_onboarding_csrf_token"])
+    || preg_match('/\A[a-f0-9]{64}\z/D', $_SESSION["student_onboarding_csrf_token"]) !== 1
+) {
+    $_SESSION["student_onboarding_csrf_token"] = bin2hex(random_bytes(32));
+}
+
+$studentOnboardingCsrfToken = $_SESSION["student_onboarding_csrf_token"];
 
 /* ==========================
    TIME-BASED GREETING
@@ -515,6 +528,7 @@ $moodTimeline = array_reverse($moodTimeline);
 
     <link rel="stylesheet" href="../assets/css/dashboard.css">
     <link rel="stylesheet" href="../assets/css/student-navbar.css">
+    <link rel="stylesheet" href="../assets/css/student-onboarding.css">
 
 </head>
 
@@ -1019,9 +1033,75 @@ $moodTimeline = array_reverse($moodTimeline);
 
     </main>
 
+    <dialog
+        class="student-onboarding-dialog"
+        data-student-onboarding
+        data-auto-open="<?= $studentOnboardingShouldOpen ? "true" : "false" ?>"
+        data-update-url="onboarding/update.php"
+        data-csrf-token="<?= htmlspecialchars($studentOnboardingCsrfToken, ENT_QUOTES, "UTF-8") ?>"
+        aria-labelledby="student-onboarding-title"
+        aria-describedby="student-onboarding-description">
+        <div class="student-onboarding-shell">
+            <header class="student-onboarding-header">
+                <div>
+                    <p class="student-onboarding-kicker">MindCheck guided tour</p>
+                    <p class="student-onboarding-progress" data-onboarding-progress aria-live="polite">Step 1 of 6</p>
+                </div>
+                <button type="button" class="student-onboarding-skip" data-onboarding-skip>Skip tour</button>
+            </header>
+
+            <div class="student-onboarding-content">
+                <section class="student-onboarding-step" data-onboarding-step>
+                    <span class="student-onboarding-icon" aria-hidden="true">🌿</span>
+                    <h2 id="student-onboarding-title" tabindex="-1" data-onboarding-heading>Welcome to MindCheck</h2>
+                    <p id="student-onboarding-description">Here is a short introduction to your private space for journaling and personal reflection.</p>
+                </section>
+
+                <section class="student-onboarding-step" data-onboarding-step hidden>
+                    <span class="student-onboarding-icon" aria-hidden="true">🏡</span>
+                    <h2 id="student-onboarding-dashboard-title" tabindex="-1" data-onboarding-heading>Your Dashboard</h2>
+                    <p id="student-onboarding-dashboard-description">See a gentle overview of your journaling activity. Patterns and summaries develop as you save entries over time.</p>
+                </section>
+
+                <section class="student-onboarding-step" data-onboarding-step hidden>
+                    <span class="student-onboarding-icon" aria-hidden="true">📝</span>
+                    <h2 id="student-onboarding-journal-title" tabindex="-1" data-onboarding-heading>Journal your way</h2>
+                    <p id="student-onboarding-journal-description">Choose a prompt and write privately, or use the creative journal when drawing feels like a better way to express yourself.</p>
+                </section>
+
+                <section class="student-onboarding-step" data-onboarding-step hidden>
+                    <span class="student-onboarding-icon" aria-hidden="true">📚</span>
+                    <h2 id="student-onboarding-history-title" tabindex="-1" data-onboarding-heading>Review your History</h2>
+                    <p id="student-onboarding-history-description">Return to your saved entries, use filters to find them, and manage your own journaling history when you are ready.</p>
+                </section>
+
+                <section class="student-onboarding-step" data-onboarding-step hidden>
+                    <span class="student-onboarding-icon" aria-hidden="true">✨</span>
+                    <h2 id="student-onboarding-ai-title" tabindex="-1" data-onboarding-heading>AI Reflection</h2>
+                    <p id="student-onboarding-ai-description">Eligible saved entries may receive a supportive reflection. It is not clinical or diagnostic, is not guaranteed, and may not appear immediately.</p>
+                </section>
+
+                <section class="student-onboarding-step" data-onboarding-step hidden>
+                    <span class="student-onboarding-icon" aria-hidden="true">🌱</span>
+                    <h2 id="student-onboarding-finish-title" tabindex="-1" data-onboarding-heading>You are ready</h2>
+                    <p id="student-onboarding-finish-description">Explore at your own pace. You can take this tour again at any time from your Profile.</p>
+                </section>
+
+                <p class="student-onboarding-error" data-onboarding-error role="alert" hidden></p>
+            </div>
+
+            <footer class="student-onboarding-actions">
+                <button type="button" class="student-onboarding-button student-onboarding-button--secondary" data-onboarding-back hidden>Back</button>
+                <button type="button" class="student-onboarding-button student-onboarding-button--primary" data-onboarding-next>Next</button>
+                <button type="button" class="student-onboarding-button student-onboarding-button--primary" data-onboarding-finish hidden>Finish</button>
+            </footer>
+        </div>
+    </dialog>
+
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
     <script src="../assets/js/student-navbar.js"></script>
     <script src="../assets/js/dashboard.js"></script>
+    <script src="../assets/js/student-onboarding.js"></script>
 
 </body>
 
