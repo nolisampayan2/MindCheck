@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/admin_session.php';
 startAdminSession();
+require_once __DIR__ . '/admin_authorization.php';
 
 require_once dirname(__DIR__, 2) . '/database/connection.php';
 
@@ -25,7 +26,7 @@ if (!$sessionIsValid) {
 }
 
 $stmt = $conn->prepare(
-    "SELECT admin_id, full_name, email, account_status
+    "SELECT admin_id, full_name, email, role, account_status
      FROM admin_accounts
      WHERE admin_id = ?
      LIMIT 1"
@@ -42,7 +43,10 @@ if (!$admin || $admin['account_status'] !== 'active') {
     exit;
 }
 
+$admin['role'] = normalizeAdminRole($admin['role'] ?? null);
+
 $_SESSION['admin_id'] = (int)$admin['admin_id'];
 $_SESSION['admin_name'] = $admin['full_name'];
 $_SESSION['admin_email'] = $admin['email'];
+$_SESSION['admin_role'] = $admin['role'];
 $_SESSION['admin_last_activity_at'] = $now;
