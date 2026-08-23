@@ -21,12 +21,12 @@ CREATE TABLE password_recovery_requests (
     KEY idx_password_recovery_expires (expires_at),
     CONSTRAINT chk_password_recovery_email_fingerprint
         CHECK (
-            CAST(email_fingerprint AS CHAR CHARACTER SET binary)
+            email_fingerprint COLLATE utf8mb4_bin
             REGEXP '^[a-f0-9]{64}$'
         ),
     CONSTRAINT chk_password_recovery_selector_hash
         CHECK (
-            CAST(session_selector_hash AS CHAR CHARACTER SET binary)
+            session_selector_hash COLLATE utf8mb4_bin
             REGEXP '^[a-f0-9]{64}$'
         ),
     CONSTRAINT fk_password_recovery_user

@@ -19,12 +19,12 @@ CREATE TABLE student_login_attempts (
 
     CONSTRAINT chk_student_login_email_fingerprint
         CHECK (
-            CAST(email_fingerprint AS CHAR CHARACTER SET binary)
+            email_fingerprint COLLATE utf8mb4_bin
                 REGEXP '^[a-f0-9]{64}$'
         ),
     CONSTRAINT chk_student_login_ip_fingerprint
         CHECK (
-            CAST(ip_fingerprint AS CHAR CHARACTER SET binary)
+            ip_fingerprint COLLATE utf8mb4_bin
                 REGEXP '^[a-f0-9]{64}$'
         )
 ) ENGINE=InnoDB

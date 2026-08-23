@@ -8,6 +8,6 @@ ALTER TABLE password_recovery_requests
     ADD CONSTRAINT chk_password_recovery_ip_fingerprint
         CHECK (
             ip_fingerprint IS NULL
-            OR CAST(ip_fingerprint AS CHAR CHARACTER SET binary)
+            OR ip_fingerprint COLLATE utf8mb4_bin
                REGEXP '^[a-f0-9]{64}$'
         );
