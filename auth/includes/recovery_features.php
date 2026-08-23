@@ -2,18 +2,12 @@
 declare(strict_types=1);
 
 /**
- * Operational rollback switch only. Missing and malformed values fail closed.
+ * Emergency server-side opt-in only. Missing, malformed, and loosely truthy
+ * values fail closed so legacy recovery cannot be enabled accidentally.
  */
 function legacySecurityRecoveryEnabled(): bool
 {
     $configuredValue = getenv('MINDCHECK_LEGACY_SECURITY_RECOVERY_ENABLED');
-    if (!is_string($configuredValue)) {
-        return false;
-    }
 
-    return in_array(
-        strtolower(trim($configuredValue)),
-        ['1', 'true', 'on', 'yes'],
-        true
-    );
+    return is_string($configuredValue) && trim($configuredValue) === '1';
 }

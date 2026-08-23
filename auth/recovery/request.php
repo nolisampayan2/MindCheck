@@ -22,7 +22,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!$enabled) {
             clearPasswordRecoverySessionState();
             http_response_code(503);
-            $error = 'Email recovery is currently unavailable. Please use the legacy recovery option.';
+            $error = $legacyEnabled
+                ? 'Email recovery is currently unavailable. Please use the legacy recovery option.'
+                : 'Email recovery is currently unavailable. Please try again later.';
         } elseif (!validatePasswordRecoveryCsrf('request', $_POST['csrf_token'] ?? null)) {
             http_response_code(403);
             $error = 'Your recovery request could not be verified. Please try again.';
