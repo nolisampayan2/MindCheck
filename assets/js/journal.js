@@ -14,6 +14,8 @@ const selectedPrompt = document.getElementById("selectedPrompt");
 
 const promptInput = document.getElementById("promptInput");
 
+const writingTitle = document.getElementById("writingTitle");
+
 let selectedPromptText = "";
 let selectedPromptId = "";
 
@@ -66,6 +68,12 @@ if (continueBtn) {
 
     writingScreen.style.display = "block";
 
+    window.requestAnimationFrame(() => {
+        if (writingTitle) {
+            writingTitle.focus();
+        }
+    });
+
     });
 }
 
@@ -75,6 +83,8 @@ if (continueBtn) {
 // ==========================
 
 const themeButtons = document.querySelectorAll(".theme-btn");
+
+const themeInput = document.getElementById("themeInput");
 
 const themes = {
 
@@ -235,31 +245,70 @@ const themes = {
 
 };
 
+const applyTheme = themeName => {
+    const canonicalTheme = Object.prototype.hasOwnProperty.call(themes, themeName)
+        ? themeName
+        : "default";
+
+    themeButtons.forEach(button => {
+        const isActive = button.dataset.theme === canonicalTheme;
+        button.classList.toggle("active", isActive);
+        button.setAttribute("aria-pressed", String(isActive));
+    });
+
+    if (themeInput) {
+        themeInput.value = canonicalTheme;
+    }
+
+    if (writingScreen) {
+        writingScreen.dataset.theme = canonicalTheme;
+    }
+
+    const selectedTheme = themes[canonicalTheme];
+
+    for (const variable in selectedTheme) {
+        document.documentElement.style.setProperty(
+            variable,
+            selectedTheme[variable]
+        );
+    }
+};
+
 themeButtons.forEach(button => {
 
     button.addEventListener("click", () => {
-
-        themeButtons.forEach(btn => {
-            btn.classList.remove("active");
-            btn.setAttribute("aria-pressed", "false");
-        });
-
-        button.classList.add("active");
-        button.setAttribute("aria-pressed", "true");
-        document.getElementById("themeInput").value =
-    button.dataset.theme;
-
-        const selectedTheme = themes[button.dataset.theme];
-
-        for (const variable in selectedTheme) {
-
-            document.documentElement.style.setProperty(
-                variable,
-                selectedTheme[variable]
-            );
-
-        }
-
+        applyTheme(button.dataset.theme);
     });
 
 });
+
+applyTheme(themeInput ? themeInput.value : "default");
+
+
+// ==========================
+// CHARACTER COUNTER
+// ==========================
+
+const journalText = document.getElementById("journalText");
+const journalCharacterCount = document.getElementById("journalCharacterCount");
+
+const updateCharacterCount = () => {
+    if (!journalText || !journalCharacterCount) {
+        return;
+    }
+
+    const currentLength = Array.from(journalText.value).length;
+    const maximumLength = journalText.maxLength;
+
+    journalCharacterCount.textContent = `${currentLength} / ${maximumLength}`;
+    journalCharacterCount.classList.toggle(
+        "is-near-limit",
+        currentLength >= Math.floor(maximumLength * 0.9)
+    );
+};
+
+if (journalText) {
+    journalText.addEventListener("input", updateCharacterCount);
+}
+
+updateCharacterCount();

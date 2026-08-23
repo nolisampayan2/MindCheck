@@ -248,6 +248,9 @@ if (!isset($_SESSION["journal_submission_nonce"]) || !is_string($_SESSION["journ
 }
 $submissionNonce = $_SESSION["journal_submission_nonce"];
 
+$presentedTheme = isset($theme) && in_array($theme, $allowedThemes, true)
+    ? $theme
+    : "default";
 ?>
 
 <!DOCTYPE html>
@@ -373,7 +376,8 @@ $submissionNonce = $_SESSION["journal_submission_nonce"];
 
        <section
     class="writing-section"
-    id="writingScreen"<?= $formError !== null && $selectedCatalogPrompt !== null ? ' style="display: block;"' : '' ?>>
+    id="writingScreen"
+    data-theme="<?= htmlspecialchars($presentedTheme, ENT_QUOTES, "UTF-8") ?>"<?= $formError !== null && $selectedCatalogPrompt !== null ? ' style="display: block;"' : '' ?>>
 
     <form method="POST">
 
@@ -396,11 +400,11 @@ $submissionNonce = $_SESSION["journal_submission_nonce"];
     type="hidden"
     name="theme"
     id="themeInput"
-    value="<?= htmlspecialchars($theme ?? 'default') ?>">
+    value="<?= htmlspecialchars($presentedTheme, ENT_QUOTES, "UTF-8") ?>">
 
         <header class="writing-intro">
             <p class="section-tag">🌿 Your private reflection space</p>
-            <h1>Let your thoughts unfold</h1>
+            <h1 id="writingTitle" tabindex="-1">Let your thoughts unfold</h1>
             <p>Take your time. There is no perfect way to begin.</p>
         </header>
 
@@ -425,40 +429,40 @@ $submissionNonce = $_SESSION["journal_submission_nonce"];
 
             <button
                 type="button"
-                class="theme-btn active"
-                aria-pressed="true"
+                class="theme-btn<?= $presentedTheme === "default" ? " active" : "" ?>"
+                aria-pressed="<?= $presentedTheme === "default" ? "true" : "false" ?>"
                 data-theme="default">
                 🌿 Calm
             </button>
 
             <button
                 type="button"
-                class="theme-btn"
-                aria-pressed="false"
+                class="theme-btn<?= $presentedTheme === "ocean" ? " active" : "" ?>"
+                aria-pressed="<?= $presentedTheme === "ocean" ? "true" : "false" ?>"
                 data-theme="ocean">
                 🌊 Ocean
             </button>
 
             <button
                 type="button"
-                class="theme-btn"
-                aria-pressed="false"
+                class="theme-btn<?= $presentedTheme === "blossom" ? " active" : "" ?>"
+                aria-pressed="<?= $presentedTheme === "blossom" ? "true" : "false" ?>"
                 data-theme="blossom">
                 🌸 Blossom
             </button>
 
             <button
                 type="button"
-                class="theme-btn"
-                aria-pressed="false"
+                class="theme-btn<?= $presentedTheme === "dark" ? " active" : "" ?>"
+                aria-pressed="<?= $presentedTheme === "dark" ? "true" : "false" ?>"
                 data-theme="dark">
                 🌙 Dark
             </button>
 
             <button
                 type="button"
-                class="theme-btn"
-                aria-pressed="false"
+                class="theme-btn<?= $presentedTheme === "sunny" ? " active" : "" ?>"
+                aria-pressed="<?= $presentedTheme === "sunny" ? "true" : "false" ?>"
                 data-theme="sunny">
                 ☀️ Sunny
             </button>
@@ -474,8 +478,15 @@ $submissionNonce = $_SESSION["journal_submission_nonce"];
             id="journalText"
             name="journal_text"
             maxlength="<?= JOURNAL_MAX_CHARACTERS ?>"
+            aria-describedby="writingPrivacyNote journalCharacterCount"
             placeholder="Begin wherever feels natural..."><?= htmlspecialchars($journal_text ?? '') ?></textarea>
-        <p class="writing-note">Your reflection stays private to your MindCheck account.</p>
+        <div class="writing-status">
+            <p class="writing-note" id="writingPrivacyNote">Your reflection stays private to your MindCheck account.</p>
+            <output
+                class="character-counter"
+                id="journalCharacterCount"
+                for="journalText"><?= mb_strlen($journal_text ?? "") ?> / <?= JOURNAL_MAX_CHARACTERS ?></output>
+        </div>
     </div>
 
 </div>

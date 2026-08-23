@@ -1885,3 +1885,230 @@ body:has(#promptScreen:not([style*="display: none"])) .back-dashboard:hover {
     margin-top: 18px;
   }
 }
+
+/* ==========================
+   DIGITAL-PAPER REFINEMENT
+   Presentation-only overrides for the text-writing stage.
+========================== */
+
+#writingScreen[data-theme="default"] {
+  --writing-paper-tint: rgba(255, 253, 245, 0.97);
+  --writing-rule: rgba(86, 113, 81, 0.24);
+  --writing-control-bg: #f2f6ed;
+  --writing-control-text: #40583b;
+  --writing-control-border: #9bad94;
+}
+
+#writingScreen[data-theme="ocean"] {
+  --writing-paper-tint: rgba(248, 253, 255, 0.97);
+  --writing-rule: rgba(50, 117, 150, 0.21);
+  --writing-control-bg: #e8f5fa;
+  --writing-control-text: #285d78;
+  --writing-control-border: #7eafc5;
+}
+
+#writingScreen[data-theme="blossom"] {
+  --writing-paper-tint: rgba(255, 249, 252, 0.97);
+  --writing-rule: rgba(158, 91, 117, 0.2);
+  --writing-control-bg: #f9eaf0;
+  --writing-control-text: #75465a;
+  --writing-control-border: #c18ca1;
+}
+
+#writingScreen[data-theme="dark"] {
+  --writing-paper-tint: rgba(37, 39, 57, 0.97);
+  --writing-rule: rgba(190, 183, 239, 0.22);
+  --writing-control-bg: #41425f;
+  --writing-control-text: #f3f0fb;
+  --writing-control-border: #8580be;
+}
+
+#writingScreen[data-theme="sunny"] {
+  --writing-paper-tint: rgba(255, 252, 241, 0.97);
+  --writing-rule: rgba(166, 111, 35, 0.21);
+  --writing-control-bg: #fbf0d2;
+  --writing-control-text: #74501d;
+  --writing-control-border: #c9a461;
+}
+
+.journal-container {
+  min-height: calc(100dvh - 125px);
+}
+
+.journal-container:has(#writingScreen[style*="display: block"]) {
+  min-height: auto;
+}
+
+#writingScreen .writing-intro h1 {
+  scroll-margin-top: 130px;
+}
+
+#writingScreen .writing-intro h1:focus {
+  outline: none;
+}
+
+#writingScreen .journal-paper,
+#writingScreen .journal-paper:has(.theme-btn.active) {
+  background: var(--writing-paper-tint);
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--paper-border));
+  box-shadow:
+    0 18px 48px color-mix(in srgb, var(--accent) 12%, transparent),
+    inset 0 1px rgba(255, 255, 255, 0.38);
+}
+
+#writingScreen .selected-prompt {
+  padding: 2px 0 3px 18px;
+  border-left-color: color-mix(in srgb, var(--accent) 58%, transparent);
+}
+
+#writingScreen .selected-prompt h2 {
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0.005em;
+}
+
+#writingScreen .theme-btn.active {
+  border-color: var(--writing-control-border);
+  background: var(--writing-control-bg);
+  color: var(--writing-control-text);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--writing-control-border) 30%, transparent);
+}
+
+#writingScreen .theme-btn:focus-visible {
+  outline-color: var(--accent);
+}
+
+#writingScreen .writing-canvas {
+  position: relative;
+}
+
+#writingScreen #journalText {
+  min-height: clamp(270px, 34vh, 370px);
+  line-height: 1.82;
+  background-color: var(--writing-paper-tint);
+  background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent calc(1.82em - 1px),
+      var(--writing-rule) calc(1.82em - 1px),
+      var(--writing-rule) 1.82em
+    );
+  background-attachment: local;
+  background-position: 0 0;
+  caret-color: var(--accent);
+}
+
+#writingScreen #journalText:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 54%, transparent);
+  outline-offset: 8px;
+}
+
+#writingScreen .writing-status {
+  width: 100%;
+  max-width: 72ch;
+  margin: 14px auto 0;
+  padding-top: 12px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  border-top: 1px solid color-mix(in srgb, var(--paper-border) 54%, transparent);
+}
+
+#writingScreen .writing-note {
+  max-width: none;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 0.74rem;
+}
+
+#writingScreen .character-counter {
+  flex: 0 0 auto;
+  color: var(--text-light);
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  transition: color 180ms ease;
+}
+
+#writingScreen .character-counter.is-near-limit {
+  color: var(--accent-hover);
+}
+
+#writingScreen .form-error {
+  max-width: 940px;
+  margin: 0 auto 18px;
+  padding: 13px 16px;
+  border: 1px solid color-mix(in srgb, #a54840 48%, var(--paper-border));
+  border-left: 4px solid #a54840;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--writing-paper-tint) 90%, #f4d7d2);
+  color: color-mix(in srgb, var(--text) 82%, #7e2721);
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.55;
+}
+
+@media (max-height: 700px) {
+  .journal-container {
+    align-items: flex-start;
+    padding-top: 24px;
+  }
+}
+
+@media (max-width: 700px) {
+  .journal-container {
+    min-height: calc(100dvh - 104px);
+  }
+
+  #writingScreen #journalText {
+    min-height: clamp(260px, 40vh, 360px);
+    line-height: 1.78;
+    background-image:
+      repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent calc(1.78em - 1px),
+        var(--writing-rule) calc(1.78em - 1px),
+        var(--writing-rule) 1.78em
+      );
+  }
+}
+
+@media (max-width: 520px) {
+  #writingScreen .writing-status {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 7px;
+  }
+
+  #writingScreen .character-counter {
+    align-self: flex-end;
+  }
+}
+
+@media (max-width: 480px) {
+  #writingScreen .selected-prompt {
+    padding-left: 13px;
+  }
+
+  #writingScreen .writing-status {
+    gap: 7px;
+  }
+
+  #writingScreen #journalText {
+    min-height: clamp(245px, 38vh, 330px);
+  }
+
+  #writingScreen #journalText:focus-visible {
+    outline-offset: 5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #writingScreen .character-counter {
+    transition: none;
+  }
+}
