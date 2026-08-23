@@ -64,6 +64,9 @@ function adminUsersPageUrl(int $page, string $search, string $gender): string
                 <span class="nav-icon" aria-hidden="true">◇</span><span>Announcements</span>
             </a>
             <a class="nav-item" href="<?= htmlspecialchars(adminUrl('content.php'), ENT_QUOTES, 'UTF-8') ?>"><span class="nav-icon" aria-hidden="true">▤</span><span>Content</span></a>
+            <?php if (adminIsSuperAdmin($admin)): ?>
+                <a class="nav-item" href="<?= htmlspecialchars(adminUrl('admins.php'), ENT_QUOTES, 'UTF-8') ?>"><span class="nav-icon" aria-hidden="true">&#9881;</span><span>Admin Management</span></a>
+            <?php endif; ?>
             <span class="nav-item is-placeholder" aria-disabled="true" title="Coming in a future admin batch"><span class="nav-icon" aria-hidden="true">▥</span><span>Reports</span><small>Soon</small></span>
         </nav>
         <div class="sidebar-footer">

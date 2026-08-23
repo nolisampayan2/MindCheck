@@ -1,0 +1,81 @@
+.admin-directory-page {
+    --directory-sage: #5f7862;
+    --directory-sage-dark: #405844;
+    --directory-sage-soft: #e8efe5;
+    --directory-cream: #fffdf8;
+    --directory-clay-soft: #f4e6da;
+    --directory-border: #e3dccf;
+    --directory-muted: #74766d;
+}
+
+.admin-directory-main { display: grid; gap: 1rem; }
+.admin-directory-hero { margin-bottom: 0; }
+.admin-directory-mark { display: flex; width: 112px; height: 82px; align-items: end; justify-content: center; gap: 0.45rem; padding: 0.85rem; background: rgba(255, 253, 248, 0.6); border-radius: 24px; }
+.admin-directory-mark span { width: 20px; background: #849880; border-radius: 999px 999px 6px 6px; }
+.admin-directory-mark span:nth-child(1) { height: 45%; }
+.admin-directory-mark span:nth-child(2) { height: 76%; background: #c49569; }
+.admin-directory-mark span:nth-child(3) { height: 58%; background: #d2b26f; }
+
+.admin-directory-card { padding: clamp(1rem, 2vw, 1.5rem); background: linear-gradient(150deg, var(--directory-cream) 70%, #eef4eb); }
+.admin-directory-card-header h2 { margin: 0.15rem 0 0; font-family: Georgia, serif; font-size: 1.45rem; }
+.admin-count-badge, .you-badge { display: inline-flex; align-items: center; border-radius: 999px; font-weight: 800; }
+.admin-count-badge { padding: 0.38rem 0.7rem; color: var(--directory-sage-dark); background: var(--directory-sage-soft); font-size: 0.7rem; }
+.you-badge { margin-left: 0.3rem; padding: 0.16rem 0.42rem; color: #77523a; background: var(--directory-clay-soft); font-family: inherit; font-size: 0.6rem; vertical-align: middle; }
+
+.admin-directory-table-wrap { overflow-x: auto; border: 1px solid var(--directory-border); border-radius: 16px; }
+.admin-directory-table-wrap:focus-visible { outline: 3px solid #c58b58; outline-offset: 3px; }
+.admin-directory-table { width: 100%; min-width: 850px; border-collapse: collapse; background: #fff; }
+.admin-directory-table th, .admin-directory-table td { padding: 0.9rem; border-bottom: 1px solid #eee9df; text-align: left; vertical-align: middle; }
+.admin-directory-table th { color: #59635b; background: linear-gradient(180deg, #edf3ec, #f6f3ed); font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.admin-directory-table td { color: #50534b; font-size: 0.78rem; }
+.admin-directory-table tbody tr:last-child td { border-bottom: 0; }
+.admin-directory-table tbody tr.is-current { background: #faf8f1; }
+
+.admin-person { display: flex; min-width: 230px; align-items: center; gap: 0.7rem; }
+.admin-person > span:last-child { display: grid; min-width: 0; gap: 0.12rem; }
+.admin-person strong { color: #38463a; overflow-wrap: anywhere; }
+.admin-person > span > small { color: var(--directory-muted); overflow-wrap: anywhere; }
+.directory-avatar { display: grid; width: 40px; height: 40px; place-items: center; flex: 0 0 auto; color: #fff; background: var(--directory-sage); border-radius: 13px; font-weight: 800; }
+
+.role-badge, .status-badge { display: inline-flex; min-height: 28px; align-items: center; padding: 0.25rem 0.58rem; border-radius: 999px; font-size: 0.68rem; font-weight: 800; white-space: nowrap; }
+.role-badge--super { color: #77523a; background: #f4e6da; }
+.role-badge--admin { color: #405844; background: #e8efe5; }
+.status-badge { gap: 0.35rem; }
+.status-badge > span { width: 7px; height: 7px; border-radius: 50%; }
+.status-badge--active { color: #356044; background: #e4f1e5; }
+.status-badge--active > span { background: #4f8a61; }
+.status-badge--disabled { color: #6f6860; background: #ece9e4; }
+.status-badge--disabled > span { background: #948b80; }
+
+.admin-directory-mobile-list { display: none; }
+.admin-directory-empty { display: grid; min-height: 250px; place-items: center; align-content: center; padding: 2rem; color: var(--directory-muted); background: #f8f5ee; border: 1px dashed #d8d0c3; border-radius: 18px; text-align: center; }
+.admin-directory-empty > span { display: grid; width: 54px; height: 54px; place-items: center; margin-bottom: 0.7rem; color: #fff; background: var(--directory-sage); border-radius: 18px; font-weight: 800; }
+.admin-directory-empty h3 { margin: 0; color: #3f493f; font-family: Georgia, serif; }
+.admin-directory-empty p { max-width: 30rem; margin: 0.4rem 0 0; }
+
+@media (max-width: 700px) {
+    .admin-directory-mark { display: none; }
+    .admin-directory-table-wrap { display: none; }
+    .admin-directory-mobile-list { display: grid; gap: 0.75rem; }
+    .admin-account-card { padding: 1rem; background: #fff; border: 1px solid var(--directory-border); border-radius: 16px; box-shadow: 0 7px 18px rgba(68, 58, 46, 0.055); }
+    .admin-account-card.is-current { background: linear-gradient(145deg, #fff, #eef5ee); }
+    .admin-account-card header { display: flex; min-width: 0; align-items: center; gap: 0.7rem; padding-bottom: 0.8rem; border-bottom: 1px solid #eee9df; }
+    .admin-account-card header > div { min-width: 0; }
+    .admin-account-card h3 { margin: 0; color: #38463a; font-family: Georgia, serif; font-size: 1rem; overflow-wrap: anywhere; }
+    .admin-account-card header p { margin: 0.12rem 0 0; color: var(--directory-muted); font-size: 0.72rem; overflow-wrap: anywhere; }
+    .admin-account-card dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem; margin: 0; padding-top: 0.85rem; }
+    .admin-account-card dt { margin-bottom: 0.2rem; color: #85877f; font-size: 0.62rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; }
+    .admin-account-card dd { margin: 0; color: #4b4f48; font-size: 0.74rem; font-weight: 700; overflow-wrap: anywhere; }
+}
+
+@media (max-width: 440px) {
+    .admin-directory-main { gap: 0.65rem; }
+    .admin-directory-card { width: 100%; min-width: 0; padding: 0.7rem; }
+    .admin-directory-card-header h2 { font-size: 1.2rem; }
+    .admin-account-card { padding: 0.85rem; }
+    .admin-account-card dl { grid-template-columns: 1fr; gap: 0.7rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .admin-directory-page *, .admin-directory-page *::before, .admin-directory-page *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+}
