@@ -333,6 +333,19 @@ body:has(#promptScreen:not([style*="display: none"])) .back-dashboard:hover {
     box-shadow 200ms ease, transform 200ms ease;
 }
 
+.prompt-selection-error {
+  max-width: 720px;
+  margin: 0 auto 18px;
+  padding: 12px 15px;
+  border: 1px solid #e3b8ae;
+  border-radius: 12px;
+  background: #fff1ed;
+  color: #8b3f35;
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: left;
+}
+
 .prompt-card > span:last-child {
   min-width: 0;
   color: var(--text-light);

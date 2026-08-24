@@ -31,6 +31,7 @@ $appBasePath = dirname(adminUrl());
     <title>Journal Prompts | MindCheck Admin</title>
     <link rel="stylesheet" href="<?= htmlspecialchars($appBasePath . '/assets/css/admin/dashboard.css', ENT_QUOTES, 'UTF-8') ?>">
     <link rel="stylesheet" href="<?= htmlspecialchars($appBasePath . '/assets/css/admin/content.css', ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="stylesheet" href="<?= htmlspecialchars($appBasePath . '/assets/css/student-feedback.css', ENT_QUOTES, 'UTF-8') ?>">
 </head>
 <body class="admin-content-page">
 <a class="skip-link" href="#main-content">Skip to prompt management</a>
@@ -86,7 +87,7 @@ $appBasePath = dirname(adminUrl());
                                     <?php foreach ([['move_up','Move up',$index === 0],['move_down','Move down',$index === count($prompts)-1],[$prompt['status']==='active'?'deactivate':'activate',$prompt['status']==='active'?'Deactivate':'Activate',false]] as [$action,$label,$disabled]): ?>
                                         <form method="POST" action="<?= htmlspecialchars(adminUrl('content_prompt_action.php'), ENT_QUOTES, 'UTF-8') ?>">
                                             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"><input type="hidden" name="prompt_id" value="<?= $prompt['prompt_id'] ?>"><input type="hidden" name="action" value="<?= $action ?>">
-                                            <button class="content-action content-action--<?= htmlspecialchars($action, ENT_QUOTES, 'UTF-8') ?>" type="submit" <?= $disabled ? 'disabled' : '' ?>><?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?></button>
+                                            <button class="content-action content-action--<?= htmlspecialchars($action, ENT_QUOTES, 'UTF-8') ?>" type="submit" <?= $disabled ? 'disabled' : '' ?><?= $action === 'deactivate' ? ' data-admin-confirm data-confirm-title="Deactivate ' . htmlspecialchars($prompt['title'], ENT_QUOTES, 'UTF-8') . '?" data-confirm-description="Students will no longer be able to choose this prompt for new journal entries. Existing entries will not be changed." data-confirm-label="Deactivate prompt"' : '' ?>><?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?></button>
                                         </form>
                                     <?php endforeach; ?>
                                 </div></td>
@@ -107,7 +108,7 @@ $appBasePath = dirname(adminUrl());
                                     <?php foreach ([['move_up','Move Up',$index === 0],['move_down','Move Down',$index === count($prompts)-1],[$prompt['status']==='active'?'deactivate':'activate',$prompt['status']==='active'?'Deactivate':'Activate',false]] as [$action,$label,$disabled]): ?>
                                         <form method="POST" action="<?= htmlspecialchars(adminUrl('content_prompt_action.php'), ENT_QUOTES, 'UTF-8') ?>">
                                             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"><input type="hidden" name="prompt_id" value="<?= $prompt['prompt_id'] ?>"><input type="hidden" name="action" value="<?= $action ?>">
-                                            <button class="content-action content-action--<?= htmlspecialchars($action, ENT_QUOTES, 'UTF-8') ?>" type="submit" <?= $disabled ? 'disabled' : '' ?>><?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?></button>
+                                            <button class="content-action content-action--<?= htmlspecialchars($action, ENT_QUOTES, 'UTF-8') ?>" type="submit" <?= $disabled ? 'disabled' : '' ?><?= $action === 'deactivate' ? ' data-admin-confirm data-confirm-title="Deactivate ' . htmlspecialchars($prompt['title'], ENT_QUOTES, 'UTF-8') . '?" data-confirm-description="Students will no longer be able to choose this prompt for new journal entries. Existing entries will not be changed." data-confirm-label="Deactivate prompt"' : '' ?>><?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?></button>
                                         </form>
                                     <?php endforeach; ?>
                                 </div>
@@ -119,6 +120,8 @@ $appBasePath = dirname(adminUrl());
         </main>
     </div>
 </div>
+<?php require __DIR__ . '/includes/admin_confirmation_dialog.php'; ?>
 <script src="<?= htmlspecialchars($appBasePath . '/assets/js/admin/dashboard.js', ENT_QUOTES, 'UTF-8') ?>" defer></script>
+<script src="<?= htmlspecialchars($appBasePath . '/assets/js/admin/admin-confirmation.js', ENT_QUOTES, 'UTF-8') ?>" defer></script>
 </body>
 </html>

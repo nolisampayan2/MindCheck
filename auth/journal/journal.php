@@ -314,13 +314,17 @@ $presentedTheme = isset($theme) && in_array($theme, $allowedThemes, true)
                 A moment for yourself
             </p>
 
-            <h1>
+            <h1 id="promptSelectionHeading">
                 What would you like to reflect on today?
             </h1>
 
             <p class="prompt-description">
                 Choose a prompt that feels right for you.
                 There is no right or wrong answer.
+            </p>
+
+            <p class="prompt-selection-error form-error" id="promptSelectionError" role="alert" hidden>
+                Choose a reflection prompt before continuing.
             </p>
 
 
@@ -332,7 +336,12 @@ $presentedTheme = isset($theme) && in_array($theme, $allowedThemes, true)
                 </p>
             <?php endif; ?>
 
-            <div class="prompt-grid">
+            <div
+                class="prompt-grid"
+                id="promptSelectionGroup"
+                role="group"
+                aria-labelledby="promptSelectionHeading"
+                aria-describedby="promptSelectionError">
                 <?php if ($activePrompts !== []): ?>
                     <?php foreach ($activePrompts as $catalogPrompt): ?>
                         <button
@@ -366,8 +375,7 @@ $presentedTheme = isset($theme) && in_array($theme, $allowedThemes, true)
                 <button
                     type="button"
                     class="continue-btn"
-                    id="continueBtn"
-                    disabled>
+                    id="continueBtn">
                     Continue →
                 </button>
             <?php endif; ?>

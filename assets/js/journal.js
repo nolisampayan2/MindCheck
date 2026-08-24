@@ -6,6 +6,8 @@ const promptCards = document.querySelectorAll(".prompt-card");
 
 const continueBtn = document.getElementById("continueBtn");
 
+const promptSelectionError = document.getElementById("promptSelectionError");
+
 const promptScreen = document.getElementById("promptScreen");
 
 const writingScreen = document.getElementById("writingScreen");
@@ -40,6 +42,10 @@ promptCards.forEach(card => {
         selectedPromptId = card.dataset.promptId;
         continueBtn.disabled = false;
 
+        if (promptSelectionError) {
+            promptSelectionError.hidden = true;
+        }
+
     });
 
 });
@@ -54,7 +60,25 @@ if (continueBtn) {
 
     if (selectedPromptText === "" || selectedPromptId === "") {
 
-        alert("Please choose a reflection prompt first.");
+        if (promptSelectionError) {
+            promptSelectionError.hidden = false;
+            const prefersReducedMotion = window.matchMedia(
+                "(prefers-reduced-motion: reduce)"
+            ).matches;
+
+            promptSelectionError.scrollIntoView({
+                behavior: prefersReducedMotion ? "auto" : "smooth",
+                block: "center",
+                inline: "nearest"
+            });
+        }
+
+        const firstPromptCard = promptCards.item(0);
+        if (firstPromptCard instanceof HTMLElement) {
+            window.requestAnimationFrame(() => {
+                firstPromptCard.focus({ preventScroll: true });
+            });
+        }
 
         return;
 

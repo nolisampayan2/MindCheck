@@ -46,6 +46,7 @@ function adminAnnouncementDate(?string $value): string
     <title>Announcements | MindCheck Admin</title>
     <link rel="stylesheet" href="<?= htmlspecialchars($appBasePath . '/assets/css/admin/dashboard.css', ENT_QUOTES, 'UTF-8') ?>">
     <link rel="stylesheet" href="<?= htmlspecialchars($appBasePath . '/assets/css/admin/announcements.css', ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="stylesheet" href="<?= htmlspecialchars($appBasePath . '/assets/css/student-feedback.css', ENT_QUOTES, 'UTF-8') ?>">
 </head>
 <body class="admin-announcements-page">
 <a class="skip-link" href="#main-content">Skip to announcements</a>
@@ -139,7 +140,7 @@ function adminAnnouncementDate(?string $value): string
                                                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
                                                 <input type="hidden" name="announcement_id" value="<?= $announcement['announcement_id'] ?>">
                                                 <input type="hidden" name="action" value="<?= htmlspecialchars($action, ENT_QUOTES, 'UTF-8') ?>">
-                                                <button class="announcement-action announcement-action--<?= htmlspecialchars($action, ENT_QUOTES, 'UTF-8') ?>" type="submit"><?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?></button>
+                                                <button class="announcement-action announcement-action--<?= htmlspecialchars($action, ENT_QUOTES, 'UTF-8') ?>" type="submit"<?= $action === 'publish' ? ' data-admin-confirm data-confirm-title="Publish ' . htmlspecialchars($announcement['title'], ENT_QUOTES, 'UTF-8') . '?" data-confirm-description="This announcement will become visible to students immediately." data-confirm-label="Publish announcement"' : '' ?>><?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?></button>
                                             </form>
                                         <?php endforeach; ?>
                                     </div></td>
@@ -172,7 +173,7 @@ function adminAnnouncementDate(?string $value): string
                                             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
                                             <input type="hidden" name="announcement_id" value="<?= $announcement['announcement_id'] ?>">
                                             <input type="hidden" name="action" value="<?= htmlspecialchars($action, ENT_QUOTES, 'UTF-8') ?>">
-                                            <button class="announcement-action announcement-action--<?= htmlspecialchars($action, ENT_QUOTES, 'UTF-8') ?>" type="submit"><?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?></button>
+                                            <button class="announcement-action announcement-action--<?= htmlspecialchars($action, ENT_QUOTES, 'UTF-8') ?>" type="submit"<?= $action === 'publish' ? ' data-admin-confirm data-confirm-title="Publish ' . htmlspecialchars($announcement['title'], ENT_QUOTES, 'UTF-8') . '?" data-confirm-description="This announcement will become visible to students immediately." data-confirm-label="Publish announcement"' : '' ?>><?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?></button>
                                         </form>
                                     <?php endforeach; ?>
                                 </div>
@@ -192,6 +193,8 @@ function adminAnnouncementDate(?string $value): string
         </main>
     </div>
 </div>
+<?php require __DIR__ . '/includes/admin_confirmation_dialog.php'; ?>
 <script src="<?= htmlspecialchars($appBasePath . '/assets/js/admin/dashboard.js', ENT_QUOTES, 'UTF-8') ?>" defer></script>
+<script src="<?= htmlspecialchars($appBasePath . '/assets/js/admin/admin-confirmation.js', ENT_QUOTES, 'UTF-8') ?>" defer></script>
 </body>
 </html>
