@@ -104,6 +104,7 @@ $creativeSubmissionNonce = $_SESSION['creative_journal_submission_nonce'];
                 <div class="primary-tool-strip" role="toolbar" aria-label="Creative journal tools">
                     <div class="drawing-tool-group" role="group" aria-label="Drawing tool">
                         <button type="button" id="drawingPen" aria-label="Pen tool" aria-pressed="true">✏️ <span>Pen</span></button>
+                        <button type="button" id="drawingHighlighter" aria-label="Highlighter tool" aria-pressed="false">🖍️ <span>Highlighter</span></button>
                         <button type="button" id="drawingEraser" aria-label="Eraser tool" aria-pressed="false">◻️ <span>Eraser</span></button>
                     </div>
 
@@ -165,6 +166,12 @@ $creativeSubmissionNonce = $_SESSION['creative_journal_submission_nonce'];
                 >
                     Your browser does not support the drawing canvas.
                 </canvas>
+                <canvas
+                    id="creativeCanvasPreview"
+                    width="1200"
+                    height="1600"
+                    aria-hidden="true"
+                ></canvas>
             </div>
 
             <div class="workspace-footer">

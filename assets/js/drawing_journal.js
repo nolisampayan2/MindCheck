@@ -2,7 +2,9 @@
 
 document.addEventListener("DOMContentLoaded", () => {
   const canvas = document.getElementById("creativeCanvas");
+  const previewCanvas = document.getElementById("creativeCanvasPreview");
   const penButton = document.getElementById("drawingPen");
+  const highlighterButton = document.getElementById("drawingHighlighter");
   const eraserButton = document.getElementById("drawingEraser");
   const colorInput = document.getElementById("drawingColor");
   const sizeInput = document.getElementById("drawingBrushSize");
@@ -23,7 +25,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (
     !(canvas instanceof HTMLCanvasElement) ||
+    !(previewCanvas instanceof HTMLCanvasElement) ||
     !(penButton instanceof HTMLButtonElement) ||
+    !(highlighterButton instanceof HTMLButtonElement) ||
     !(eraserButton instanceof HTMLButtonElement) ||
     !(colorInput instanceof HTMLInputElement) ||
     !(sizeInput instanceof HTMLInputElement) ||
@@ -43,12 +47,13 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   const context = canvas.getContext("2d", { alpha: true });
+  const previewContext = previewCanvas.getContext("2d", { alpha: true });
   const baselineCanvas = document.createElement("canvas");
   baselineCanvas.width = canvas.width;
   baselineCanvas.height = canvas.height;
   const baselineContext = baselineCanvas.getContext("2d", { alpha: true });
 
-  if (!context || !baselineContext) {
+  if (!context || !previewContext || !baselineContext) {
     return;
   }
 
@@ -56,6 +61,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const MAX_POINTS_PER_STROKE = 6000;
   const MIN_POINT_DISTANCE = 1.25;
   const MAX_EXPORT_BYTES = 2 * 1024 * 1024;
+  const HIGHLIGHTER_DEFAULT_SIZE = 24;
+  const HIGHLIGHTER_OPACITY = 0.3;
   const THEME_KEYS = ["plain", "calm", "ocean", "blossom", "dark", "sunny"];
   const STYLE_KEYS = ["blank", "lined", "dotted", "grid"];
   const THEME_IMAGE_URLS = Object.fromEntries(
@@ -84,6 +91,8 @@ document.addEventListener("DOMContentLoaded", () => {
   let themeAdjustedColor = false;
   let hasFlattenedHistory = false;
   let hasUnsavedChanges = false;
+  let standardToolSize = Number(sizeInput.value);
+  let highlighterToolSize = HIGHLIGHTER_DEFAULT_SIZE;
 
   const loadThemeImage = (themeKey) => new Promise((resolve) => {
     const image = new Image();
@@ -116,7 +125,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const applyAction = (target, action) => {
     if (action.type === "clear") {
-      target.clearRect(0, 0, canvas.width, canvas.height);
+      target.clearRect(0, 0, target.canvas.width, target.canvas.height);
       return;
     }
 
@@ -125,8 +134,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     target.save();
-    target.globalCompositeOperation =
-      action.tool === "eraser" ? "destination-out" : "source-over";
+    target.globalCompositeOperation = action.compositeOperation
+      || (action.tool === "eraser" ? "destination-out" : "source-over");
+    target.globalAlpha = Number.isFinite(action.opacity) ? action.opacity : 1;
     target.strokeStyle = action.color;
     target.fillStyle = action.color;
     target.lineWidth = action.size;
@@ -167,8 +177,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const updateControls = () => {
     penButton.setAttribute("aria-pressed", String(activeTool === "pen"));
+    highlighterButton.setAttribute("aria-pressed", String(activeTool === "highlighter"));
     eraserButton.setAttribute("aria-pressed", String(activeTool === "eraser"));
     canvas.classList.toggle("is-erasing", activeTool === "eraser");
+    canvas.classList.toggle("is-highlighting", activeTool === "highlighter");
     undoButton.disabled = history.length === 0;
     redoButton.disabled = redoHistory.length === 0;
     clearButton.disabled = !hasDrawingContent;
@@ -356,6 +368,17 @@ document.addEventListener("DOMContentLoaded", () => {
     updateControls();
   };
 
+  const clearStrokePreview = () => {
+    previewContext.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+  };
+
+  const renderHighlighterPreview = () => {
+    clearStrokePreview();
+    if (activeStroke?.tool === "highlighter") {
+      applyAction(previewContext, activeStroke);
+    }
+  };
+
   const flattenOldestAction = () => {
     if (history.length <= MAX_HISTORY_ACTIONS) {
       return;
@@ -413,6 +436,10 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     activeStroke.points.push(point);
+    if (activeStroke.tool === "highlighter") {
+      return;
+    }
+
     applyAction(context, {
       ...activeStroke,
       points: [previousPoint, point],
@@ -427,6 +454,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const completedStroke = activeStroke;
     activePointerId = null;
     activeStroke = null;
+    clearStrokePreview();
 
     if (canvas.hasPointerCapture(event.pointerId)) {
       canvas.releasePointerCapture(event.pointerId);
@@ -447,6 +475,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const pointerId = activePointerId;
     activePointerId = null;
     activeStroke = null;
+    clearStrokePreview();
     if (canvas.hasPointerCapture(pointerId)) {
       canvas.releasePointerCapture(pointerId);
     }
@@ -467,9 +496,15 @@ document.addEventListener("DOMContentLoaded", () => {
       tool: activeTool,
       color: colorInput.value,
       size: Number(sizeInput.value),
+      opacity: activeTool === "highlighter" ? HIGHLIGHTER_OPACITY : 1,
+      compositeOperation: activeTool === "eraser" ? "destination-out" : "source-over",
       points: [point],
     };
-    applyAction(context, activeStroke);
+    if (activeTool === "highlighter") {
+      renderHighlighterPreview();
+    } else {
+      applyAction(context, activeStroke);
+    }
   });
 
   canvas.addEventListener("pointermove", (event) => {
@@ -483,6 +518,9 @@ document.addEventListener("DOMContentLoaded", () => {
         ? event.getCoalescedEvents()
         : [event];
     events.forEach(appendPoint);
+    if (activeStroke.tool === "highlighter") {
+      renderHighlighterPreview();
+    }
   });
 
   canvas.addEventListener("pointerup", (event) => finishStroke(event));
@@ -499,15 +537,26 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  penButton.addEventListener("click", () => {
-    activeTool = "pen";
-    updateControls();
-  });
+  const selectDrawingTool = (tool) => {
+    if (activeTool === "highlighter") {
+      highlighterToolSize = Number(sizeInput.value);
+    } else {
+      standardToolSize = Number(sizeInput.value);
+    }
 
-  eraserButton.addEventListener("click", () => {
-    activeTool = "eraser";
+    activeTool = tool;
+    sizeInput.value = String(
+      activeTool === "highlighter" ? highlighterToolSize : standardToolSize
+    );
+    updateSizeControls();
     updateControls();
-  });
+  };
+
+  penButton.addEventListener("click", () => selectDrawingTool("pen"));
+
+  highlighterButton.addEventListener("click", () => selectDrawingTool("highlighter"));
+
+  eraserButton.addEventListener("click", () => selectDrawingTool("eraser"));
 
   document.querySelectorAll('input[name="paper"]').forEach((themeChoice) => {
     themeChoice.addEventListener("change", () => {
@@ -556,11 +605,23 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       sizeInput.value = preset.dataset.size;
+      if (activeTool === "highlighter") {
+        highlighterToolSize = Number(sizeInput.value);
+      } else {
+        standardToolSize = Number(sizeInput.value);
+      }
       updateSizeControls();
     });
   });
 
-  sizeInput.addEventListener("input", updateSizeControls);
+  sizeInput.addEventListener("input", () => {
+    if (activeTool === "highlighter") {
+      highlighterToolSize = Number(sizeInput.value);
+    } else {
+      standardToolSize = Number(sizeInput.value);
+    }
+    updateSizeControls();
+  });
 
   undoButton.addEventListener("click", undo);
 

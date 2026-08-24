@@ -613,6 +613,16 @@ body {
   cursor: crosshair;
 }
 
+#creativeCanvasPreview {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
 #creativeCanvas.is-erasing {
   cursor: cell;
 }
@@ -897,14 +907,10 @@ body {
   }
 }
 
-@media (max-width: 480px) {
-  .paper-options:not(.paper-style-options) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
+@media (max-width: 560px) {
   .primary-tool-strip {
     display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-columns: minmax(0, 1fr);
     gap: 4px;
     overflow-x: visible;
     padding-bottom: 0;
@@ -918,7 +924,7 @@ body {
   }
 
   .drawing-tool-group {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .history-tool-group {
@@ -937,6 +943,12 @@ body {
 
   .primary-tool-strip button span {
     font-size: 0.7rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .paper-options:not(.paper-style-options) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .color-palette {
