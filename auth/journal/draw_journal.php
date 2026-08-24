@@ -117,15 +117,40 @@ $creativeSubmissionNonce = $_SESSION['creative_journal_submission_nonce'];
                 <div class="contextual-settings" role="group" aria-label="Pen and eraser settings">
                     <p class="contextual-settings-label">Tool settings</p>
                     <div class="contextual-settings-controls">
-                        <label class="field-control color-control">
-                            <span>Color</span>
-                            <input type="color" id="drawingColor" value="#6f4e37" aria-label="Drawing color">
-                        </label>
+                        <div class="setting-row color-setting-row" role="group" aria-labelledby="drawingColorLabel">
+                            <span class="setting-label" id="drawingColorLabel">Color</span>
+                            <div class="color-palette" role="group" aria-label="Preset drawing colors">
+                                <button type="button" class="color-swatch" data-color="#6f4e37" aria-label="Brown" aria-pressed="true" style="--swatch-color: #6f4e37"></button>
+                                <button type="button" class="color-swatch" data-color="#c94c4c" aria-label="Red" aria-pressed="false" style="--swatch-color: #c94c4c"></button>
+                                <button type="button" class="color-swatch" data-color="#d97732" aria-label="Orange" aria-pressed="false" style="--swatch-color: #d97732"></button>
+                                <button type="button" class="color-swatch" data-color="#4f7d52" aria-label="Green" aria-pressed="false" style="--swatch-color: #4f7d52"></button>
+                                <button type="button" class="color-swatch" data-color="#397ea3" aria-label="Blue" aria-pressed="false" style="--swatch-color: #397ea3"></button>
+                                <button type="button" class="color-swatch" data-color="#7656a8" aria-label="Purple" aria-pressed="false" style="--swatch-color: #7656a8"></button>
+                                <button type="button" class="color-swatch" data-color="#30334a" aria-label="Charcoal" aria-pressed="false" style="--swatch-color: #30334a"></button>
+                                <button type="button" class="color-swatch" data-color="#f1eff7" aria-label="Cream" aria-pressed="false" style="--swatch-color: #f1eff7"></button>
+                            </div>
+                            <label class="custom-color-control" id="customColorControl">
+                                <input type="color" id="drawingColor" value="#6f4e37" aria-label="More drawing colors">
+                                <span>More colors</span>
+                            </label>
+                            <output class="setting-value color-value" id="drawingColorValue" for="drawingColor">#6F4E37</output>
+                        </div>
 
-                        <label class="field-control brush-control">
-                            <span>Size</span>
-                            <input type="range" id="drawingBrushSize" min="4" max="64" value="12" aria-label="Brush size">
-                        </label>
+                        <div class="setting-row size-setting-row" role="group" aria-labelledby="drawingSizeLabel">
+                            <span class="setting-label" id="drawingSizeLabel">Brush size</span>
+                            <div class="size-presets" role="group" aria-label="Brush size presets">
+                                <button type="button" class="size-preset" data-size="4" aria-pressed="false">Fine</button>
+                                <button type="button" class="size-preset" data-size="8" aria-pressed="false">Small</button>
+                                <button type="button" class="size-preset" data-size="12" aria-pressed="true">Medium</button>
+                                <button type="button" class="size-preset" data-size="24" aria-pressed="false">Large</button>
+                                <button type="button" class="size-preset" data-size="48" aria-label="Extra Large" aria-pressed="false">XL</button>
+                            </div>
+                            <label class="brush-control">
+                                <span>Fine tune</span>
+                                <input type="range" id="drawingBrushSize" min="4" max="64" value="12" aria-label="Fine tune brush size" aria-describedby="drawingBrushSizeValue">
+                            </label>
+                            <output class="setting-value size-value" id="drawingBrushSizeValue" for="drawingBrushSize">12 px</output>
+                        </div>
                     </div>
                 </div>
             </div>

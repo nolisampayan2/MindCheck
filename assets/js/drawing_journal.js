@@ -6,6 +6,11 @@ document.addEventListener("DOMContentLoaded", () => {
   const eraserButton = document.getElementById("drawingEraser");
   const colorInput = document.getElementById("drawingColor");
   const sizeInput = document.getElementById("drawingBrushSize");
+  const colorValue = document.getElementById("drawingColorValue");
+  const sizeValue = document.getElementById("drawingBrushSizeValue");
+  const customColorControl = document.getElementById("customColorControl");
+  const colorSwatches = Array.from(document.querySelectorAll(".color-swatch"));
+  const sizePresets = Array.from(document.querySelectorAll(".size-preset"));
   const undoButton = document.getElementById("drawingUndo");
   const redoButton = document.getElementById("drawingRedo");
   const clearButton = document.getElementById("drawingClear");
@@ -22,6 +27,9 @@ document.addEventListener("DOMContentLoaded", () => {
     !(eraserButton instanceof HTMLButtonElement) ||
     !(colorInput instanceof HTMLInputElement) ||
     !(sizeInput instanceof HTMLInputElement) ||
+    !(colorValue instanceof HTMLOutputElement) ||
+    !(sizeValue instanceof HTMLOutputElement) ||
+    !(customColorControl instanceof HTMLLabelElement) ||
     !(undoButton instanceof HTMLButtonElement) ||
     !(redoButton instanceof HTMLButtonElement) ||
     !(clearButton instanceof HTMLButtonElement) ||
@@ -200,6 +208,33 @@ document.addEventListener("DOMContentLoaded", () => {
     const themeKey = selectedChoice("paper", "paper-", THEME_KEYS);
     const styleKey = selectedChoice("paper_style", "style-", STYLE_KEYS);
     pagePanelSelection.textContent = `${themeKey[0].toUpperCase()}${themeKey.slice(1)} · ${styleKey[0].toUpperCase()}${styleKey.slice(1)}`;
+  };
+
+  const updateColorControls = () => {
+    const currentColor = colorInput.value.toLowerCase();
+    let matchesPreset = false;
+
+    colorSwatches.forEach((swatch) => {
+      const isSelected = swatch instanceof HTMLButtonElement
+        && swatch.dataset.color?.toLowerCase() === currentColor;
+      swatch.setAttribute("aria-pressed", String(isSelected));
+      matchesPreset ||= isSelected;
+    });
+
+    customColorControl.classList.toggle("is-selected", !matchesPreset);
+    colorValue.value = currentColor.toUpperCase();
+  };
+
+  const updateSizeControls = () => {
+    const currentSize = Number(sizeInput.value);
+
+    sizePresets.forEach((preset) => {
+      const isSelected = preset instanceof HTMLButtonElement
+        && Number(preset.dataset.size) === currentSize;
+      preset.setAttribute("aria-pressed", String(isSelected));
+    });
+
+    sizeValue.value = `${currentSize} px`;
   };
 
   const drawExportBackground = (target, themeKey, styleKey, themeImage) => {
@@ -488,6 +523,7 @@ document.addEventListener("DOMContentLoaded", () => {
         themeAdjustedColor = false;
       }
 
+      updateColorControls();
       updatePagePanelSelection();
     });
   });
@@ -496,9 +532,35 @@ document.addEventListener("DOMContentLoaded", () => {
     styleChoice.addEventListener("change", updatePagePanelSelection);
   });
 
+  colorSwatches.forEach((swatch) => {
+    swatch.addEventListener("click", () => {
+      if (!(swatch instanceof HTMLButtonElement) || !swatch.dataset.color) {
+        return;
+      }
+
+      colorInput.value = swatch.dataset.color;
+      themeAdjustedColor = false;
+      updateColorControls();
+    });
+  });
+
   colorInput.addEventListener("input", () => {
     themeAdjustedColor = false;
+    updateColorControls();
   });
+
+  sizePresets.forEach((preset) => {
+    preset.addEventListener("click", () => {
+      if (!(preset instanceof HTMLButtonElement) || !preset.dataset.size) {
+        return;
+      }
+
+      sizeInput.value = preset.dataset.size;
+      updateSizeControls();
+    });
+  });
+
+  sizeInput.addEventListener("input", updateSizeControls);
 
   undoButton.addEventListener("click", undo);
 
@@ -556,5 +618,7 @@ document.addEventListener("DOMContentLoaded", () => {
   finishButton.addEventListener("click", submitComposedDrawing);
 
   updatePagePanelSelection();
+  updateColorControls();
+  updateSizeControls();
   updateControls();
 });
