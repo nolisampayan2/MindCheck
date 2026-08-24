@@ -66,54 +66,67 @@ $creativeSubmissionNonce = $_SESSION['creative_journal_submission_nonce'];
             <input class="paper-choice-input" type="radio" name="paper_style" id="style-dotted">
             <input class="paper-choice-input" type="radio" name="paper_style" id="style-grid">
 
-            <div class="workspace-controls">
-                <fieldset class="paper-picker">
-                    <legend>Theme</legend>
-                    <div class="paper-options">
-                        <label for="paper-plain">Plain</label>
-                        <label for="paper-calm">🌿 Calm</label>
-                        <label for="paper-ocean">🌊 Ocean</label>
-                        <label for="paper-blossom">🌸 Blossom</label>
-                        <label for="paper-dark">🌙 Dark</label>
-                        <label for="paper-sunny">☀️ Sunny</label>
-                    </div>
-                </fieldset>
+            <details class="page-panel">
+                <summary>
+                    <span class="page-panel-title">Page</span>
+                    <span class="page-panel-selection" id="pagePanelSelection">Plain · Blank</span>
+                </summary>
+                <div class="workspace-controls">
+                    <fieldset class="paper-picker">
+                        <legend>Theme</legend>
+                        <div class="paper-options">
+                            <label for="paper-plain">Plain</label>
+                            <label for="paper-calm">🌿 Calm</label>
+                            <label for="paper-ocean">🌊 Ocean</label>
+                            <label for="paper-blossom">🌸 Blossom</label>
+                            <label for="paper-dark">🌙 Dark</label>
+                            <label for="paper-sunny">☀️ Sunny</label>
+                        </div>
+                    </fieldset>
 
-                <fieldset class="paper-picker paper-style-picker">
-                    <legend>Page style</legend>
-                    <div class="paper-options paper-style-options">
-                        <label for="style-blank">Blank</label>
-                        <label for="style-lined">Lined</label>
-                        <label for="style-dotted">Dotted</label>
-                        <label for="style-grid">Grid</label>
-                    </div>
-                </fieldset>
-
-            </div>
+                    <fieldset class="paper-picker paper-style-picker">
+                        <legend>Page style</legend>
+                        <div class="paper-options paper-style-options">
+                            <label for="style-blank">Blank</label>
+                            <label for="style-lined">Lined</label>
+                            <label for="style-dotted">Dotted</label>
+                            <label for="style-grid">Grid</label>
+                        </div>
+                    </fieldset>
+                </div>
+            </details>
 
             <div class="tool-panel" aria-label="Drawing tools">
                 <div class="tool-heading">
                     <p class="tool-panel-title">Drawing tools</p>
                     <p class="tool-availability">Draw with mouse, touch, or pen</p>
                 </div>
-                <div class="tool-buttons">
-                    <button type="button" id="drawingPen" aria-label="Pen tool" aria-pressed="true">✏️ <span>Pen</span></button>
-                    <button type="button" id="drawingEraser" aria-label="Eraser tool" aria-pressed="false">◻️ <span>Eraser</span></button>
+                <div class="primary-tool-strip" role="toolbar" aria-label="Creative journal tools">
+                    <div class="drawing-tool-group" role="group" aria-label="Drawing tool">
+                        <button type="button" id="drawingPen" aria-label="Pen tool" aria-pressed="true">✏️ <span>Pen</span></button>
+                        <button type="button" id="drawingEraser" aria-label="Eraser tool" aria-pressed="false">◻️ <span>Eraser</span></button>
+                    </div>
 
-                    <label class="field-control color-control">
-                        <span>Color</span>
-                        <input type="color" id="drawingColor" value="#6f4e37" aria-label="Drawing color">
-                    </label>
+                    <div class="history-tool-group" role="group" aria-label="Drawing history">
+                        <button type="button" id="drawingUndo" disabled aria-label="Undo last drawing action" title="Undo (Ctrl or Command + Z)">↶ <span>Undo</span></button>
+                        <button type="button" id="drawingRedo" disabled aria-label="Redo last undone action" title="Redo (Ctrl or Command + Shift + Z)">↷ <span>Redo</span></button>
+                        <button type="button" id="drawingClear" disabled aria-label="Clear canvas; this can be undone">⌫ <span>Clear</span></button>
+                    </div>
+                </div>
 
-                    <label class="field-control brush-control">
-                        <span>Size</span>
-                        <input type="range" id="drawingBrushSize" min="4" max="64" value="12" aria-label="Brush size">
-                    </label>
+                <div class="contextual-settings" role="group" aria-label="Pen and eraser settings">
+                    <p class="contextual-settings-label">Tool settings</p>
+                    <div class="contextual-settings-controls">
+                        <label class="field-control color-control">
+                            <span>Color</span>
+                            <input type="color" id="drawingColor" value="#6f4e37" aria-label="Drawing color">
+                        </label>
 
-                    <span class="tool-divider" aria-hidden="true"></span>
-                    <button type="button" id="drawingUndo" disabled aria-label="Undo last drawing action">↶ <span>Undo</span></button>
-                    <button type="button" id="drawingRedo" disabled aria-label="Redo last drawing action">↷ <span>Redo</span></button>
-                    <button type="button" id="drawingClear" disabled aria-label="Clear drawing; this can be undone">⌫ <span>Clear</span></button>
+                        <label class="field-control brush-control">
+                            <span>Size</span>
+                            <input type="range" id="drawingBrushSize" min="4" max="64" value="12" aria-label="Brush size">
+                        </label>
+                    </div>
                 </div>
             </div>
 

@@ -99,11 +99,65 @@ body {
   white-space: nowrap;
 }
 
+.page-panel {
+  width: min(680px, 100%);
+  margin: 0 auto 9px;
+  border: 1px solid rgba(111, 78, 55, 0.14);
+  border-radius: 15px;
+  background: rgba(250, 246, 239, 0.78);
+}
+
+.page-panel summary {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 8px 12px;
+  gap: 10px;
+  cursor: pointer;
+  list-style: none;
+  border-radius: 14px;
+}
+
+.page-panel summary::-webkit-details-marker {
+  display: none;
+}
+
+.page-panel summary::after {
+  content: "+";
+  margin-left: auto;
+  color: var(--brown);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.page-panel[open] summary::after {
+  content: "−";
+}
+
+.page-panel-title {
+  color: var(--brown-dark);
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.page-panel-selection {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.82rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .workspace-controls {
   display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(250px, 0.8fr);
-  gap: 18px;
-  margin-bottom: 14px;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  padding: 5px 10px 11px;
+  border-top: 1px solid rgba(111, 78, 55, 0.1);
 }
 
 .paper-picker {
@@ -129,12 +183,17 @@ body {
   gap: 7px;
 }
 
+.paper-options:not(.paper-style-options) {
+  column-gap: 10px;
+  row-gap: 8px;
+}
+
 .paper-style-options {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .paper-options label,
-.tool-buttons button,
+.primary-tool-strip button,
 .field-control {
   display: inline-flex;
   align-items: center;
@@ -157,28 +216,33 @@ body {
     transform 180ms ease;
 }
 
+.paper-options:not(.paper-style-options) label {
+  gap: 7px;
+  padding-inline: 12px;
+}
+
 .paper-options label:hover {
   border-color: var(--clay);
   background: #fbf3e9;
   transform: translateY(-1px);
 }
 
-#paper-plain:checked ~ .workspace-controls label[for="paper-plain"],
-#paper-calm:checked ~ .workspace-controls label[for="paper-calm"],
-#paper-ocean:checked ~ .workspace-controls label[for="paper-ocean"],
-#paper-blossom:checked ~ .workspace-controls label[for="paper-blossom"],
-#paper-dark:checked ~ .workspace-controls label[for="paper-dark"],
-#paper-sunny:checked ~ .workspace-controls label[for="paper-sunny"] {
+#paper-plain:checked ~ .page-panel label[for="paper-plain"],
+#paper-calm:checked ~ .page-panel label[for="paper-calm"],
+#paper-ocean:checked ~ .page-panel label[for="paper-ocean"],
+#paper-blossom:checked ~ .page-panel label[for="paper-blossom"],
+#paper-dark:checked ~ .page-panel label[for="paper-dark"],
+#paper-sunny:checked ~ .page-panel label[for="paper-sunny"] {
   border-color: var(--brown);
   background: #efe2d2;
   box-shadow: 0 0 0 2px rgba(111, 78, 55, 0.1);
   font-weight: 700;
 }
 
-#style-blank:checked ~ .workspace-controls label[for="style-blank"],
-#style-lined:checked ~ .workspace-controls label[for="style-lined"],
-#style-dotted:checked ~ .workspace-controls label[for="style-dotted"],
-#style-grid:checked ~ .workspace-controls label[for="style-grid"] {
+#style-blank:checked ~ .page-panel label[for="style-blank"],
+#style-lined:checked ~ .page-panel label[for="style-lined"],
+#style-dotted:checked ~ .page-panel label[for="style-dotted"],
+#style-grid:checked ~ .page-panel label[for="style-grid"] {
   border-color: var(--brown);
   background: #efe2d2;
   box-shadow: 0 0 0 2px rgba(111, 78, 55, 0.1);
@@ -212,13 +276,19 @@ body {
   font-size: 0.76rem;
 }
 
-.tool-buttons {
+.primary-tool-strip,
+.drawing-tool-group,
+.history-tool-group {
   display: flex;
   align-items: center;
   gap: 5px;
 }
 
-.tool-buttons button {
+.primary-tool-strip {
+  justify-content: space-between;
+}
+
+.primary-tool-strip button {
   gap: 7px;
   flex: 0 0 auto;
   cursor: pointer;
@@ -226,26 +296,26 @@ body {
     color 180ms ease, transform 180ms ease;
 }
 
-.tool-buttons button,
-.tool-buttons .field-control {
+.primary-tool-strip button,
+.contextual-settings .field-control {
   min-height: 44px;
   padding: 6px 9px;
   border-radius: 11px;
   font-size: 0.8rem;
 }
 
-.tool-buttons button:disabled,
+.primary-tool-strip button:disabled,
 .field-control:has(input:disabled) {
   cursor: not-allowed;
   opacity: 0.58;
 }
 
-.tool-buttons button:not(:disabled):hover {
+.primary-tool-strip button:not(:disabled):hover {
   border-color: var(--clay);
   background: #fbf3e9;
 }
 
-.tool-buttons button[aria-pressed="true"] {
+.primary-tool-strip button[aria-pressed="true"] {
   border-color: var(--brown);
   background: #efe2d2;
   color: var(--brown-dark);
@@ -254,6 +324,28 @@ body {
 }
 
 .field-control {
+  gap: 6px;
+}
+
+.contextual-settings {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px solid rgba(111, 78, 55, 0.1);
+}
+
+.contextual-settings-label {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.contextual-settings-controls {
+  display: flex;
+  align-items: center;
   gap: 6px;
 }
 
@@ -274,13 +366,6 @@ body {
 .brush-control input {
   min-width: 58px;
   width: 88px;
-}
-
-.tool-divider {
-  align-self: stretch;
-  width: 1px;
-  margin: 4px 2px;
-  background: var(--line);
 }
 
 .creative-paper {
@@ -468,26 +553,27 @@ body {
 .back-to-prompts:focus-visible,
 .cancel-creative:focus-visible,
 .finish-creative:focus-visible,
-.tool-buttons button:focus-visible,
+.page-panel summary:focus-visible,
+.primary-tool-strip button:focus-visible,
 .field-control input:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
 
-#paper-plain:focus-visible ~ .workspace-controls label[for="paper-plain"],
-#paper-calm:focus-visible ~ .workspace-controls label[for="paper-calm"],
-#paper-ocean:focus-visible ~ .workspace-controls label[for="paper-ocean"],
-#paper-blossom:focus-visible ~ .workspace-controls label[for="paper-blossom"],
-#paper-dark:focus-visible ~ .workspace-controls label[for="paper-dark"],
-#paper-sunny:focus-visible ~ .workspace-controls label[for="paper-sunny"] {
+#paper-plain:focus-visible ~ .page-panel label[for="paper-plain"],
+#paper-calm:focus-visible ~ .page-panel label[for="paper-calm"],
+#paper-ocean:focus-visible ~ .page-panel label[for="paper-ocean"],
+#paper-blossom:focus-visible ~ .page-panel label[for="paper-blossom"],
+#paper-dark:focus-visible ~ .page-panel label[for="paper-dark"],
+#paper-sunny:focus-visible ~ .page-panel label[for="paper-sunny"] {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
 
-#style-blank:focus-visible ~ .workspace-controls label[for="style-blank"],
-#style-lined:focus-visible ~ .workspace-controls label[for="style-lined"],
-#style-dotted:focus-visible ~ .workspace-controls label[for="style-dotted"],
-#style-grid:focus-visible ~ .workspace-controls label[for="style-grid"] {
+#style-blank:focus-visible ~ .page-panel label[for="style-blank"],
+#style-lined:focus-visible ~ .page-panel label[for="style-lined"],
+#style-dotted:focus-visible ~ .page-panel label[for="style-dotted"],
+#style-grid:focus-visible ~ .page-panel label[for="style-grid"] {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
@@ -544,11 +630,11 @@ body {
   .workspace-controls {
     grid-template-columns: 1fr;
     gap: 9px;
-    margin-bottom: 10px;
+    margin-bottom: 0;
   }
 
   .paper-options label,
-  .tool-buttons button,
+  .primary-tool-strip button,
   .field-control {
     min-height: 44px;
     padding: 8px 11px;
@@ -564,9 +650,9 @@ body {
     padding-inline: 7px;
   }
 
-  .paper-options {
+  .paper-options:not(.paper-style-options) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
+    gap: 8px;
   }
 
   .paper-style-options {
@@ -582,21 +668,30 @@ body {
     margin-bottom: 5px;
   }
 
-  .tool-buttons {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 5px;
+  .primary-tool-strip {
+    align-items: stretch;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: thin;
   }
 
-  .tool-buttons button,
-  .tool-buttons .field-control {
-    min-width: 0;
-    padding-inline: 5px;
+  .drawing-tool-group,
+  .history-tool-group {
+    flex: 0 0 auto;
   }
 
-  .tool-buttons button span,
+  .primary-tool-strip button {
+    min-width: 64px;
+    padding-inline: 7px;
+  }
+
+  .primary-tool-strip button span,
   .field-control > span {
     font-size: 0.75rem;
+  }
+
+  .contextual-settings {
+    justify-content: space-between;
   }
 
   .color-control,
@@ -611,10 +706,6 @@ body {
   .brush-control {
     flex-direction: column;
     gap: 1px;
-  }
-
-  .tool-divider {
-    display: none;
   }
 
   .creative-paper {
@@ -636,6 +727,49 @@ body {
   }
 }
 
+@media (max-width: 480px) {
+  .paper-options:not(.paper-style-options) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .primary-tool-strip {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 4px;
+    overflow-x: visible;
+    padding-bottom: 0;
+  }
+
+  .drawing-tool-group,
+  .history-tool-group {
+    display: grid;
+    min-width: 0;
+    gap: 4px;
+  }
+
+  .drawing-tool-group {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .history-tool-group {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .primary-tool-strip button {
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    gap: 1px;
+    padding: 3px 2px;
+    line-height: 1.1;
+  }
+
+  .primary-tool-strip button span {
+    font-size: 0.7rem;
+  }
+}
+
 @media (max-width: 390px) {
   .creative-context-nav {
     width: calc(100% - 24px);
@@ -647,6 +781,26 @@ body {
 
   .workspace-shell {
     padding: 12px;
+  }
+
+  .page-panel summary {
+    padding-inline: 10px;
+  }
+
+  .contextual-settings-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
+  .contextual-settings-controls {
+    width: 100%;
+    justify-content: space-between;
   }
 
   .paper-style-options label {

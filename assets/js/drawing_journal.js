@@ -14,6 +14,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const drawingFileInput = document.getElementById("creativeDrawingFile");
   const backgroundInput = document.getElementById("creativeBackgroundKey");
   const saveStatus = document.getElementById("creativeSaveStatus");
+  const pagePanelSelection = document.getElementById("pagePanelSelection");
 
   if (
     !(canvas instanceof HTMLCanvasElement) ||
@@ -73,6 +74,8 @@ document.addEventListener("DOMContentLoaded", () => {
   let isSaving = false;
   let saveError = "";
   let themeAdjustedColor = false;
+  let hasFlattenedHistory = false;
+  let hasUnsavedChanges = false;
 
   const loadThemeImage = (themeKey) => new Promise((resolve) => {
     const image = new Image();
@@ -187,6 +190,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const value = selected.id.slice(prefix.length);
     return allowedValues.includes(value) ? value : allowedValues[0];
+  };
+
+  const updatePagePanelSelection = () => {
+    if (!(pagePanelSelection instanceof HTMLElement)) {
+      return;
+    }
+
+    const themeKey = selectedChoice("paper", "paper-", THEME_KEYS);
+    const styleKey = selectedChoice("paper_style", "style-", STYLE_KEYS);
+    pagePanelSelection.textContent = `${themeKey[0].toUpperCase()}${themeKey.slice(1)} · ${styleKey[0].toUpperCase()}${styleKey.slice(1)}`;
   };
 
   const drawExportBackground = (target, themeKey, styleKey, themeImage) => {
@@ -316,6 +329,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const oldestAction = history.shift();
     if (oldestAction) {
       applyAction(baselineContext, oldestAction);
+      hasFlattenedHistory = true;
     }
   };
 
@@ -323,6 +337,30 @@ document.addEventListener("DOMContentLoaded", () => {
     history.push(action);
     redoHistory = [];
     flattenOldestAction();
+    hasUnsavedChanges = true;
+    redraw();
+  };
+
+  const undo = () => {
+    const action = history.pop();
+    if (!action) {
+      return;
+    }
+
+    redoHistory.push(action);
+    hasUnsavedChanges = hasFlattenedHistory || history.length > 0;
+    redraw();
+  };
+
+  const redo = () => {
+    const action = redoHistory.pop();
+    if (!action) {
+      return;
+    }
+
+    history.push(action);
+    flattenOldestAction();
+    hasUnsavedChanges = true;
     redraw();
   };
 
@@ -449,37 +487,74 @@ document.addEventListener("DOMContentLoaded", () => {
         colorInput.value = "#6f4e37";
         themeAdjustedColor = false;
       }
+
+      updatePagePanelSelection();
     });
+  });
+
+  document.querySelectorAll('input[name="paper_style"]').forEach((styleChoice) => {
+    styleChoice.addEventListener("change", updatePagePanelSelection);
   });
 
   colorInput.addEventListener("input", () => {
     themeAdjustedColor = false;
   });
 
-  undoButton.addEventListener("click", () => {
-    const action = history.pop();
-    if (action) {
-      redoHistory.push(action);
-      redraw();
-    }
-  });
+  undoButton.addEventListener("click", undo);
 
-  redoButton.addEventListener("click", () => {
-    const action = redoHistory.pop();
-    if (action) {
-      history.push(action);
-      flattenOldestAction();
-      redraw();
-    }
-  });
+  redoButton.addEventListener("click", redo);
 
   clearButton.addEventListener("click", () => {
-    if (hasDrawingContent) {
+    if (
+      hasDrawingContent
+      && window.confirm("Clear the entire canvas? You can undo this action afterward.")
+    ) {
       commitAction({ type: "clear" });
     }
   });
 
+  document.addEventListener("keydown", (event) => {
+    const target = event.target;
+    const isEditable = target instanceof HTMLElement && (
+      target.isContentEditable
+      || target instanceof HTMLInputElement
+      || target instanceof HTMLTextAreaElement
+      || target instanceof HTMLSelectElement
+    );
+
+    if (isEditable || activePointerId !== null || !(event.ctrlKey || event.metaKey)) {
+      return;
+    }
+
+    const key = event.key.toLowerCase();
+    if (key === "z") {
+      event.preventDefault();
+      if (event.shiftKey) {
+        redo();
+      } else {
+        undo();
+      }
+    } else if (key === "y" && !event.shiftKey) {
+      event.preventDefault();
+      redo();
+    }
+  });
+
+  window.addEventListener("beforeunload", (event) => {
+    if (!hasUnsavedChanges) {
+      return;
+    }
+
+    event.preventDefault();
+    event.returnValue = "";
+  });
+
+  saveForm.addEventListener("submit", () => {
+    hasUnsavedChanges = false;
+  });
+
   finishButton.addEventListener("click", submitComposedDrawing);
 
+  updatePagePanelSelection();
   updateControls();
 });
