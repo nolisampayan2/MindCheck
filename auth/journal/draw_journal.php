@@ -30,6 +30,7 @@ $creativeSubmissionNonce = $_SESSION['creative_journal_submission_nonce'];
     <title>Express Yourself | MindCheck</title>
     <link rel="stylesheet" href="../../assets/css/drawing_journal.css">
     <link rel="stylesheet" href="../../assets/css/student-navbar.css">
+    <link rel="stylesheet" href="../../assets/css/student-feedback.css">
     <script src="../../assets/js/drawing_journal.js" defer></script>
 </head>
 <body>
@@ -267,6 +268,70 @@ $creativeSubmissionNonce = $_SESSION['creative_journal_submission_nonce'];
             <input type="file" name="drawing_png" id="creativeDrawingFile" accept="image/png" tabindex="-1">
         </form>
     </main>
+
+    <dialog
+        class="student-feedback-dialog"
+        id="clearCanvasDialog"
+        aria-labelledby="clear-canvas-dialog-title"
+        aria-describedby="clear-canvas-dialog-description">
+        <div class="student-feedback-dialog__content">
+            <span class="student-feedback-dialog__icon" aria-hidden="true">⌫</span>
+            <div>
+                <p class="student-feedback-dialog__eyebrow">Clear canvas</p>
+                <h2 id="clear-canvas-dialog-title">Clear the entire canvas?</h2>
+                <p id="clear-canvas-dialog-description">
+                    Your artwork will be cleared, but you can undo this action afterward.
+                </p>
+            </div>
+        </div>
+        <div class="student-feedback-dialog__actions">
+            <button
+                type="button"
+                class="student-feedback-button student-feedback-button--cancel"
+                id="clearCanvasCancel"
+                autofocus>
+                Keep drawing
+            </button>
+            <button
+                type="button"
+                class="student-feedback-button student-feedback-button--danger"
+                id="clearCanvasConfirm">
+                Clear canvas
+            </button>
+        </div>
+    </dialog>
+
+    <dialog
+        class="student-feedback-dialog"
+        id="unsavedDrawingDialog"
+        aria-labelledby="unsaved-drawing-dialog-title"
+        aria-describedby="unsaved-drawing-dialog-description">
+        <div class="student-feedback-dialog__content">
+            <span class="student-feedback-dialog__icon" aria-hidden="true">🎨</span>
+            <div>
+                <p class="student-feedback-dialog__eyebrow">Unsaved artwork</p>
+                <h2 id="unsaved-drawing-dialog-title">Leave without saving?</h2>
+                <p id="unsaved-drawing-dialog-description">
+                    Your creative journal has unsaved changes. Leaving now will discard them.
+                </p>
+            </div>
+        </div>
+        <div class="student-feedback-dialog__actions">
+            <button
+                type="button"
+                class="student-feedback-button student-feedback-button--cancel"
+                id="unsavedDrawingCancel"
+                autofocus>
+                Stay and keep drawing
+            </button>
+            <button
+                type="button"
+                class="student-feedback-button student-feedback-button--danger"
+                id="unsavedDrawingConfirm">
+                Leave without saving
+            </button>
+        </div>
+    </dialog>
     <script src="../../assets/js/student-navbar.js"></script>
 </body>
 </html>

@@ -39,6 +39,13 @@ document.addEventListener("DOMContentLoaded", () => {
   const backgroundInput = document.getElementById("creativeBackgroundKey");
   const saveStatus = document.getElementById("creativeSaveStatus");
   const pagePanelSelection = document.getElementById("pagePanelSelection");
+  const clearCanvasDialog = document.getElementById("clearCanvasDialog");
+  const clearCanvasCancel = document.getElementById("clearCanvasCancel");
+  const clearCanvasConfirm = document.getElementById("clearCanvasConfirm");
+  const unsavedDrawingDialog = document.getElementById("unsavedDrawingDialog");
+  const unsavedDrawingCancel = document.getElementById("unsavedDrawingCancel");
+  const unsavedDrawingConfirm = document.getElementById("unsavedDrawingConfirm");
+  const logoutForm = document.querySelector(".student-navbar__logout-form");
   const editorInputControls = Array.from(document.querySelectorAll(
     ".paper-choice-input, .tool-panel button, .tool-panel input, .tool-panel textarea"
   ));
@@ -74,7 +81,13 @@ document.addEventListener("DOMContentLoaded", () => {
     !(finishButton instanceof HTMLButtonElement) ||
     !(saveForm instanceof HTMLFormElement) ||
     !(backgroundInput instanceof HTMLInputElement) ||
-    !(saveStatus instanceof HTMLElement)
+    !(saveStatus instanceof HTMLElement) ||
+    !(clearCanvasDialog instanceof HTMLDialogElement) ||
+    !(clearCanvasCancel instanceof HTMLButtonElement) ||
+    !(clearCanvasConfirm instanceof HTMLButtonElement) ||
+    !(unsavedDrawingDialog instanceof HTMLDialogElement) ||
+    !(unsavedDrawingCancel instanceof HTMLButtonElement) ||
+    !(unsavedDrawingConfirm instanceof HTMLButtonElement)
   ) {
     return;
   }
@@ -143,6 +156,10 @@ document.addEventListener("DOMContentLoaded", () => {
   let hasUnsavedChanges = false;
   let standardToolSize = Number(sizeInput.value);
   let highlighterToolSize = HIGHLIGHTER_DEFAULT_SIZE;
+  let clearDialogReturnFocus = null;
+  let navigationReturnFocus = null;
+  let pendingNavigation = null;
+  let confirmedInternalNavigation = false;
 
   const loadThemeImage = (themeKey) => new Promise((resolve) => {
     const image = new Image();
@@ -1182,15 +1199,156 @@ document.addEventListener("DOMContentLoaded", () => {
   redoButton.addEventListener("click", redo);
 
   clearButton.addEventListener("click", () => {
-    if (
-      hasDrawingContent
-      && window.confirm("Clear the entire canvas? You can undo this action afterward.")
-    ) {
-      commitAction({ type: "clear" });
+    if (!hasDrawingContent || clearCanvasDialog.open) {
+      return;
     }
+
+    clearDialogReturnFocus = clearButton;
+    clearCanvasDialog.showModal();
+    clearCanvasCancel.focus();
   });
 
+  clearCanvasCancel.addEventListener("click", () => {
+    clearCanvasDialog.close("cancelled");
+  });
+
+  clearCanvasConfirm.addEventListener("click", () => {
+    if (hasDrawingContent) {
+      commitAction({ type: "clear" });
+      clearDialogReturnFocus = undoButton;
+    }
+
+    clearCanvasDialog.close("confirmed");
+  });
+
+  clearCanvasDialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    clearCanvasDialog.close("cancelled");
+  });
+
+  clearCanvasDialog.addEventListener("close", () => {
+    const focusTarget = clearDialogReturnFocus;
+    clearDialogReturnFocus = null;
+
+    window.requestAnimationFrame(() => {
+      if (focusTarget instanceof HTMLElement && !focusTarget.matches(":disabled")) {
+        focusTarget.focus();
+      }
+    });
+  });
+
+  const requestInternalNavigation = (navigate, returnFocusTarget) => {
+    if (!hasUnsavedChanges || confirmedInternalNavigation) {
+      navigate();
+      return;
+    }
+
+    pendingNavigation = navigate;
+    navigationReturnFocus = returnFocusTarget;
+
+    if (!unsavedDrawingDialog.open) {
+      unsavedDrawingDialog.showModal();
+    }
+    unsavedDrawingCancel.focus();
+  };
+
+  unsavedDrawingCancel.addEventListener("click", () => {
+    unsavedDrawingDialog.close("cancelled");
+  });
+
+  unsavedDrawingConfirm.addEventListener("click", () => {
+    unsavedDrawingDialog.close("confirmed");
+  });
+
+  unsavedDrawingDialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    unsavedDrawingDialog.close("cancelled");
+  });
+
+  unsavedDrawingDialog.addEventListener("close", () => {
+    const shouldNavigate = unsavedDrawingDialog.returnValue === "confirmed";
+    const navigate = pendingNavigation;
+    const focusTarget = navigationReturnFocus;
+    pendingNavigation = null;
+    navigationReturnFocus = null;
+
+    if (shouldNavigate && typeof navigate === "function") {
+      confirmedInternalNavigation = true;
+      navigate();
+      return;
+    }
+
+    window.requestAnimationFrame(() => {
+      if (focusTarget instanceof HTMLElement && focusTarget.isConnected) {
+        focusTarget.focus();
+      }
+    });
+  });
+
+  document.addEventListener("click", (event) => {
+    if (
+      event.defaultPrevented
+      || event.button !== 0
+      || event.ctrlKey
+      || event.metaKey
+      || event.shiftKey
+      || event.altKey
+      || !(event.target instanceof Element)
+    ) {
+      return;
+    }
+
+    const link = event.target.closest("a[href]");
+    if (
+      !(link instanceof HTMLAnchorElement)
+      || link.hasAttribute("download")
+      || (link.target && link.target.toLowerCase() !== "_self")
+    ) {
+      return;
+    }
+
+    const destination = new URL(link.href, window.location.href);
+    if (
+      destination.origin !== window.location.origin
+      || (
+        destination.pathname === window.location.pathname
+        && destination.search === window.location.search
+        && destination.hash !== window.location.hash
+      )
+    ) {
+      return;
+    }
+
+    if (!hasUnsavedChanges || confirmedInternalNavigation) {
+      return;
+    }
+
+    event.preventDefault();
+    requestInternalNavigation(() => window.location.assign(destination.href), link);
+  });
+
+  if (logoutForm instanceof HTMLFormElement) {
+    logoutForm.addEventListener("submit", (event) => {
+      if (!hasUnsavedChanges || confirmedInternalNavigation) {
+        return;
+      }
+
+      event.preventDefault();
+      const returnFocusTarget = event.submitter instanceof HTMLElement
+        ? event.submitter
+        : logoutForm.querySelector('button[type="submit"]');
+      requestInternalNavigation(
+        () => HTMLFormElement.prototype.submit.call(logoutForm),
+        returnFocusTarget
+      );
+    });
+  }
+
   document.addEventListener("keydown", (event) => {
+    if (clearCanvasDialog.open || unsavedDrawingDialog.open) {
+      return;
+    }
+
     const target = event.target;
     const isEditable = target instanceof HTMLElement && (
       target.isContentEditable
@@ -1230,7 +1388,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   window.addEventListener("beforeunload", (event) => {
-    if (!hasUnsavedChanges) {
+    if (!hasUnsavedChanges || confirmedInternalNavigation) {
       return;
     }
 
