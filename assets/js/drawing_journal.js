@@ -6,6 +6,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const penButton = document.getElementById("drawingPen");
   const highlighterButton = document.getElementById("drawingHighlighter");
   const eraserButton = document.getElementById("drawingEraser");
+  const shapesButton = document.getElementById("drawingShapes");
+  const shapeSettings = document.getElementById("drawingShapeSettings");
+  const shapePresets = Array.from(document.querySelectorAll(".shape-preset"));
   const colorInput = document.getElementById("drawingColor");
   const sizeInput = document.getElementById("drawingBrushSize");
   const colorValue = document.getElementById("drawingColorValue");
@@ -29,6 +32,8 @@ document.addEventListener("DOMContentLoaded", () => {
     !(penButton instanceof HTMLButtonElement) ||
     !(highlighterButton instanceof HTMLButtonElement) ||
     !(eraserButton instanceof HTMLButtonElement) ||
+    !(shapesButton instanceof HTMLButtonElement) ||
+    !(shapeSettings instanceof HTMLElement) ||
     !(colorInput instanceof HTMLInputElement) ||
     !(sizeInput instanceof HTMLInputElement) ||
     !(colorValue instanceof HTMLOutputElement) ||
@@ -63,6 +68,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const MAX_EXPORT_BYTES = 2 * 1024 * 1024;
   const HIGHLIGHTER_DEFAULT_SIZE = 24;
   const HIGHLIGHTER_OPACITY = 0.3;
+  const MIN_SHAPE_SIZE = 16;
   const THEME_KEYS = ["plain", "calm", "ocean", "blossom", "dark", "sunny"];
   const STYLE_KEYS = ["blank", "lined", "dotted", "grid"];
   const THEME_IMAGE_URLS = Object.fromEntries(
@@ -83,6 +89,8 @@ document.addEventListener("DOMContentLoaded", () => {
   let activeTool = "pen";
   let activePointerId = null;
   let activeStroke = null;
+  let activeShape = null;
+  let activeShapeKind = "line";
   let history = [];
   let redoHistory = [];
   let hasDrawingContent = false;
@@ -129,7 +137,11 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    if (action.type !== "stroke" || action.points.length === 0) {
+    if (action.type !== "stroke" && action.type !== "shape") {
+      return;
+    }
+
+    if (action.type === "stroke" && action.points.length === 0) {
       return;
     }
 
@@ -142,6 +154,45 @@ document.addEventListener("DOMContentLoaded", () => {
     target.lineWidth = action.size;
     target.lineCap = "round";
     target.lineJoin = "round";
+
+    if (action.type === "shape") {
+      const start = action.start;
+      const end = action.end;
+      if (!start || !end) {
+        target.restore();
+        return;
+      }
+
+      target.beginPath();
+      if (action.shape === "line") {
+        target.moveTo(start.x, start.y);
+        target.lineTo(end.x, end.y);
+      } else if (action.shape === "rectangle") {
+        target.rect(start.x, start.y, end.x - start.x, end.y - start.y);
+      } else if (action.shape === "ellipse") {
+        const radiusX = Math.abs(end.x - start.x) / 2;
+        const radiusY = Math.abs(end.y - start.y) / 2;
+        if (radiusX === 0 || radiusY === 0) {
+          target.restore();
+          return;
+        }
+        target.ellipse(
+          (start.x + end.x) / 2,
+          (start.y + end.y) / 2,
+          radiusX,
+          radiusY,
+          0,
+          0,
+          Math.PI * 2
+        );
+      } else {
+        target.restore();
+        return;
+      }
+      target.stroke();
+      target.restore();
+      return;
+    }
 
     if (action.points.length === 1) {
       target.beginPath();
@@ -179,8 +230,11 @@ document.addEventListener("DOMContentLoaded", () => {
     penButton.setAttribute("aria-pressed", String(activeTool === "pen"));
     highlighterButton.setAttribute("aria-pressed", String(activeTool === "highlighter"));
     eraserButton.setAttribute("aria-pressed", String(activeTool === "eraser"));
+    shapesButton.setAttribute("aria-pressed", String(activeTool === "shapes"));
+    shapeSettings.hidden = activeTool !== "shapes";
     canvas.classList.toggle("is-erasing", activeTool === "eraser");
     canvas.classList.toggle("is-highlighting", activeTool === "highlighter");
+    canvas.classList.toggle("is-shaping", activeTool === "shapes");
     undoButton.disabled = history.length === 0;
     redoButton.disabled = redoHistory.length === 0;
     clearButton.disabled = !hasDrawingContent;
@@ -379,6 +433,24 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
 
+  const renderShapePreview = () => {
+    clearStrokePreview();
+    if (activeShape) {
+      applyAction(previewContext, activeShape);
+    }
+  };
+
+  const shapeIsLargeEnough = (shapeAction) => {
+    const width = Math.abs(shapeAction.end.x - shapeAction.start.x);
+    const height = Math.abs(shapeAction.end.y - shapeAction.start.y);
+
+    if (shapeAction.shape === "line") {
+      return Math.hypot(width, height) >= MIN_SHAPE_SIZE;
+    }
+
+    return width >= MIN_SHAPE_SIZE && height >= MIN_SHAPE_SIZE;
+  };
+
   const flattenOldestAction = () => {
     if (history.length <= MAX_HISTORY_ACTIONS) {
       return;
@@ -446,14 +518,19 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   };
 
-  const finishStroke = (event, cancelled = false) => {
+  const finishPointerAction = (event, cancelled = false) => {
     if (activePointerId === null || event.pointerId !== activePointerId) {
       return;
     }
 
+    if (!cancelled && activeShape) {
+      activeShape.end = pointFromEvent(event);
+    }
     const completedStroke = activeStroke;
+    const completedShape = activeShape;
     activePointerId = null;
     activeStroke = null;
+    activeShape = null;
     clearStrokePreview();
 
     if (canvas.hasPointerCapture(event.pointerId)) {
@@ -462,12 +539,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (!cancelled && completedStroke && completedStroke.points.length > 0) {
       commitAction(completedStroke);
+    } else if (!cancelled && completedShape && shapeIsLargeEnough(completedShape)) {
+      commitAction(completedShape);
     } else {
       redraw();
     }
   };
 
-  const cancelInterruptedStroke = () => {
+  const cancelInterruptedAction = () => {
     if (activePointerId === null) {
       return;
     }
@@ -475,6 +554,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const pointerId = activePointerId;
     activePointerId = null;
     activeStroke = null;
+    activeShape = null;
     clearStrokePreview();
     if (canvas.hasPointerCapture(pointerId)) {
       canvas.releasePointerCapture(pointerId);
@@ -491,6 +571,20 @@ document.addEventListener("DOMContentLoaded", () => {
     activePointerId = event.pointerId;
     canvas.setPointerCapture(event.pointerId);
     const point = pointFromEvent(event);
+    if (activeTool === "shapes") {
+      activeShape = {
+        type: "shape",
+        shape: activeShapeKind,
+        color: colorInput.value,
+        size: Number(sizeInput.value),
+        opacity: 1,
+        compositeOperation: "source-over",
+        start: point,
+        end: point,
+      };
+      return;
+    }
+
     activeStroke = {
       type: "stroke",
       tool: activeTool,
@@ -508,7 +602,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   canvas.addEventListener("pointermove", (event) => {
-    if (event.pointerId !== activePointerId || !activeStroke) {
+    if (event.pointerId !== activePointerId || (!activeStroke && !activeShape)) {
       return;
     }
 
@@ -517,23 +611,30 @@ document.addEventListener("DOMContentLoaded", () => {
       typeof event.getCoalescedEvents === "function"
         ? event.getCoalescedEvents()
         : [event];
+    if (activeShape) {
+      const latestEvent = events[events.length - 1] || event;
+      activeShape.end = pointFromEvent(latestEvent);
+      renderShapePreview();
+      return;
+    }
+
     events.forEach(appendPoint);
     if (activeStroke.tool === "highlighter") {
       renderHighlighterPreview();
     }
   });
 
-  canvas.addEventListener("pointerup", (event) => finishStroke(event));
-  canvas.addEventListener("pointercancel", (event) => finishStroke(event, true));
+  canvas.addEventListener("pointerup", (event) => finishPointerAction(event));
+  canvas.addEventListener("pointercancel", (event) => finishPointerAction(event, true));
   canvas.addEventListener("lostpointercapture", (event) => {
     if (event.pointerId === activePointerId) {
-      finishStroke(event, true);
+      finishPointerAction(event, true);
     }
   });
-  window.addEventListener("blur", cancelInterruptedStroke);
+  window.addEventListener("blur", cancelInterruptedAction);
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
-      cancelInterruptedStroke();
+      cancelInterruptedAction();
     }
   });
 
@@ -557,6 +658,24 @@ document.addEventListener("DOMContentLoaded", () => {
   highlighterButton.addEventListener("click", () => selectDrawingTool("highlighter"));
 
   eraserButton.addEventListener("click", () => selectDrawingTool("eraser"));
+
+  shapesButton.addEventListener("click", () => selectDrawingTool("shapes"));
+
+  shapePresets.forEach((preset) => {
+    preset.addEventListener("click", () => {
+      if (!(preset instanceof HTMLButtonElement) || !preset.dataset.shape) {
+        return;
+      }
+
+      activeShapeKind = preset.dataset.shape;
+      shapePresets.forEach((shapePreset) => {
+        shapePreset.setAttribute(
+          "aria-pressed",
+          String(shapePreset === preset)
+        );
+      });
+    });
+  });
 
   document.querySelectorAll('input[name="paper"]').forEach((themeChoice) => {
     themeChoice.addEventListener("change", () => {
@@ -644,6 +763,12 @@ document.addEventListener("DOMContentLoaded", () => {
       || target instanceof HTMLTextAreaElement
       || target instanceof HTMLSelectElement
     );
+
+    if (!isEditable && event.key === "Escape" && activePointerId !== null) {
+      event.preventDefault();
+      cancelInterruptedAction();
+      return;
+    }
 
     if (isEditable || activePointerId !== null || !(event.ctrlKey || event.metaKey)) {
       return;

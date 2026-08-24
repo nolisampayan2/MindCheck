@@ -106,6 +106,7 @@ $creativeSubmissionNonce = $_SESSION['creative_journal_submission_nonce'];
                         <button type="button" id="drawingPen" aria-label="Pen tool" aria-pressed="true">✏️ <span>Pen</span></button>
                         <button type="button" id="drawingHighlighter" aria-label="Highlighter tool" aria-pressed="false">🖍️ <span>Highlighter</span></button>
                         <button type="button" id="drawingEraser" aria-label="Eraser tool" aria-pressed="false">◻️ <span>Eraser</span></button>
+                        <button type="button" id="drawingShapes" aria-label="Shapes tool" aria-pressed="false">◯ <span>Shapes</span></button>
                     </div>
 
                     <div class="history-tool-group" role="group" aria-label="Drawing history">
@@ -115,9 +116,17 @@ $creativeSubmissionNonce = $_SESSION['creative_journal_submission_nonce'];
                     </div>
                 </div>
 
-                <div class="contextual-settings" role="group" aria-label="Pen and eraser settings">
+                <div class="contextual-settings" role="group" aria-label="Drawing settings">
                     <p class="contextual-settings-label">Tool settings</p>
                     <div class="contextual-settings-controls">
+                        <div class="shape-settings" id="drawingShapeSettings" role="group" aria-labelledby="drawingShapeLabel" hidden>
+                            <span class="setting-label" id="drawingShapeLabel">Shape</span>
+                            <div class="shape-presets">
+                                <button type="button" class="shape-preset" data-shape="line" aria-pressed="true">Line</button>
+                                <button type="button" class="shape-preset" data-shape="rectangle" aria-pressed="false">Rectangle</button>
+                                <button type="button" class="shape-preset" data-shape="ellipse" aria-pressed="false">Circle / Ellipse</button>
+                            </div>
+                        </div>
                         <div class="setting-row color-setting-row" role="group" aria-labelledby="drawingColorLabel">
                             <span class="setting-label" id="drawingColorLabel">Color</span>
                             <div class="color-palette" role="group" aria-label="Preset drawing colors">
