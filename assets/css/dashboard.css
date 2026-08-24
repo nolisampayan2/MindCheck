@@ -513,12 +513,6 @@ body {
   justify-content: center;
 }
 
-.thought-icon {
-  font-size: 2rem;
-
-  margin-bottom: 15px;
-}
-
 .thought-card h2 {
   font-size: 1.5rem;
 
@@ -1448,8 +1442,8 @@ body {
 body {
   color: var(--dashboard-text);
   background:
-    radial-gradient(circle at 8% 8%, rgba(223, 234, 222, 0.72), transparent 28rem),
-    radial-gradient(circle at 93% 32%, rgba(227, 237, 241, 0.66), transparent 30rem),
+    radial-gradient(circle at 8% 8%, rgba(220, 234, 227, 0.72), transparent 28rem),
+    radial-gradient(circle at 93% 32%, rgba(227, 237, 241, 0.42), transparent 30rem),
     var(--dashboard-cream);
 }
 
@@ -1530,11 +1524,11 @@ body {
   position: relative;
   isolation: isolate;
   display: grid;
-  grid-template-columns: minmax(0, 1.75fr) minmax(240px, 0.75fr);
+  grid-template-columns: minmax(0, 1.45fr) minmax(390px, 1fr);
   overflow: hidden;
   border: 1px solid rgba(138, 159, 139, 0.3);
   border-radius: var(--dashboard-radius-lg);
-  background: linear-gradient(130deg, #eef3e8 0%, #f7f1e7 58%, #e5edf0 100%);
+  background: linear-gradient(130deg, var(--dashboard-surface) 0%, var(--dashboard-cream) 62%, var(--dashboard-sage) 100%);
   box-shadow: var(--dashboard-shadow);
 }
 
@@ -1553,7 +1547,7 @@ body {
   right: 22%;
   width: 190px;
   height: 125px;
-  background: rgba(181, 205, 180, 0.26);
+  background: rgba(220, 234, 227, 0.48);
 }
 
 .dashboard-hero::after {
@@ -1561,12 +1555,322 @@ body {
   bottom: -45px;
   width: 180px;
   height: 140px;
-  background: rgba(198, 219, 225, 0.42);
+  background: rgba(227, 237, 241, 0.18);
 }
 
 .dashboard-hero-main {
   min-width: 0;
   padding: clamp(30px, 4.5vw, 58px);
+}
+
+.dashboard-hero-side {
+  display: flex;
+  min-width: 0;
+  margin: 22px;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.mindful-garden-card {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  border-radius: 22px;
+  background: rgba(255, 253, 249, 0.82);
+  box-shadow: 0 8px 20px rgba(35, 54, 47, 0.07);
+  backdrop-filter: blur(3px);
+}
+
+.mindful-garden-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(120px, 0.65fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+.mindful-garden-information {
+  min-width: 0;
+}
+
+.mindful-garden-stage-row,
+.mindful-garden-progress-copy {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mindful-garden-kicker,
+.mindful-garden-label {
+  color: var(--dashboard-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+}
+
+.mindful-garden-heading h2 {
+  margin: 3px 0 0;
+  color: var(--dashboard-forest-deep);
+  font-size: 1.35rem;
+  line-height: 1.25;
+}
+
+.mindful-garden-artwork {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-width: 0;
+  height: 155px;
+  padding: 10px;
+  overflow: hidden;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(79, 133, 119, 0.16);
+  border-radius: 20px;
+  background: linear-gradient(155deg, rgba(220, 234, 227, 0.72), rgba(251, 244, 236, 0.72));
+}
+
+.mindful-garden-artwork-glow {
+  position: absolute;
+  z-index: -1;
+  width: 125px;
+  height: 125px;
+  border-radius: 50%;
+  background: rgba(214, 189, 110, 0.18);
+  filter: blur(2px);
+}
+
+.mindful-garden-artwork-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+}
+
+.mindful-garden-artwork-image-empty {
+  transform: scale(0.83);
+  transform-origin: center;
+}
+
+.mindful-garden-stage-row {
+  margin-top: 17px;
+  align-items: flex-end;
+}
+
+.mindful-garden-stage-row strong,
+.mindful-garden-label {
+  display: block;
+}
+
+.mindful-garden-stage-row strong {
+  margin-top: 2px;
+  color: var(--dashboard-text);
+  font-size: 1.12rem;
+}
+
+.mindful-garden-condition {
+  flex: 0 0 auto;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: rgba(220, 234, 227, 0.9);
+  color: var(--dashboard-forest);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.mindful-garden-condition-slightly-droopy .mindful-garden-condition {
+  background: rgba(214, 189, 110, 0.3);
+  color: var(--dashboard-forest-deep);
+}
+
+.mindful-garden-condition-resting .mindful-garden-condition {
+  background: rgba(227, 237, 241, 0.9);
+  color: var(--dashboard-forest-deep);
+}
+
+.mindful-garden-status {
+  margin: 13px 0 0;
+  color: var(--dashboard-muted);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.mindful-garden-empty-status strong,
+.mindful-garden-empty-status span {
+  display: block;
+}
+
+.mindful-garden-empty-status strong {
+  color: var(--dashboard-forest-deep);
+}
+
+.mindful-garden-empty-status span {
+  margin-top: 3px;
+}
+
+.mindful-garden-progress-copy {
+  margin-top: 15px;
+  margin-bottom: 8px;
+  color: var(--dashboard-muted);
+  font-size: 0.72rem;
+}
+
+.mindful-garden-progress-copy strong {
+  color: var(--dashboard-forest-deep);
+}
+
+.mindful-garden-progress-copy span:last-child {
+  text-align: right;
+}
+
+.mindful-garden-progress {
+  height: 7px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(79, 133, 119, 0.14);
+}
+
+.mindful-garden-progress span {
+  display: block;
+  width: var(--garden-progress);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--dashboard-forest);
+}
+
+.mindful-garden-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 11px 0 0;
+}
+
+.mindful-garden-stats div {
+  min-width: 0;
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(220, 234, 227, 0.52);
+}
+
+.mindful-garden-stats dt {
+  color: var(--dashboard-muted);
+  font-size: 0.66rem;
+}
+
+.mindful-garden-stats dd {
+  margin: 2px 0 0;
+  color: var(--dashboard-forest-deep);
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.mindful-garden-journey {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(108, 111, 99, 0.12);
+}
+
+.mindful-garden-journey-title {
+  margin: 0 0 9px;
+  color: var(--dashboard-muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+}
+
+.mindful-garden-stage-list {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mindful-garden-stage-list::before {
+  content: "";
+  position: absolute;
+  top: 13px;
+  right: 7%;
+  left: 7%;
+  height: 2px;
+  background: rgba(79, 133, 119, 0.14);
+}
+
+.mindful-garden-stage {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  color: var(--dashboard-muted);
+  text-align: center;
+}
+
+.mindful-garden-stage-marker {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--dashboard-border);
+  border-radius: 50%;
+  place-items: center;
+  background: var(--dashboard-surface);
+  color: var(--dashboard-muted);
+  font-size: 0.65rem;
+  font-weight: 800;
+}
+
+.mindful-garden-stage-name {
+  margin-top: 7px;
+  max-width: 100%;
+  font-size: 0.6rem;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.mindful-garden-stage-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.mindful-garden-stage-completed {
+  color: var(--dashboard-forest);
+}
+
+.mindful-garden-stage-completed .mindful-garden-stage-marker {
+  border-color: var(--dashboard-forest);
+  background: var(--dashboard-forest);
+  color: #ffffff;
+}
+
+.mindful-garden-stage-current {
+  color: var(--dashboard-forest-deep);
+}
+
+.mindful-garden-stage-current .mindful-garden-stage-marker {
+  border-color: var(--dashboard-gold);
+  background: rgba(214, 189, 110, 0.24);
+  color: var(--dashboard-forest-deep);
+  box-shadow: 0 0 0 4px rgba(214, 181, 97, 0.19);
+}
+
+.mindful-garden-stage-current .mindful-garden-stage-name {
+  font-weight: 800;
 }
 
 .dashboard-hero h1 {
@@ -1587,7 +1891,7 @@ body {
 }
 
 .section-tag {
-  background: rgba(223, 234, 222, 0.72);
+  background: rgba(220, 234, 227, 0.72);
   color: var(--dashboard-forest);
 }
 
@@ -1644,52 +1948,6 @@ body {
   transform: translateY(-1px);
 }
 
-.dashboard-hero .mood-card {
-  align-self: stretch;
-  display: flex;
-  min-width: 0;
-  margin: 22px;
-  padding: 28px 24px;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  border: 1px solid rgba(255, 255, 255, 0.72);
-  border-radius: 22px;
-  background: rgba(255, 253, 249, 0.68);
-  box-shadow: none;
-  backdrop-filter: blur(3px);
-}
-
-.dashboard-hero .mood-card:hover {
-  transform: none;
-}
-
-.mood-context-label {
-  margin-bottom: 14px;
-  font-size: 0.8rem;
-  text-transform: uppercase;
-}
-
-.dashboard-hero .mood-display {
-  margin: 0 0 8px;
-  font-size: 3.3rem;
-}
-
-.dashboard-hero .mood-card h2 {
-  margin: 0 0 7px;
-  color: var(--dashboard-forest-deep);
-  font-size: 1.45rem;
-}
-
-.dashboard-hero .mood-card > p:last-child {
-  max-width: 190px;
-  margin: 0;
-  color: var(--dashboard-muted);
-  font-size: 0.88rem;
-  line-height: 1.5;
-}
-
 .statistics-section {
   margin-top: 36px;
 }
@@ -1700,7 +1958,7 @@ body {
 
 .statistics-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0;
   overflow: hidden;
   border: 1px solid var(--dashboard-border);
@@ -1715,21 +1973,41 @@ body {
   border: 0;
   border-right: 1px solid rgba(108, 111, 99, 0.12);
   border-radius: 0;
-  background: transparent;
+  background: var(--dashboard-surface);
   box-shadow: none;
 }
 
 .stat-card:nth-child(1) {
-  background: rgba(223, 234, 222, 0.45);
+  background: var(--dashboard-surface);
 }
 
 .stat-card:nth-child(2) {
-  background: rgba(227, 237, 241, 0.5);
+  background: var(--dashboard-surface);
 }
 
 .stat-card:nth-child(3) {
+  background: var(--dashboard-surface);
+}
+
+.stat-card:nth-child(4) {
   border-right: 0;
-  background: rgba(246, 236, 201, 0.42);
+  background: var(--dashboard-surface);
+}
+
+.stat-card .stat-icon {
+  background: var(--dashboard-sage);
+}
+
+.stat-card:nth-child(2) .stat-icon {
+  background: var(--dashboard-blue);
+}
+
+.stat-card:nth-child(3) .stat-icon {
+  background: rgba(214, 189, 110, 0.46);
+}
+
+.stat-card:nth-child(4) .stat-icon {
+  background: var(--dashboard-blush);
 }
 
 .stat-card:hover {
@@ -1739,6 +2017,17 @@ body {
 
 .stat-card h3,
 .dominant-mood {
+  color: var(--dashboard-forest-deep);
+}
+
+.stat-card p {
+  color: var(--dashboard-muted);
+}
+
+.section-heading h2,
+.growth-card h2,
+.calendar-header h2,
+.thought-card h2 {
   color: var(--dashboard-forest-deep);
 }
 
@@ -1785,7 +2074,7 @@ body {
 
 .growth-card h2 {
   margin-bottom: 24px;
-  color: var(--dashboard-text);
+  color: var(--dashboard-forest-deep);
   font-size: 1.42rem;
 }
 
@@ -1804,7 +2093,7 @@ body {
 
 .mood-distribution {
   border-top: 1px solid var(--dashboard-border);
-  background: linear-gradient(135deg, rgba(227, 237, 241, 0.32), rgba(241, 225, 219, 0.22));
+  background: rgba(227, 237, 241, 0.32);
 }
 
 .right-column {
@@ -1825,17 +2114,51 @@ body {
   border-color: var(--dashboard-border);
 }
 
+.calendar-nav-btn:hover {
+  color: var(--dashboard-surface);
+  border-color: var(--dashboard-forest);
+  background: var(--dashboard-forest);
+}
+
 .calendar-day {
   border-color: rgba(119, 107, 95, 0.1);
-  background: #faf7f1;
+  background: var(--dashboard-cream);
+}
+
+.calendar-day .day-number,
+.weekday {
+  color: var(--dashboard-muted);
+}
+
+.calendar-day:has(.emoji) {
+  background: var(--dashboard-sage);
+}
+
+.calendar-day[aria-current="date"],
+.calendar-day.is-today,
+.calendar-day.today {
+  border-color: var(--dashboard-gold);
+  box-shadow: inset 0 0 0 1px var(--dashboard-gold);
 }
 
 .thought-card {
   padding: 25px;
-  border: 1px solid rgba(184, 126, 91, 0.2);
+  border: 1px solid var(--dashboard-border);
   border-radius: var(--dashboard-radius-md);
-  background: linear-gradient(135deg, var(--dashboard-blush), #f7eee7);
+  background: var(--dashboard-blush);
   box-shadow: none;
+}
+
+.thought-card .section-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+}
+
+.thought-tag-icon {
+  font-size: 0.82rem;
+  line-height: 1;
 }
 
 .thought-card:hover {
@@ -1844,7 +2167,7 @@ body {
 }
 
 .thought-card h2 {
-  color: var(--dashboard-text);
+  color: var(--dashboard-forest-deep);
 }
 
 .thought-card > p:last-child {
@@ -1876,11 +2199,23 @@ body {
 
 @media (max-width: 1000px) {
   .dashboard-hero {
-    grid-template-columns: minmax(0, 1.35fr) minmax(220px, 0.65fr);
+    grid-template-columns: minmax(0, 1.25fr) minmax(330px, 0.75fr);
   }
 
   .bottom-section {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .statistics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stat-card:nth-child(2n) {
+    border-right: 0;
+  }
+
+  .stat-card:nth-child(-n + 2) {
+    border-bottom: 1px solid rgba(108, 111, 99, 0.12);
   }
 }
 
@@ -1933,39 +2268,78 @@ body {
     padding: 30px 24px 22px;
   }
 
-  .dashboard-hero .mood-card {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-rows: auto auto auto;
-    column-gap: 16px;
+  .dashboard-hero-side {
     margin: 0 18px 18px;
-    padding: 18px 20px;
-    text-align: left;
   }
 
-  .mood-context-label {
-    grid-column: 1 / -1;
-    margin-bottom: 8px;
+  .mindful-garden-card {
+    width: 100%;
   }
 
-  .dashboard-hero .mood-display {
-    grid-row: 2 / 4;
-    align-self: center;
-    margin: 0;
-    font-size: 2.65rem;
+  .mindful-garden-overview {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .dashboard-hero .mood-card h2,
-  .dashboard-hero .mood-card > p:last-child {
-    max-width: none;
+  .mindful-garden-artwork {
+    grid-row: 1;
+    width: min(100%, 280px);
+    height: 150px;
+    margin: 0 auto;
+  }
+
+  .mindful-garden-information {
+    grid-row: 2;
+  }
+
+  .mindful-garden-stage-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px 10px;
+  }
+
+  .mindful-garden-stage-list::before {
+    display: none;
+  }
+
+  .mindful-garden-stage-marker {
+    width: 32px;
+    height: 32px;
+  }
+
+  .mindful-garden-stage-name {
+    max-width: 100px;
+    font-size: 0.7rem;
   }
 
   .statistics-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .stat-card {
-    padding: 21px 15px;
+    min-height: 72px;
+    padding: 14px 16px;
+    gap: 14px;
+    border-right: 0;
+    border-bottom: 1px solid rgba(108, 111, 99, 0.12);
+  }
+
+  .stat-card:nth-child(4) {
+    border-bottom: 0;
+  }
+
+  .stat-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    font-size: 1.3rem;
+  }
+
+  .stat-card h3 {
+    margin-bottom: 1px;
+    font-size: 1.4rem;
+  }
+
+  .stat-card p {
+    font-size: 0.8rem;
   }
 }
 
@@ -1979,12 +2353,16 @@ body {
   }
 
   .stat-card {
-    min-height: 88px;
+    min-height: 72px;
     border-right: 0;
     border-bottom: 1px solid rgba(108, 111, 99, 0.12);
   }
 
-  .stat-card:nth-child(3) {
+  .stat-card:nth-child(-n + 2) {
+    border-bottom: 1px solid rgba(108, 111, 99, 0.12);
+  }
+
+  .stat-card:nth-child(4) {
     border-bottom: 0;
   }
 }
@@ -2013,9 +2391,38 @@ body {
     padding-left: 12px;
   }
 
-  .dashboard-hero .mood-card {
+  .dashboard-hero-side {
     margin: 0 12px 12px;
+  }
+
+  .mindful-garden-card {
     padding: 17px;
+  }
+
+  .mindful-garden-artwork {
+    width: min(100%, 220px);
+    height: 135px;
+  }
+
+  .mindful-garden-stage-name {
+    max-width: 88px;
+    font-size: 0.66rem;
+  }
+
+  .stat-card {
+    min-height: 66px;
+    padding: 11px 14px;
+    gap: 12px;
+  }
+
+  .stat-icon {
+    width: 42px;
+    height: 42px;
+    font-size: 1.2rem;
+  }
+
+  .stat-card h3 {
+    font-size: 1.3rem;
   }
 
   .reflection-patterns-heading,

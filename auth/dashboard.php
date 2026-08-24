@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . "/includes/auth_bootstrap.php";
+require_once __DIR__ . "/includes/mindful_garden.php";
 
 /* ==========================
    GET PROFILE IMAGE
@@ -290,6 +291,7 @@ $stmt = $conn->prepare(
     "SELECT DISTINCT DATE(created_at) AS journal_date
      FROM journal_entries
      WHERE user_id = ?
+     AND BINARY entry_type IN ('text', 'drawing')
      ORDER BY journal_date DESC"
 );
 
@@ -446,28 +448,12 @@ $stmt->close();
    CURRENT STREAK
 ========================== */
 
-$currentStreak = 0;
-
-$today = new DateTime();
-
-$dateSet = array_flip($journalDates);
-
-/*
-If the user hasn't journaled today,
-allow the streak to continue from yesterday.
-*/
-
-if (!isset($dateSet[$today->format("Y-m-d")])) {
-    $today->modify("-1 day");
-}
-
-while (isset($dateSet[$today->format("Y-m-d")])) {
-
-    $currentStreak++;
-
-    $today->modify("-1 day");
-
-}
+$mindfulGarden = deriveMindfulGarden(
+    $journalDates,
+    new DateTimeImmutable('today', new DateTimeZone('Asia/Manila'))
+);
+$mindfulGardenArtwork = mindfulGardenArtwork($mindfulGarden);
+$currentStreak = $mindfulGarden['current_streak'];
 
 /* ==========================
    EMOTIONAL TIMELINE
@@ -586,22 +572,89 @@ $moodTimeline = array_reverse($moodTimeline);
 
             </div>
 
-            <aside class="mood-card" aria-label="Latest recorded emotion">
+            <div class="dashboard-hero-side">
 
-                <p class="mood-context-label">Latest recorded emotion</p>
+                <aside class="mindful-garden-card mindful-garden-condition-<?= htmlspecialchars($mindfulGarden['condition'], ENT_QUOTES, 'UTF-8') ?>" aria-labelledby="mindful-garden-title">
+                    <div class="mindful-garden-overview">
+                        <div class="mindful-garden-information">
+                            <div class="mindful-garden-heading">
+                                <p class="mindful-garden-kicker">Personal journaling growth</p>
+                                <h2 id="mindful-garden-title">Your Mindful Garden</h2>
+                            </div>
 
-                <div class="mood-display" aria-hidden="true">
-                    <?= $currentEmoji ?>
-                </div>
+                            <div class="mindful-garden-stage-row">
+                                <div>
+                                    <span class="mindful-garden-label">Current plant stage</span>
+                                    <strong><?= htmlspecialchars($mindfulGarden['stage'], ENT_QUOTES, 'UTF-8') ?></strong>
+                                </div>
+                                <span class="mindful-garden-condition"><?= htmlspecialchars($mindfulGarden['condition_label'], ENT_QUOTES, 'UTF-8') ?></span>
+                            </div>
 
-                <h2><?= htmlspecialchars($currentMood) ?></h2>
+                            <?php if ($mindfulGardenArtwork['is_empty']): ?>
+                                <p class="mindful-garden-status mindful-garden-empty-status">
+                                    <strong>Your journaling journey starts here.</strong>
+                                    <span>Write your first reflection to begin growing your plant.</span>
+                                </p>
+                            <?php else: ?>
+                                <p class="mindful-garden-status"><?= htmlspecialchars($mindfulGarden['status_text'], ENT_QUOTES, 'UTF-8') ?></p>
+                            <?php endif; ?>
+                        </div>
 
-                <p>Based on your latest journal entry</p>
+                        <div class="mindful-garden-artwork">
+                            <span class="mindful-garden-artwork-glow" aria-hidden="true"></span>
+                            <img
+                                class="mindful-garden-artwork-image<?= $mindfulGardenArtwork['is_empty'] ? ' mindful-garden-artwork-image-empty' : '' ?>"
+                                src="../assets/images/mindful-garden/<?= htmlspecialchars($mindfulGardenArtwork['file'], ENT_QUOTES, 'UTF-8') ?>"
+                                alt="<?= htmlspecialchars($mindfulGardenArtwork['alt'], ENT_QUOTES, 'UTF-8') ?>">
+                        </div>
+                    </div>
 
-            </aside>
+                    <?php if ($mindfulGarden['next_stage'] !== null): ?>
+                        <div class="mindful-garden-progress-copy">
+                            <span><strong><?= (int) $mindfulGarden['days_to_next_stage'] ?> more <?= (int) $mindfulGarden['days_to_next_stage'] === 1 ? 'day' : 'days' ?></strong> to <?= htmlspecialchars($mindfulGarden['next_stage'], ENT_QUOTES, 'UTF-8') ?></span>
+                            <span><?= (int) $mindfulGarden['progress_percent'] ?>% toward next stage</span>
+                        </div>
+                        <div
+                            class="mindful-garden-progress"
+                            role="progressbar"
+                            aria-label="Progress toward <?= htmlspecialchars($mindfulGarden['next_stage'], ENT_QUOTES, 'UTF-8') ?>"
+                            aria-valuemin="0"
+                            aria-valuemax="100"
+                            aria-valuenow="<?= (int) $mindfulGarden['progress_percent'] ?>">
+                            <span style="--garden-progress: <?= (int) $mindfulGarden['progress_percent'] ?>%"></span>
+                        </div>
+                    <?php else: ?>
+                        <p class="mindful-garden-progress-copy">Your plant has reached its flourishing stage.</p>
+                    <?php endif; ?>
+
+                    <dl class="mindful-garden-stats">
+                        <div>
+                            <dt>Current streak</dt>
+                            <dd><?= (int) $mindfulGarden['current_streak'] ?> <?= (int) $mindfulGarden['current_streak'] === 1 ? 'day' : 'days' ?></dd>
+                        </div>
+                        <div>
+                            <dt>Lifetime growth</dt>
+                            <dd><?= (int) $mindfulGarden['lifetime_days'] ?> <?= (int) $mindfulGarden['lifetime_days'] === 1 ? 'day' : 'days' ?></dd>
+                        </div>
+                    </dl>
+
+                    <div class="mindful-garden-journey">
+                        <p class="mindful-garden-journey-title">Your growth journey</p>
+                        <ol class="mindful-garden-stage-list" aria-label="Mindful Garden plant stages">
+                            <?php foreach ($mindfulGarden['stage_progression'] as $index => $gardenStage): ?>
+                                <li class="mindful-garden-stage mindful-garden-stage-<?= htmlspecialchars($gardenStage['status'], ENT_QUOTES, 'UTF-8') ?>"<?= $gardenStage['status'] === 'current' ? ' aria-current="step"' : '' ?>>
+                                    <span class="mindful-garden-stage-marker" aria-hidden="true"><?= $gardenStage['status'] === 'completed' ? '✓' : (int) $index + 1 ?></span>
+                                    <span class="mindful-garden-stage-name"><?= htmlspecialchars($gardenStage['name'], ENT_QUOTES, 'UTF-8') ?></span>
+                                    <span class="mindful-garden-stage-status"><?= $gardenStage['status'] === 'completed' ? 'Completed' : ($gardenStage['status'] === 'current' ? 'Current stage' : 'Future stage') ?></span>
+                                </li>
+                            <?php endforeach; ?>
+                        </ol>
+                    </div>
+                </aside>
+
+            </div>
 
         </section>
-
 
         <!-- ==========================
              STATISTICS
@@ -677,6 +730,24 @@ $moodTimeline = array_reverse($moodTimeline);
 <p>
      Current Streak
 </p>
+
+                    </div>
+
+                </div>
+
+                <div class="stat-card" aria-label="Latest Emotion: <?= htmlspecialchars($currentMood, ENT_QUOTES, 'UTF-8') ?>">
+
+                    <span class="stat-icon" aria-hidden="true">
+                        <?= $currentEmoji ?>
+                    </span>
+
+                    <div>
+
+                        <h3><?= htmlspecialchars($currentMood, ENT_QUOTES, 'UTF-8') ?></h3>
+
+                        <p>
+                            Latest Emotion
+                        </p>
 
                     </div>
 
@@ -1008,12 +1079,9 @@ $moodTimeline = array_reverse($moodTimeline);
         <!-- MindCheck Thought -->
         <div class="thought-card">
 
-            <span class="thought-icon">
-                💬
-            </span>
-
             <p class="section-tag">
-                🌿 MindCheck Thought
+                <span class="thought-tag-icon" aria-hidden="true">💬</span>
+                MindCheck Thought
             </p>
 
             <h2>
