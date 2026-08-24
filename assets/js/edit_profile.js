@@ -1,14 +1,13 @@
 const editProfileForm = document.getElementById("editProfileForm");
 const profileReviewDialog = document.getElementById("profileReviewDialog");
-const profileNoChangesDialog = document.getElementById("profileNoChangesDialog");
+const profileNoChangesStatus = document.getElementById("profileNoChangesStatus");
 
-if (editProfileForm && profileReviewDialog && profileNoChangesDialog) {
+if (editProfileForm && profileReviewDialog && profileNoChangesStatus) {
     const reviewList = document.getElementById("profileReviewList");
     const imageReviewNote = document.getElementById("profileImageReviewNote");
     const emailWarning = document.getElementById("profileEmailReviewWarning");
     const cancelButton = profileReviewDialog.querySelector("[data-profile-review-cancel]");
     const confirmButton = profileReviewDialog.querySelector("[data-profile-review-confirm]");
-    const noticeCloseButton = profileNoChangesDialog.querySelector("[data-profile-notice-close]");
     const profileImageInput = document.getElementById("profile_image");
     let confirmedSubmission = false;
     let lastSubmitter = null;
@@ -84,10 +83,18 @@ if (editProfileForm && profileReviewDialog && profileNoChangesDialog) {
         const hasNewProfileImage = (profileImageInput?.files?.length ?? 0) > 0;
 
         if (changes.length === 0 && !hasNewProfileImage) {
-            profileNoChangesDialog.showModal();
+            profileNoChangesStatus.hidden = false;
+            profileNoChangesStatus.scrollIntoView({
+                behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+                    ? "auto"
+                    : "smooth",
+                block: "center"
+            });
+            profileNoChangesStatus.focus({ preventScroll: true });
             return;
         }
 
+        profileNoChangesStatus.hidden = true;
         changes.forEach(addReviewItem);
         imageReviewNote.hidden = !hasNewProfileImage;
         emailWarning.hidden = !changes.some(change => change.id === "email");
@@ -95,7 +102,6 @@ if (editProfileForm && profileReviewDialog && profileNoChangesDialog) {
     });
 
     cancelButton.addEventListener("click", () => profileReviewDialog.close());
-    noticeCloseButton.addEventListener("click", () => profileNoChangesDialog.close());
 
     confirmButton.addEventListener("click", () => {
         confirmedSubmission = true;
@@ -106,8 +112,13 @@ if (editProfileForm && profileReviewDialog && profileNoChangesDialog) {
     profileReviewDialog.addEventListener("click", event => {
         closeOnBackdrop(profileReviewDialog, event);
     });
-    profileNoChangesDialog.addEventListener("click", event => {
-        closeOnBackdrop(profileNoChangesDialog, event);
+
+    editProfileForm.addEventListener("input", () => {
+        profileNoChangesStatus.hidden = true;
+    });
+
+    editProfileForm.addEventListener("change", () => {
+        profileNoChangesStatus.hidden = true;
     });
 
     profileReviewDialog.addEventListener("close", () => {
@@ -115,5 +126,4 @@ if (editProfileForm && profileReviewDialog && profileNoChangesDialog) {
             lastSubmitter?.focus();
         }
     });
-    profileNoChangesDialog.addEventListener("close", () => lastSubmitter?.focus());
 }

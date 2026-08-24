@@ -18,34 +18,3 @@ document.querySelectorAll("[data-security-visibility-toggle]").forEach(toggle =>
         );
     });
 });
-
-const securityQuestionSuccessDialog = document.querySelector(
-    ".security-question-success-dialog"
-);
-
-if (securityQuestionSuccessDialog) {
-    const focusableElements = Array.from(
-        securityQuestionSuccessDialog.querySelectorAll(
-            "a[href], button:not([disabled])"
-        )
-    );
-
-    const firstFocusableElement = focusableElements[0];
-    const lastFocusableElement = focusableElements[focusableElements.length - 1];
-
-    firstFocusableElement?.focus();
-
-    securityQuestionSuccessDialog.addEventListener("keydown", event => {
-        if (event.key !== "Tab" || focusableElements.length === 0) {
-            return;
-        }
-
-        if (event.shiftKey && document.activeElement === firstFocusableElement) {
-            event.preventDefault();
-            lastFocusableElement.focus();
-        } else if (!event.shiftKey && document.activeElement === lastFocusableElement) {
-            event.preventDefault();
-            firstFocusableElement.focus();
-        }
-    });
-}

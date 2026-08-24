@@ -288,6 +288,9 @@ if (!$csrf_validation_failed) {
         href="../../assets/css/security_question.css">
     <link
         rel="stylesheet"
+        href="../../assets/css/student-feedback.css">
+    <link
+        rel="stylesheet"
         href="../../assets/css/student-navbar.css">
 
 </head>
@@ -620,52 +623,43 @@ require __DIR__ . "/../includes/student_navbar.php";
 </main>
 
 <?php if ($show_security_question_success_modal): ?>
-    <div class="security-question-success-overlay">
-        <section
-            class="security-question-success-dialog"
-            role="dialog"
-            aria-modal="true"
+    <dialog
+            class="student-feedback-dialog student-feedback-dialog--success"
+            data-feedback-dialog
+            data-feedback-auto-open
             aria-labelledby="securityQuestionSuccessTitle"
             aria-describedby="securityQuestionSuccessDescription">
+            <div class="student-feedback-dialog__content">
+                <span class="student-feedback-dialog__icon student-feedback-dialog__icon--success" aria-hidden="true">🌱</span>
+                <div>
+                    <p class="student-feedback-dialog__eyebrow student-feedback-dialog__eyebrow--success">Update complete</p>
+                    <h2 id="securityQuestionSuccessTitle">Security Question Updated!</h2>
+                    <p id="securityQuestionSuccessDescription">
+                        Your account recovery question and answer have been updated successfully.
+                    </p>
+                </div>
+            </div>
 
-            <span
-                class="security-question-success-dialog__icon"
-                aria-hidden="true">🌱</span>
-
-            <p class="security-question-success-dialog__eyebrow">
-                UPDATE COMPLETE
-            </p>
-
-            <h2 id="securityQuestionSuccessTitle">
-                Security Question Updated!
-            </h2>
-
-            <p
-                id="securityQuestionSuccessDescription"
-                class="security-question-success-dialog__description">
-                Your account recovery question and answer have been updated successfully.
-            </p>
-
-            <div class="security-question-success-dialog__actions">
+            <div class="student-feedback-dialog__actions">
                 <a
                     href="security.php"
-                    class="security-question-success-secondary"
+                    class="student-feedback-button student-feedback-button--secondary"
                     autofocus>
                     Back to Account Security
                 </a>
 
                 <a
                     href="../dashboard.php"
-                    class="security-question-success-primary">
+                    class="student-feedback-button student-feedback-button--primary">
                     Go to Dashboard
                 </a>
             </div>
-        </section>
-    </div>
+    </dialog>
 <?php endif; ?>
 
 <script src="../../assets/js/student-navbar.js"></script>
 <script src="../../assets/js/security-question.js"></script>
+<script src="../../assets/js/student-feedback.js"></script>
 
 </body>
 

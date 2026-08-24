@@ -245,39 +245,38 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     <title>Register | MindCheck</title>
 
     <link rel="stylesheet" href="../assets/css/register.css">
+    <link rel="stylesheet" href="../assets/css/student-feedback.css">
 
 </head>
 
 <body>
 
 <?php if ($registration_success): ?>
-
-    <div class="success-overlay">
-
-        <div class="success-modal">
-
-            <div class="success-icon">
-                🌿
+    <dialog
+        class="student-feedback-dialog student-feedback-dialog--success"
+        data-feedback-dialog
+        data-feedback-auto-open
+        aria-labelledby="registrationSuccessTitle"
+        aria-describedby="registrationSuccessDescription">
+        <div class="student-feedback-dialog__content">
+            <span class="student-feedback-dialog__icon student-feedback-dialog__icon--success" aria-hidden="true">🌿</span>
+            <div>
+                <p class="student-feedback-dialog__eyebrow student-feedback-dialog__eyebrow--success">Registration complete</p>
+                <h2 id="registrationSuccessTitle">Account Created!</h2>
+                <p id="registrationSuccessDescription">
+                    Your MindCheck account has been created successfully.
+                </p>
             </div>
-
-            <h2>Account Created!</h2>
-
-            <p>
-                Your MindCheck account has been created successfully.
-            </p>
-
+        </div>
+        <div class="student-feedback-dialog__actions">
             <a
                 href="login.php"
-                class="success-btn">
-
+                class="student-feedback-button student-feedback-button--primary"
+                autofocus>
                 Go to Login
-
             </a>
-
         </div>
-
-    </div>
-
+    </dialog>
 <?php endif; ?>
 
     <main class="register-page">
@@ -572,6 +571,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         </div>
 
     </main>
+
+    <script src="../assets/js/student-feedback.js"></script>
 
 </body>
 

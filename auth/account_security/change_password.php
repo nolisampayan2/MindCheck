@@ -285,6 +285,9 @@ $show_password_success_modal =
         href="../../assets/css/change_password.css">
     <link
         rel="stylesheet"
+        href="../../assets/css/student-feedback.css">
+    <link
+        rel="stylesheet"
         href="../../assets/css/student-navbar.css">
 
 </head>
@@ -483,50 +486,43 @@ $show_password_success_modal =
     </main>
 
     <?php if ($show_password_success_modal): ?>
-        <div class="password-success-overlay">
-            <section
-                class="password-success-dialog"
-                role="dialog"
-                aria-modal="true"
+        <dialog
+                class="student-feedback-dialog student-feedback-dialog--success"
+                data-feedback-dialog
+                data-feedback-auto-open
                 aria-labelledby="passwordSuccessTitle"
                 aria-describedby="passwordSuccessDescription">
+                <div class="student-feedback-dialog__content">
+                    <span class="student-feedback-dialog__icon student-feedback-dialog__icon--success" aria-hidden="true">🌱</span>
+                    <div>
+                        <p class="student-feedback-dialog__eyebrow student-feedback-dialog__eyebrow--success">Update complete</p>
+                        <h2 id="passwordSuccessTitle">Password Updated!</h2>
+                        <p id="passwordSuccessDescription">
+                            Your MindCheck password has been changed successfully.
+                        </p>
+                    </div>
+                </div>
 
-                <span class="password-success-dialog__icon" aria-hidden="true">🌱</span>
-
-                <p class="password-success-dialog__eyebrow">
-                    UPDATE COMPLETE
-                </p>
-
-                <h2 id="passwordSuccessTitle">
-                    Password Updated!
-                </h2>
-
-                <p
-                    id="passwordSuccessDescription"
-                    class="password-success-dialog__description">
-                    Your MindCheck password has been changed successfully.
-                </p>
-
-                <div class="password-success-dialog__actions">
+                <div class="student-feedback-dialog__actions">
                     <a
                         href="security.php"
-                        class="password-success-secondary"
+                        class="student-feedback-button student-feedback-button--secondary"
                         autofocus>
                         Back to Account Security
                     </a>
 
                     <a
                         href="../dashboard.php"
-                        class="password-success-primary">
+                        class="student-feedback-button student-feedback-button--primary">
                         Go to Dashboard
                     </a>
                 </div>
-            </section>
-        </div>
+        </dialog>
     <?php endif; ?>
 
     <script src="../../assets/js/student-navbar.js"></script>
     <script src="../../assets/js/change-password.js"></script>
+    <script src="../../assets/js/student-feedback.js"></script>
 
 </body>
 

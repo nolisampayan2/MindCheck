@@ -561,41 +561,24 @@ body {
 
 .profile-review-dialog {
   width: min(100% - 32px, 620px);
+  max-width: 620px;
   max-height: min(82vh, 720px);
-  margin: auto;
-  padding: 0;
   overflow: auto;
-  color: #2e2420;
-  background: #fffaf2;
-  border: 1px solid #ded4c8;
-  border-radius: 24px;
-  box-shadow: 0 24px 65px rgba(17, 52, 45, 0.24);
-}
-
-.profile-review-dialog::backdrop {
-  background: rgba(20, 37, 33, 0.58);
-  backdrop-filter: blur(3px);
 }
 
 .profile-review-dialog__content {
+  display: block;
   padding: clamp(24px, 5vw, 36px);
 }
 
 .profile-review-dialog__eyebrow {
-  margin: 0 0 7px;
   color: #4f8577;
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 
 .profile-review-dialog h2 {
-  margin: 0;
   color: #2f5548;
   font-family: Georgia, "Times New Roman", serif;
   font-size: clamp(1.65rem, 4vw, 2.1rem);
-  line-height: 1.2;
 }
 
 .profile-review-dialog__description {
@@ -665,8 +648,8 @@ body {
   font-weight: 700;
 }
 
-.profile-review-image-note,
-.profile-review-warning {
+.profile-review-dialog .profile-review-image-note,
+.profile-review-dialog .profile-review-warning {
   margin: 14px 0 0;
   padding: 11px 13px;
   border-radius: 12px;
@@ -674,68 +657,33 @@ body {
   line-height: 1.55;
 }
 
-.profile-review-image-note {
+.profile-review-dialog .profile-review-image-note {
   color: #315e52;
   background: #eef4ec;
   border: 1px solid #d9e5d7;
 }
 
-.profile-review-warning {
+.profile-review-dialog .profile-review-warning {
   color: #785037;
   background: #f8e8dc;
   border: 1px solid #ead0bc;
 }
 
-.profile-review-dialog__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-top: 24px;
-  padding-top: 18px;
-  border-top: 1px solid #e8ded2;
-}
-
-.profile-review-cancel,
-.profile-review-confirm {
-  min-height: 46px;
-  padding: 11px 18px;
+.profile-no-changes-status {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  color: #315e52;
+  background: #eef4ec;
+  border: 1px solid #cfded2;
   border-radius: 12px;
-  font-family: "Poppins", sans-serif;
   font-size: 0.86rem;
   font-weight: 700;
-  cursor: pointer;
-  transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease;
+  line-height: 1.5;
 }
 
-.profile-review-cancel {
-  color: #3f514a;
-  background: #fffdf9;
-  border: 1px solid #cfc5b9;
-}
-
-.profile-review-cancel:hover {
-  background: #f1ece5;
-}
-
-.profile-review-confirm {
-  color: #fff;
-  background: #315e52;
-  border: 1px solid #315e52;
-}
-
-.profile-review-confirm:hover {
-  background: #244b40;
-  border-color: #244b40;
-}
-
-.profile-review-cancel:focus-visible,
-.profile-review-confirm:focus-visible {
+.profile-no-changes-status:focus-visible {
   outline: 3px solid rgba(201, 125, 83, 0.52);
   outline-offset: 3px;
-}
-
-.profile-review-dialog--notice {
-  width: min(100% - 32px, 500px);
 }
 
 @media (max-width: 560px) {
@@ -758,22 +706,6 @@ body {
     justify-self: center;
   }
 
-  .profile-review-dialog__actions {
-    flex-direction: column-reverse;
-  }
-
-  .profile-review-cancel,
-  .profile-review-confirm {
-    width: 100%;
-    min-height: 48px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .profile-review-dialog *,
-  .profile-review-dialog::backdrop {
-    transition: none !important;
-  }
 }
 
 /* =========================================

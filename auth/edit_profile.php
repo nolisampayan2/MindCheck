@@ -377,6 +377,7 @@ $profile_success_message = match ($profile_success_category) {
 
     <title>Edit Profile | MindCheck</title>
 
+    <link rel="stylesheet" href="../assets/css/student-feedback.css">
     <link rel="stylesheet" href="../assets/css/edit_profile.css">
     <link rel="stylesheet" href="../assets/css/student-navbar.css">
     <link rel="stylesheet" href="../assets/css/mindcheck-toast.css">
@@ -589,6 +590,16 @@ require __DIR__ . "/includes/student_navbar.php";
              BUTTONS
         ========================== -->
 
+        <p
+            id="profileNoChangesStatus"
+            class="profile-no-changes-status"
+            role="status"
+            aria-live="polite"
+            tabindex="-1"
+            hidden>
+            No changes to save. Everything is already up to date.
+        </p>
+
         <div class="profile-actions">
 
             <a
@@ -617,11 +628,11 @@ require __DIR__ . "/includes/student_navbar.php";
 
     <dialog
         id="profileReviewDialog"
-        class="profile-review-dialog"
+        class="student-feedback-dialog profile-review-dialog"
         aria-labelledby="profileReviewTitle"
         aria-describedby="profileReviewDescription">
-        <div class="profile-review-dialog__content">
-            <p class="profile-review-dialog__eyebrow">Before you save</p>
+        <div class="student-feedback-dialog__content profile-review-dialog__content">
+            <p class="student-feedback-dialog__eyebrow profile-review-dialog__eyebrow">Before you save</p>
             <h2 id="profileReviewTitle">Review your changes</h2>
             <p id="profileReviewDescription" class="profile-review-dialog__description">
                 Check that your updated profile details look right.
@@ -636,34 +647,15 @@ require __DIR__ . "/includes/student_navbar.php";
             <p id="profileEmailReviewWarning" class="profile-review-warning" hidden>
                 Make sure you entered an email address you can access.
             </p>
-
-            <div class="profile-review-dialog__actions">
-                <button type="button" class="profile-review-cancel" data-profile-review-cancel>
-                    Cancel
-                </button>
-                <button type="button" class="profile-review-confirm" data-profile-review-confirm>
-                    Confirm Changes
-                </button>
-            </div>
         </div>
-    </dialog>
 
-    <dialog
-        id="profileNoChangesDialog"
-        class="profile-review-dialog profile-review-dialog--notice"
-        aria-labelledby="profileNoChangesTitle"
-        aria-describedby="profileNoChangesDescription">
-        <div class="profile-review-dialog__content">
-            <p class="profile-review-dialog__eyebrow">Your profile is up to date</p>
-            <h2 id="profileNoChangesTitle">No changes to save</h2>
-            <p id="profileNoChangesDescription" class="profile-review-dialog__description">
-                Everything is already saved. You can keep editing or return to your profile.
-            </p>
-            <div class="profile-review-dialog__actions">
-                <button type="button" class="profile-review-confirm" data-profile-notice-close>
-                    Continue Editing
-                </button>
-            </div>
+        <div class="student-feedback-dialog__actions">
+            <button type="button" class="student-feedback-button student-feedback-button--cancel" data-profile-review-cancel>
+                Cancel
+            </button>
+            <button type="button" class="student-feedback-button student-feedback-button--primary" data-profile-review-confirm>
+                Confirm Changes
+            </button>
         </div>
     </dialog>
 

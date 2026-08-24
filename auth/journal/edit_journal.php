@@ -1,7 +1,6 @@
 <?php
 
 require_once __DIR__ . "/../includes/auth_bootstrap.php";
-require_once __DIR__ . "/../../includes/mindcheck_toast.php";
 
 $user_id = $_SESSION["user_id"];
 
@@ -316,7 +315,7 @@ $editPresentationTheme = in_array($journal["theme"] ?? "", $editPresentationThem
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Edit Journal</title>
     <link rel="stylesheet" href="../../assets/css/edit_journal.css">
-    <link rel="stylesheet" href="../../assets/css/mindcheck-toast.css">
+    <link rel="stylesheet" href="../../assets/css/student-feedback.css">
     <link rel="stylesheet" href="../../assets/css/student-navbar.css">
 </head>
 
@@ -443,12 +442,45 @@ switch ($journal["mood"]) {
 
 </main>
 
-<?php renderMindCheckToasts($showEditSuccess ? [[
-    'type' => 'success',
-    'message' => 'Journal changes saved.',
-]] : []); ?>
+<?php if ($showEditSuccess): ?>
+    <dialog
+        class="student-feedback-dialog student-feedback-dialog--success"
+        data-feedback-dialog
+        data-feedback-auto-open
+        aria-labelledby="journal-updated-dialog-title"
+        aria-describedby="journal-updated-dialog-description">
 
-<script src="../../assets/js/mindcheck-toast.js"></script>
+        <div class="student-feedback-dialog__content">
+            <span class="student-feedback-dialog__icon student-feedback-dialog__icon--success" aria-hidden="true">🌱</span>
+
+            <div>
+                <p class="student-feedback-dialog__eyebrow student-feedback-dialog__eyebrow--success">Reflection updated</p>
+                <h2 id="journal-updated-dialog-title">Journal Updated Successfully</h2>
+                <p id="journal-updated-dialog-description">
+                    Your changes have been saved safely to your private journal.
+                </p>
+            </div>
+        </div>
+
+        <div class="student-feedback-dialog__actions">
+            <a
+                href="../view_journal.php?id=<?= (int)$journal_id ?>"
+                class="student-feedback-button student-feedback-button--primary"
+                autofocus>
+                View Journal Entry
+            </a>
+
+            <a
+                href="../history.php"
+                class="student-feedback-button student-feedback-button--secondary">
+                Back to History
+            </a>
+        </div>
+
+    </dialog>
+<?php endif; ?>
+
+<script src="../../assets/js/student-feedback.js"></script>
 <script src="../../assets/js/student-navbar.js"></script>
 <script src="../../assets/js/edit_journal.js"></script>
 
