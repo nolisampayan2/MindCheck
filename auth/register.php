@@ -572,6 +572,59 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     </main>
 
+    <script>
+    (() => {
+        "use strict";
+
+        const registrationForm = document.querySelector(".register-form");
+        const registrationSubmit = registrationForm
+            ? registrationForm.querySelector(".register-btn")
+            : null;
+        const registrationSubmitIdleContent = registrationSubmit instanceof HTMLButtonElement
+            ? registrationSubmit.innerHTML
+            : "";
+        let isRegistering = false;
+
+        const setRegistering = submitting => {
+            if (!(registrationForm instanceof HTMLFormElement)
+                || !(registrationSubmit instanceof HTMLButtonElement)) {
+                return;
+            }
+
+            isRegistering = submitting;
+            registrationSubmit.disabled = submitting;
+            registrationForm.setAttribute("aria-busy", String(submitting));
+            if (submitting) {
+                registrationSubmit.textContent = "Creating Account...";
+            } else {
+                registrationSubmit.innerHTML = registrationSubmitIdleContent;
+            }
+        };
+
+        if (registrationForm instanceof HTMLFormElement
+            && registrationSubmit instanceof HTMLButtonElement) {
+            registrationForm.addEventListener("submit", event => {
+                if (isRegistering) {
+                    event.preventDefault();
+                    return;
+                }
+
+                if (event.defaultPrevented || !registrationForm.checkValidity()) {
+                    setRegistering(false);
+                    return;
+                }
+
+                setRegistering(true);
+
+                window.queueMicrotask(() => {
+                    if (event.defaultPrevented) {
+                        setRegistering(false);
+                    }
+                });
+            });
+        }
+    })();
+    </script>
     <script src="../assets/js/student-feedback.js"></script>
 
 </body>
