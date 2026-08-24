@@ -68,3 +68,10 @@ if ($conn->connect_errno !== 0) {
     http_response_code(503);
     exit('MindCheck is temporarily unavailable.');
 }
+
+if ($conn->query("SET time_zone = '+08:00'") !== true) {
+    error_log('MindCheck could not configure the database session timezone.');
+    $conn->close();
+    http_response_code(503);
+    exit('MindCheck is temporarily unavailable.');
+}
