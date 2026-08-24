@@ -52,7 +52,7 @@ if (
     || !is_string($drawingUpload['tmp_name'])
     || !is_uploaded_file($drawingUpload['tmp_name'])
     || (int) $drawingUpload['size'] < 1
-    || (int) $drawingUpload['size'] > JOURNAL_DRAWING_MAX_BYTES
+    || (int) $drawingUpload['size'] > JOURNAL_DRAWING_MAX_SOURCE_BYTES
 ) {
     rejectDrawingSave(400, 'The creative journal image is invalid.');
 }

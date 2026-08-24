@@ -1,7 +1,8 @@
 <?php
 declare(strict_types=1);
 
-const JOURNAL_DRAWING_MAX_BYTES = 2 * 1024 * 1024;
+const JOURNAL_DRAWING_MAX_SOURCE_BYTES = 4 * 1024 * 1024;
+const JOURNAL_DRAWING_MAX_STORED_BYTES = 2 * 1024 * 1024;
 const JOURNAL_DRAWING_MIN_DIMENSION = 64;
 const JOURNAL_DRAWING_MAX_DIMENSION = 2048;
 const JOURNAL_DRAWING_MAX_PIXELS = 4000000;
@@ -118,7 +119,7 @@ function prepareValidatedJournalDrawing(string $sourcePath): array
     }
 
     $sourceSize = filesize($sourcePath);
-    if ($sourceSize === false || $sourceSize < 1 || $sourceSize > JOURNAL_DRAWING_MAX_BYTES) {
+    if ($sourceSize === false || $sourceSize < 1 || $sourceSize > JOURNAL_DRAWING_MAX_SOURCE_BYTES) {
         throw new JournalDrawingStorageException('INVALID_FILE_SIZE');
     }
 
@@ -164,7 +165,7 @@ function prepareValidatedJournalDrawing(string $sourcePath): array
         }
 
         $storedSize = filesize($temporaryPath);
-        if ($storedSize === false || $storedSize < 1 || $storedSize > JOURNAL_DRAWING_MAX_BYTES) {
+        if ($storedSize === false || $storedSize < 1 || $storedSize > JOURNAL_DRAWING_MAX_STORED_BYTES) {
             throw new JournalDrawingStorageException('SANITIZED_FILE_TOO_LARGE');
         }
 

@@ -108,6 +108,7 @@ $creativeSubmissionNonce = $_SESSION['creative_journal_submission_nonce'];
                         <button type="button" id="drawingEraser" aria-label="Eraser tool" aria-pressed="false">◻️ <span>Eraser</span></button>
                         <button type="button" id="drawingShapes" aria-label="Shapes tool" aria-pressed="false">◯ <span>Shapes</span></button>
                         <button type="button" id="drawingText" aria-label="Text tool" aria-pressed="false">T <span>Text</span></button>
+                        <button type="button" id="drawingStickers" aria-label="Stickers tool" aria-pressed="false">☆ <span>Stickers</span></button>
                     </div>
 
                     <div class="history-tool-group" role="group" aria-label="Drawing history">
@@ -160,6 +161,30 @@ $creativeSubmissionNonce = $_SESSION['creative_journal_submission_nonce'];
                                     <button type="button" id="drawingTextConfirm">Add caption</button>
                                 </div>
                             </div>
+                        </div>
+                        <div class="sticker-settings" id="drawingStickerSettings" role="group" aria-labelledby="drawingStickerSettingsLabel" hidden>
+                            <div class="sticker-picker-row">
+                                <span class="setting-label" id="drawingStickerSettingsLabel">Sticker</span>
+                                <div class="sticker-presets" role="group" aria-label="Sticker choices">
+                                    <button type="button" class="sticker-preset" data-sticker="heart" aria-label="Heart sticker" aria-pressed="true">Heart</button>
+                                    <button type="button" class="sticker-preset" data-sticker="star" aria-label="Star sticker" aria-pressed="false">Star</button>
+                                    <button type="button" class="sticker-preset" data-sticker="flower" aria-label="Flower sticker" aria-pressed="false">Flower</button>
+                                    <button type="button" class="sticker-preset" data-sticker="leaf" aria-label="Leaf sticker" aria-pressed="false">Leaf</button>
+                                    <button type="button" class="sticker-preset" data-sticker="cloud" aria-label="Cloud sticker" aria-pressed="false">Cloud</button>
+                                    <button type="button" class="sticker-preset" data-sticker="sun" aria-label="Sun sticker" aria-pressed="false">Sun</button>
+                                    <button type="button" class="sticker-preset" data-sticker="sparkles" aria-label="Sparkles sticker" aria-pressed="false">Sparkles</button>
+                                    <button type="button" class="sticker-preset" data-sticker="smiley" aria-label="Smiley sticker" aria-pressed="false">Smiley</button>
+                                </div>
+                            </div>
+                            <div class="sticker-size-row" role="group" aria-labelledby="drawingStickerSizeLabel">
+                                <span class="setting-label" id="drawingStickerSizeLabel">Sticker size</span>
+                                <div class="sticker-size-presets">
+                                    <button type="button" class="sticker-size-preset" data-sticker-size="72" aria-pressed="false">Small</button>
+                                    <button type="button" class="sticker-size-preset" data-sticker-size="120" aria-pressed="true">Medium</button>
+                                    <button type="button" class="sticker-size-preset" data-sticker-size="180" aria-pressed="false">Large</button>
+                                </div>
+                            </div>
+                            <p class="sticker-placement-hint">Choose a sticker, then tap the canvas to place it.</p>
                         </div>
                         <div class="setting-row color-setting-row" role="group" aria-labelledby="drawingColorLabel">
                             <span class="setting-label" id="drawingColorLabel">Color</span>

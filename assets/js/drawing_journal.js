@@ -8,6 +8,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const eraserButton = document.getElementById("drawingEraser");
   const shapesButton = document.getElementById("drawingShapes");
   const textButton = document.getElementById("drawingText");
+  const stickersButton = document.getElementById("drawingStickers");
   const shapeSettings = document.getElementById("drawingShapeSettings");
   const shapePresets = Array.from(document.querySelectorAll(".shape-preset"));
   const textSettings = document.getElementById("drawingTextSettings");
@@ -19,6 +20,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const textConfirmButton = document.getElementById("drawingTextConfirm");
   const textCancelButton = document.getElementById("drawingTextCancel");
   const textSizePresets = Array.from(document.querySelectorAll(".text-size-preset"));
+  const stickerSettings = document.getElementById("drawingStickerSettings");
+  const stickerPresets = Array.from(document.querySelectorAll(".sticker-preset"));
+  const stickerSizePresets = Array.from(document.querySelectorAll(".sticker-size-preset"));
   const strokeSizeSettings = document.getElementById("drawingStrokeSizeSettings");
   const colorInput = document.getElementById("drawingColor");
   const sizeInput = document.getElementById("drawingBrushSize");
@@ -45,6 +49,7 @@ document.addEventListener("DOMContentLoaded", () => {
     !(eraserButton instanceof HTMLButtonElement) ||
     !(shapesButton instanceof HTMLButtonElement) ||
     !(textButton instanceof HTMLButtonElement) ||
+    !(stickersButton instanceof HTMLButtonElement) ||
     !(shapeSettings instanceof HTMLElement) ||
     !(textSettings instanceof HTMLElement) ||
     !(textEntry instanceof HTMLElement) ||
@@ -54,6 +59,7 @@ document.addEventListener("DOMContentLoaded", () => {
     !(textPlacementStatus instanceof HTMLElement) ||
     !(textConfirmButton instanceof HTMLButtonElement) ||
     !(textCancelButton instanceof HTMLButtonElement) ||
+    !(stickerSettings instanceof HTMLElement) ||
     !(strokeSizeSettings instanceof HTMLElement) ||
     !(colorInput instanceof HTMLInputElement) ||
     !(sizeInput instanceof HTMLInputElement) ||
@@ -86,7 +92,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const MAX_HISTORY_ACTIONS = 40;
   const MAX_POINTS_PER_STROKE = 6000;
   const MIN_POINT_DISTANCE = 1.25;
-  const MAX_EXPORT_BYTES = 2 * 1024 * 1024;
+  const MAX_SOURCE_EXPORT_BYTES = 4 * 1024 * 1024;
   const HIGHLIGHTER_DEFAULT_SIZE = 24;
   const HIGHLIGHTER_OPACITY = 0.3;
   const MIN_SHAPE_SIZE = 16;
@@ -96,6 +102,10 @@ document.addEventListener("DOMContentLoaded", () => {
   const TEXT_MARGIN = 32;
   const TEXT_MIN_WIDTH = 240;
   const TEXT_MAX_WIDTH = 720;
+  const STICKER_KEYS = [
+    "heart", "star", "flower", "leaf", "cloud", "sun", "sparkles", "smiley",
+  ];
+  const STICKER_EDGE_PADDING = 6;
   const THEME_KEYS = ["plain", "calm", "ocean", "blossom", "dark", "sunny"];
   const STYLE_KEYS = ["blank", "lined", "dotted", "grid"];
   const THEME_IMAGE_URLS = Object.fromEntries(
@@ -120,6 +130,8 @@ document.addEventListener("DOMContentLoaded", () => {
   let activeShapeKind = "line";
   let pendingTextPlacement = null;
   let activeTextSize = 40;
+  let activeStickerKind = "heart";
+  let activeStickerSize = 120;
   let history = [];
   let redoHistory = [];
   let hasDrawingContent = false;
@@ -192,13 +204,141 @@ document.addEventListener("DOMContentLoaded", () => {
     return lines;
   };
 
+  const traceStickerStar = (target, points, outerRadius, innerRadius) => {
+    for (let index = 0; index < points * 2; index += 1) {
+      const angle = (-Math.PI / 2) + (index * Math.PI / points);
+      const radius = index % 2 === 0 ? outerRadius : innerRadius;
+      const x = Math.cos(angle) * radius;
+      const y = Math.sin(angle) * radius;
+      if (index === 0) {
+        target.moveTo(x, y);
+      } else {
+        target.lineTo(x, y);
+      }
+    }
+    target.closePath();
+  };
+
+  const traceSparkle = (target, x, y, radius) => {
+    target.moveTo(x, y - radius);
+    target.quadraticCurveTo(x + (radius * 0.18), y - (radius * 0.18), x + radius, y);
+    target.quadraticCurveTo(x + (radius * 0.18), y + (radius * 0.18), x, y + radius);
+    target.quadraticCurveTo(x - (radius * 0.18), y + (radius * 0.18), x - radius, y);
+    target.quadraticCurveTo(x - (radius * 0.18), y - (radius * 0.18), x, y - radius);
+    target.closePath();
+  };
+
+  const drawSticker = (target, action) => {
+    if (!STICKER_KEYS.includes(action.sticker)) {
+      return;
+    }
+
+    const size = action.size;
+    const half = size / 2;
+    const lineWidth = Math.max(3, size * 0.055);
+    target.save();
+    target.translate(action.x, action.y);
+    target.strokeStyle = action.color;
+    target.fillStyle = action.color;
+    target.lineWidth = lineWidth;
+    target.lineCap = "round";
+    target.lineJoin = "round";
+
+    if (action.sticker === "heart") {
+      target.beginPath();
+      target.moveTo(0, half * 0.78);
+      target.bezierCurveTo(-half * 1.02, half * 0.18, -half * 0.92, -half * 0.7, -half * 0.42, -half * 0.72);
+      target.bezierCurveTo(-half * 0.12, -half * 0.74, 0, -half * 0.48, 0, -half * 0.32);
+      target.bezierCurveTo(0, -half * 0.48, half * 0.12, -half * 0.74, half * 0.42, -half * 0.72);
+      target.bezierCurveTo(half * 0.92, -half * 0.7, half * 1.02, half * 0.18, 0, half * 0.78);
+      target.fill();
+    } else if (action.sticker === "star") {
+      target.beginPath();
+      traceStickerStar(target, 5, half * 0.9, half * 0.4);
+      target.fill();
+    } else if (action.sticker === "flower") {
+      for (let index = 0; index < 6; index += 1) {
+        target.save();
+        target.rotate(index * Math.PI / 3);
+        target.beginPath();
+        target.ellipse(0, -half * 0.48, half * 0.25, half * 0.43, 0, 0, Math.PI * 2);
+        target.fill();
+        target.restore();
+      }
+      target.beginPath();
+      target.fillStyle = "rgba(255, 255, 255, 0.92)";
+      target.arc(0, 0, half * 0.22, 0, Math.PI * 2);
+      target.fill();
+      target.stroke();
+    } else if (action.sticker === "leaf") {
+      target.beginPath();
+      target.moveTo(-half * 0.68, half * 0.62);
+      target.bezierCurveTo(-half * 0.86, -half * 0.28, -half * 0.08, -half * 0.88, half * 0.72, -half * 0.7);
+      target.bezierCurveTo(half * 0.86, half * 0.08, half * 0.34, half * 0.74, -half * 0.68, half * 0.62);
+      target.fill();
+      target.beginPath();
+      target.strokeStyle = "rgba(255, 255, 255, 0.9)";
+      target.moveTo(-half * 0.56, half * 0.5);
+      target.quadraticCurveTo(0, 0, half * 0.58, -half * 0.58);
+      target.stroke();
+    } else if (action.sticker === "cloud") {
+      target.beginPath();
+      target.moveTo(-half * 0.75, half * 0.38);
+      target.bezierCurveTo(-half * 1.02, half * 0.18, -half * 0.88, -half * 0.22, -half * 0.55, -half * 0.25);
+      target.bezierCurveTo(-half * 0.5, -half * 0.68, -half * 0.02, -half * 0.82, half * 0.22, -half * 0.48);
+      target.bezierCurveTo(half * 0.58, -half * 0.64, half * 0.9, -half * 0.3, half * 0.78, 0);
+      target.bezierCurveTo(half * 1.02, half * 0.12, half * 0.92, half * 0.44, half * 0.62, half * 0.46);
+      target.lineTo(-half * 0.58, half * 0.46);
+      target.bezierCurveTo(-half * 0.66, half * 0.46, -half * 0.72, half * 0.43, -half * 0.75, half * 0.38);
+      target.fill();
+    } else if (action.sticker === "sun") {
+      for (let index = 0; index < 12; index += 1) {
+        const angle = index * Math.PI / 6;
+        target.beginPath();
+        target.moveTo(Math.cos(angle) * half * 0.66, Math.sin(angle) * half * 0.66);
+        target.lineTo(Math.cos(angle) * half * 0.92, Math.sin(angle) * half * 0.92);
+        target.stroke();
+      }
+      target.beginPath();
+      target.arc(0, 0, half * 0.5, 0, Math.PI * 2);
+      target.fill();
+    } else if (action.sticker === "sparkles") {
+      target.beginPath();
+      traceSparkle(target, -half * 0.2, -half * 0.12, half * 0.58);
+      traceSparkle(target, half * 0.5, -half * 0.46, half * 0.25);
+      traceSparkle(target, half * 0.52, half * 0.44, half * 0.2);
+      target.fill();
+    } else if (action.sticker === "smiley") {
+      target.beginPath();
+      target.arc(0, 0, half * 0.82, 0, Math.PI * 2);
+      target.fill();
+      target.fillStyle = "rgba(255, 255, 255, 0.94)";
+      target.beginPath();
+      target.arc(-half * 0.28, -half * 0.18, half * 0.09, 0, Math.PI * 2);
+      target.arc(half * 0.28, -half * 0.18, half * 0.09, 0, Math.PI * 2);
+      target.fill();
+      target.strokeStyle = "rgba(255, 255, 255, 0.94)";
+      target.lineWidth = Math.max(3, size * 0.045);
+      target.beginPath();
+      target.arc(0, half * 0.02, half * 0.4, Math.PI * 0.18, Math.PI * 0.82);
+      target.stroke();
+    }
+
+    target.restore();
+  };
+
   const applyAction = (target, action) => {
     if (action.type === "clear") {
       target.clearRect(0, 0, target.canvas.width, target.canvas.height);
       return;
     }
 
-    if (action.type !== "stroke" && action.type !== "shape" && action.type !== "text") {
+    if (
+      action.type !== "stroke"
+      && action.type !== "shape"
+      && action.type !== "text"
+      && action.type !== "sticker"
+    ) {
       return;
     }
 
@@ -215,6 +355,12 @@ document.addEventListener("DOMContentLoaded", () => {
     target.lineWidth = action.size;
     target.lineCap = "round";
     target.lineJoin = "round";
+
+    if (action.type === "sticker") {
+      drawSticker(target, action);
+      target.restore();
+      return;
+    }
 
     if (action.type === "text") {
       target.font = `${action.fontStyle} ${action.fontSize}px ${action.fontFamily}`;
@@ -305,12 +451,15 @@ document.addEventListener("DOMContentLoaded", () => {
     eraserButton.setAttribute("aria-pressed", String(activeTool === "eraser"));
     shapesButton.setAttribute("aria-pressed", String(activeTool === "shapes"));
     textButton.setAttribute("aria-pressed", String(activeTool === "text"));
+    stickersButton.setAttribute("aria-pressed", String(activeTool === "stickers"));
     shapeSettings.hidden = activeTool !== "shapes";
     textSettings.hidden = activeTool !== "text";
-    strokeSizeSettings.hidden = activeTool === "text";
+    stickerSettings.hidden = activeTool !== "stickers";
+    strokeSizeSettings.hidden = activeTool === "text" || activeTool === "stickers";
     canvas.classList.toggle("is-erasing", activeTool === "eraser");
     canvas.classList.toggle("is-highlighting", activeTool === "highlighter");
     canvas.classList.toggle("is-shaping", activeTool === "shapes");
+    canvas.classList.toggle("is-placing-sticker", activeTool === "stickers");
     undoButton.disabled = history.length === 0;
     redoButton.disabled = redoHistory.length === 0;
     clearButton.disabled = !hasDrawingContent;
@@ -470,8 +619,10 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
-      if (blob.size > MAX_EXPORT_BYTES) {
-        showSaveError("This drawing is too detailed to save. Try simplifying it slightly.");
+      if (blob.size > MAX_SOURCE_EXPORT_BYTES) {
+        showSaveError(
+          "This browser export is unusually large to upload securely. Try simplifying the drawing slightly."
+        );
         return;
       }
 
@@ -658,6 +809,18 @@ document.addEventListener("DOMContentLoaded", () => {
     cancelTextPlacement();
   };
 
+  const createStickerAction = (point) => {
+    const radius = (activeStickerSize / 2) + STICKER_EDGE_PADDING;
+    return {
+      type: "sticker",
+      sticker: activeStickerKind,
+      x: Math.max(radius, Math.min(point.x, canvas.width - radius)),
+      y: Math.max(radius, Math.min(point.y, canvas.height - radius)),
+      size: activeStickerSize,
+      color: colorInput.value,
+    };
+  };
+
   const appendPoint = (event) => {
     if (!activeStroke || activeStroke.points.length >= MAX_POINTS_PER_STROKE) {
       return;
@@ -735,6 +898,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const point = pointFromEvent(event);
     if (activeTool === "text") {
       beginTextPlacement(point);
+      return;
+    }
+    if (activeTool === "stickers") {
+      commitAction(createStickerAction(point));
       return;
     }
 
@@ -835,6 +1002,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   textButton.addEventListener("click", () => selectDrawingTool("text"));
 
+  stickersButton.addEventListener("click", () => selectDrawingTool("stickers"));
+
   shapePresets.forEach((preset) => {
     preset.addEventListener("click", () => {
       if (!(preset instanceof HTMLButtonElement) || !preset.dataset.shape) {
@@ -859,6 +1028,35 @@ document.addEventListener("DOMContentLoaded", () => {
 
       activeTextSize = Number(preset.dataset.textSize);
       textSizePresets.forEach((sizePreset) => {
+        sizePreset.setAttribute("aria-pressed", String(sizePreset === preset));
+      });
+    });
+  });
+
+  stickerPresets.forEach((preset) => {
+    preset.addEventListener("click", () => {
+      if (!(preset instanceof HTMLButtonElement) || !preset.dataset.sticker) {
+        return;
+      }
+      if (!STICKER_KEYS.includes(preset.dataset.sticker)) {
+        return;
+      }
+
+      activeStickerKind = preset.dataset.sticker;
+      stickerPresets.forEach((stickerPreset) => {
+        stickerPreset.setAttribute("aria-pressed", String(stickerPreset === preset));
+      });
+    });
+  });
+
+  stickerSizePresets.forEach((preset) => {
+    preset.addEventListener("click", () => {
+      if (!(preset instanceof HTMLButtonElement) || !preset.dataset.stickerSize) {
+        return;
+      }
+
+      activeStickerSize = Number(preset.dataset.stickerSize);
+      stickerSizePresets.forEach((sizePreset) => {
         sizePreset.setAttribute("aria-pressed", String(sizePreset === preset));
       });
     });

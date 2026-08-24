@@ -285,7 +285,29 @@ body {
 }
 
 .primary-tool-strip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   justify-content: space-between;
+}
+
+.drawing-tool-group {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  min-width: 0;
+}
+
+.drawing-tool-group button {
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  gap: 1px;
+  padding: 3px 2px;
+  line-height: 1.1;
+}
+
+.drawing-tool-group button span {
+  font-size: 0.68rem;
 }
 
 .primary-tool-strip button {
@@ -395,8 +417,68 @@ body {
 }
 
 .text-settings[hidden],
-.text-entry[hidden] {
+.text-entry[hidden],
+.sticker-settings[hidden] {
   display: none;
+}
+
+.sticker-settings {
+  display: grid;
+  gap: 7px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid rgba(111, 78, 55, 0.1);
+}
+
+.sticker-picker-row,
+.sticker-size-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 7px;
+}
+
+.sticker-presets,
+.sticker-size-presets {
+  display: grid;
+  gap: 5px;
+}
+
+.sticker-presets {
+  grid-template-columns: repeat(8, minmax(54px, 1fr));
+}
+
+.sticker-size-presets {
+  grid-template-columns: repeat(3, minmax(72px, 1fr));
+  max-width: 290px;
+}
+
+.sticker-preset,
+.sticker-size-preset {
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 5px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fffdf9;
+  color: var(--brown-dark);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.sticker-preset[aria-pressed="true"],
+.sticker-size-preset[aria-pressed="true"] {
+  border-color: var(--brown);
+  background: #efe2d2;
+  box-shadow: inset 0 0 0 1px rgba(111, 78, 55, 0.12);
+}
+
+.sticker-placement-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.72rem;
+  line-height: 1.4;
 }
 
 .text-settings-heading {
@@ -865,6 +947,8 @@ body {
 .size-preset:focus-visible,
 .shape-preset:focus-visible,
 .text-size-preset:focus-visible,
+.sticker-preset:focus-visible,
+.sticker-size-preset:focus-visible,
 .text-entry-actions button:focus-visible,
 #drawingTextInput:focus-visible,
 .custom-color-control:has(input:focus-visible),
@@ -1029,6 +1113,20 @@ body {
 
   .shape-presets {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .sticker-picker-row,
+  .sticker-size-row {
+    grid-template-columns: 1fr;
+  }
+
+  .sticker-presets {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .sticker-size-presets {
+    width: 100%;
+    max-width: none;
   }
 
   .text-settings-heading {
