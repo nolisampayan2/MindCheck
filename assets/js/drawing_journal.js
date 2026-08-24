@@ -36,10 +36,12 @@ document.addEventListener("DOMContentLoaded", () => {
   const clearButton = document.getElementById("drawingClear");
   const finishButton = document.getElementById("finishCreativeJournal");
   const saveForm = document.getElementById("creativeSaveForm");
-  const drawingFileInput = document.getElementById("creativeDrawingFile");
   const backgroundInput = document.getElementById("creativeBackgroundKey");
   const saveStatus = document.getElementById("creativeSaveStatus");
   const pagePanelSelection = document.getElementById("pagePanelSelection");
+  const editorInputControls = Array.from(document.querySelectorAll(
+    ".paper-choice-input, .tool-panel button, .tool-panel input, .tool-panel textarea"
+  ));
 
   if (
     !(canvas instanceof HTMLCanvasElement) ||
@@ -71,7 +73,6 @@ document.addEventListener("DOMContentLoaded", () => {
     !(clearButton instanceof HTMLButtonElement) ||
     !(finishButton instanceof HTMLButtonElement) ||
     !(saveForm instanceof HTMLFormElement) ||
-    !(drawingFileInput instanceof HTMLInputElement) ||
     !(backgroundInput instanceof HTMLInputElement) ||
     !(saveStatus instanceof HTMLElement)
   ) {
@@ -446,6 +447,16 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   const updateControls = () => {
+    editorInputControls.forEach((control) => {
+      if (
+        control instanceof HTMLButtonElement
+        || control instanceof HTMLInputElement
+        || control instanceof HTMLTextAreaElement
+      ) {
+        control.disabled = isSaving;
+      }
+    });
+
     penButton.setAttribute("aria-pressed", String(activeTool === "pen"));
     highlighterButton.setAttribute("aria-pressed", String(activeTool === "highlighter"));
     eraserButton.setAttribute("aria-pressed", String(activeTool === "eraser"));
@@ -460,9 +471,9 @@ document.addEventListener("DOMContentLoaded", () => {
     canvas.classList.toggle("is-highlighting", activeTool === "highlighter");
     canvas.classList.toggle("is-shaping", activeTool === "shapes");
     canvas.classList.toggle("is-placing-sticker", activeTool === "stickers");
-    undoButton.disabled = history.length === 0;
-    redoButton.disabled = redoHistory.length === 0;
-    clearButton.disabled = !hasDrawingContent;
+    undoButton.disabled = isSaving || history.length === 0;
+    redoButton.disabled = isSaving || redoHistory.length === 0;
+    clearButton.disabled = isSaving || !hasDrawingContent;
     canvas.dataset.hasDrawing = String(hasDrawingContent);
 
     finishButton.disabled = !hasDrawingContent || isSaving;
@@ -587,6 +598,8 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
+    cancelInterruptedAction();
+
     saveError = "";
     isSaving = true;
     updateControls();
@@ -613,32 +626,53 @@ document.addEventListener("DOMContentLoaded", () => {
     drawExportBackground(exportContext, themeKey, styleKey, themeImage);
     exportContext.drawImage(canvas, 0, 0);
 
-    exportCanvas.toBlob((blob) => {
-      if (!(blob instanceof Blob) || blob.size < 1) {
-        showSaveError("Your browser could not prepare this drawing. Please try again.");
+    const blob = await new Promise((resolve) => {
+      exportCanvas.toBlob(resolve, "image/png");
+    });
+    if (!(blob instanceof Blob) || blob.size < 1) {
+      showSaveError("Your browser could not prepare this drawing. Please try again.");
+      return;
+    }
+
+    if (blob.size > MAX_SOURCE_EXPORT_BYTES) {
+      showSaveError(
+        "This browser export is unusually large to upload securely. Try simplifying the drawing slightly."
+      );
+      return;
+    }
+
+    try {
+      backgroundInput.value = themeKey;
+      const formData = new FormData(saveForm);
+      formData.set("drawing_png", blob, "creative-journal.png");
+      const response = await fetch(saveForm.action, {
+        method: "POST",
+        body: formData,
+        credentials: "same-origin",
+        headers: {
+          Accept: "application/json",
+        },
+      });
+      const responseData = await response.json().catch(() => null);
+      if (
+        !response.ok
+        || responseData?.ok !== true
+        || typeof responseData.redirect !== "string"
+      ) {
+        const message = typeof responseData?.message === "string"
+          ? responseData.message
+          : "Your creative journal could not be saved. Your drawing is still here, so you can try again.";
+        showSaveError(message);
         return;
       }
 
-      if (blob.size > MAX_SOURCE_EXPORT_BYTES) {
-        showSaveError(
-          "This browser export is unusually large to upload securely. Try simplifying the drawing slightly."
-        );
-        return;
-      }
-
-      try {
-        const drawingFile = new File([blob], "creative-journal.png", {
-          type: "image/png",
-        });
-        const transfer = new DataTransfer();
-        transfer.items.add(drawingFile);
-        drawingFileInput.files = transfer.files;
-        backgroundInput.value = themeKey;
-        saveForm.requestSubmit();
-      } catch (error) {
-        showSaveError("Your browser could not prepare this drawing. Please try again.");
-      }
-    }, "image/png");
+      hasUnsavedChanges = false;
+      window.location.assign(responseData.redirect);
+    } catch (error) {
+      showSaveError(
+        "Your creative journal could not be saved. Your drawing is still here, so you can try again."
+      );
+    }
   };
 
   const redraw = () => {
@@ -699,6 +733,10 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   const undo = () => {
+    if (isSaving) {
+      return;
+    }
+
     const action = history.pop();
     if (!action) {
       return;
@@ -710,6 +748,10 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   const redo = () => {
+    if (isSaving) {
+      return;
+    }
+
     const action = redoHistory.pop();
     if (!action) {
       return;
@@ -890,7 +932,7 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   canvas.addEventListener("pointerdown", (event) => {
-    if (!event.isPrimary || activePointerId !== null) {
+    if (isSaving || !event.isPrimary || activePointerId !== null) {
       return;
     }
 
@@ -1194,10 +1236,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     event.preventDefault();
     event.returnValue = "";
-  });
-
-  saveForm.addEventListener("submit", () => {
-    hasUnsavedChanges = false;
   });
 
   finishButton.addEventListener("click", submitComposedDrawing);

@@ -4,12 +4,30 @@ declare(strict_types=1);
 require_once __DIR__ . '/../includes/auth_bootstrap.php';
 require_once __DIR__ . '/../includes/journal_drawing_service.php';
 
+function drawingSaveExpectsJson(): bool
+{
+    $accept = $_SERVER['HTTP_ACCEPT'] ?? '';
+    return is_string($accept) && str_contains(strtolower($accept), 'application/json');
+}
+
 function rejectDrawingSave(int $statusCode, string $message): never
 {
     http_response_code($statusCode);
-    header('Content-Type: text/plain; charset=UTF-8');
     header('Cache-Control: no-store');
-    echo $message;
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        session_write_close();
+    }
+
+    if (drawingSaveExpectsJson()) {
+        header('Content-Type: application/json; charset=UTF-8');
+        echo json_encode([
+            'ok' => false,
+            'message' => $message,
+        ], JSON_UNESCAPED_SLASHES);
+    } else {
+        header('Content-Type: text/plain; charset=UTF-8');
+        echo $message;
+    }
     exit;
 }
 
@@ -58,8 +76,6 @@ if (
 }
 
 $userId = (int) $_SESSION['user_id'];
-unset($_SESSION['creative_journal_submission_nonce']);
-session_write_close();
 
 $preparedDrawing = null;
 $transactionStarted = false;
@@ -138,7 +154,21 @@ try {
     $conn->commit();
     $transactionStarted = false;
 
-    header('Location: ../view_journal.php?id=' . $journalId, true, 303);
+    unset($_SESSION['creative_journal_submission_nonce']);
+    session_write_close();
+
+    $redirectLocation = '../view_journal.php?id=' . $journalId;
+    if (drawingSaveExpectsJson()) {
+        header('Content-Type: application/json; charset=UTF-8');
+        header('Cache-Control: no-store');
+        echo json_encode([
+            'ok' => true,
+            'redirect' => $redirectLocation,
+        ], JSON_UNESCAPED_SLASHES);
+        exit;
+    }
+
+    header('Location: ' . $redirectLocation, true, 303);
     exit;
 } catch (Throwable) {
     if ($transactionStarted) {
