@@ -7,8 +7,19 @@ document.addEventListener("DOMContentLoaded", () => {
   const highlighterButton = document.getElementById("drawingHighlighter");
   const eraserButton = document.getElementById("drawingEraser");
   const shapesButton = document.getElementById("drawingShapes");
+  const textButton = document.getElementById("drawingText");
   const shapeSettings = document.getElementById("drawingShapeSettings");
   const shapePresets = Array.from(document.querySelectorAll(".shape-preset"));
+  const textSettings = document.getElementById("drawingTextSettings");
+  const textEntry = document.getElementById("drawingTextEntry");
+  const textInput = document.getElementById("drawingTextInput");
+  const textCount = document.getElementById("drawingTextCount");
+  const textError = document.getElementById("drawingTextError");
+  const textPlacementStatus = document.getElementById("drawingTextPlacementStatus");
+  const textConfirmButton = document.getElementById("drawingTextConfirm");
+  const textCancelButton = document.getElementById("drawingTextCancel");
+  const textSizePresets = Array.from(document.querySelectorAll(".text-size-preset"));
+  const strokeSizeSettings = document.getElementById("drawingStrokeSizeSettings");
   const colorInput = document.getElementById("drawingColor");
   const sizeInput = document.getElementById("drawingBrushSize");
   const colorValue = document.getElementById("drawingColorValue");
@@ -33,7 +44,17 @@ document.addEventListener("DOMContentLoaded", () => {
     !(highlighterButton instanceof HTMLButtonElement) ||
     !(eraserButton instanceof HTMLButtonElement) ||
     !(shapesButton instanceof HTMLButtonElement) ||
+    !(textButton instanceof HTMLButtonElement) ||
     !(shapeSettings instanceof HTMLElement) ||
+    !(textSettings instanceof HTMLElement) ||
+    !(textEntry instanceof HTMLElement) ||
+    !(textInput instanceof HTMLTextAreaElement) ||
+    !(textCount instanceof HTMLElement) ||
+    !(textError instanceof HTMLElement) ||
+    !(textPlacementStatus instanceof HTMLElement) ||
+    !(textConfirmButton instanceof HTMLButtonElement) ||
+    !(textCancelButton instanceof HTMLButtonElement) ||
+    !(strokeSizeSettings instanceof HTMLElement) ||
     !(colorInput instanceof HTMLInputElement) ||
     !(sizeInput instanceof HTMLInputElement) ||
     !(colorValue instanceof HTMLOutputElement) ||
@@ -69,6 +90,12 @@ document.addEventListener("DOMContentLoaded", () => {
   const HIGHLIGHTER_DEFAULT_SIZE = 24;
   const HIGHLIGHTER_OPACITY = 0.3;
   const MIN_SHAPE_SIZE = 16;
+  const TEXT_MAX_LENGTH = 150;
+  const TEXT_FONT_FAMILY = "Arial, sans-serif";
+  const TEXT_FONT_STYLE = "normal";
+  const TEXT_MARGIN = 32;
+  const TEXT_MIN_WIDTH = 240;
+  const TEXT_MAX_WIDTH = 720;
   const THEME_KEYS = ["plain", "calm", "ocean", "blossom", "dark", "sunny"];
   const STYLE_KEYS = ["blank", "lined", "dotted", "grid"];
   const THEME_IMAGE_URLS = Object.fromEntries(
@@ -91,6 +118,8 @@ document.addEventListener("DOMContentLoaded", () => {
   let activeStroke = null;
   let activeShape = null;
   let activeShapeKind = "line";
+  let pendingTextPlacement = null;
+  let activeTextSize = 40;
   let history = [];
   let redoHistory = [];
   let hasDrawingContent = false;
@@ -131,13 +160,45 @@ document.addEventListener("DOMContentLoaded", () => {
     };
   };
 
+  const wrapCanvasText = (target, text, maxWidth) => {
+    const lines = [];
+    const paragraphs = text.split("\n");
+
+    paragraphs.forEach((paragraph) => {
+      if (paragraph === "") {
+        lines.push("");
+        return;
+      }
+
+      let line = "";
+      for (const character of paragraph) {
+        const candidate = line + character;
+        if (line !== "" && target.measureText(candidate).width > maxWidth) {
+          const breakIndex = line.lastIndexOf(" ");
+          if (breakIndex > 0) {
+            lines.push(line.slice(0, breakIndex).trimEnd());
+            line = line.slice(breakIndex + 1) + character;
+          } else {
+            lines.push(line);
+            line = character;
+          }
+        } else {
+          line = candidate;
+        }
+      }
+      lines.push(line.trimEnd());
+    });
+
+    return lines;
+  };
+
   const applyAction = (target, action) => {
     if (action.type === "clear") {
       target.clearRect(0, 0, target.canvas.width, target.canvas.height);
       return;
     }
 
-    if (action.type !== "stroke" && action.type !== "shape") {
+    if (action.type !== "stroke" && action.type !== "shape" && action.type !== "text") {
       return;
     }
 
@@ -154,6 +215,18 @@ document.addEventListener("DOMContentLoaded", () => {
     target.lineWidth = action.size;
     target.lineCap = "round";
     target.lineJoin = "round";
+
+    if (action.type === "text") {
+      target.font = `${action.fontStyle} ${action.fontSize}px ${action.fontFamily}`;
+      target.textBaseline = "top";
+      const lines = wrapCanvasText(target, action.text, action.maxWidth);
+      const lineHeight = action.fontSize * 1.25;
+      lines.forEach((line, index) => {
+        target.fillText(line, action.x, action.y + (index * lineHeight));
+      });
+      target.restore();
+      return;
+    }
 
     if (action.type === "shape") {
       const start = action.start;
@@ -231,7 +304,10 @@ document.addEventListener("DOMContentLoaded", () => {
     highlighterButton.setAttribute("aria-pressed", String(activeTool === "highlighter"));
     eraserButton.setAttribute("aria-pressed", String(activeTool === "eraser"));
     shapesButton.setAttribute("aria-pressed", String(activeTool === "shapes"));
+    textButton.setAttribute("aria-pressed", String(activeTool === "text"));
     shapeSettings.hidden = activeTool !== "shapes";
+    textSettings.hidden = activeTool !== "text";
+    strokeSizeSettings.hidden = activeTool === "text";
     canvas.classList.toggle("is-erasing", activeTool === "eraser");
     canvas.classList.toggle("is-highlighting", activeTool === "highlighter");
     canvas.classList.toggle("is-shaping", activeTool === "shapes");
@@ -494,6 +570,94 @@ document.addEventListener("DOMContentLoaded", () => {
     redraw();
   };
 
+  const updateTextCount = () => {
+    textCount.textContent = `${textInput.value.length} / ${TEXT_MAX_LENGTH}`;
+  };
+
+  const cancelTextPlacement = (returnFocus = true) => {
+    pendingTextPlacement = null;
+    textInput.value = "";
+    textError.textContent = "";
+    textEntry.hidden = true;
+    textPlacementStatus.textContent = "Tap the canvas to choose where your caption begins.";
+    updateTextCount();
+    if (returnFocus) {
+      textButton.focus();
+    }
+  };
+
+  const beginTextPlacement = (point) => {
+    pendingTextPlacement = point;
+    textInput.value = "";
+    textError.textContent = "";
+    textEntry.hidden = false;
+    textPlacementStatus.textContent = "Caption location selected. Enter your text below.";
+    updateTextCount();
+    window.requestAnimationFrame(() => {
+      textInput.focus();
+      textInput.scrollIntoView({ block: "nearest", behavior: "auto" });
+    });
+  };
+
+  const createTextAction = (text, point) => {
+    context.save();
+    context.font = `${TEXT_FONT_STYLE} ${activeTextSize}px ${TEXT_FONT_FAMILY}`;
+
+    let x = Math.max(
+      TEXT_MARGIN,
+      Math.min(point.x, canvas.width - TEXT_MARGIN - TEXT_MIN_WIDTH)
+    );
+    let maxWidth = Math.max(
+      TEXT_MIN_WIDTH,
+      Math.min(TEXT_MAX_WIDTH, canvas.width - x - TEXT_MARGIN)
+    );
+    let lines = wrapCanvasText(context, text, maxWidth);
+    const lineHeight = activeTextSize * 1.25;
+    let textHeight = lines.length * lineHeight;
+
+    if (textHeight > canvas.height - (TEXT_MARGIN * 2)) {
+      maxWidth = Math.min(TEXT_MAX_WIDTH, canvas.width - (TEXT_MARGIN * 2));
+      x = Math.min(x, canvas.width - TEXT_MARGIN - maxWidth);
+      lines = wrapCanvasText(context, text, maxWidth);
+      textHeight = lines.length * lineHeight;
+    }
+
+    context.restore();
+    const y = Math.max(
+      TEXT_MARGIN,
+      Math.min(point.y, canvas.height - TEXT_MARGIN - textHeight)
+    );
+
+    return {
+      type: "text",
+      x,
+      y,
+      text,
+      color: colorInput.value,
+      fontSize: activeTextSize,
+      fontFamily: TEXT_FONT_FAMILY,
+      fontStyle: TEXT_FONT_STYLE,
+      maxWidth,
+      opacity: 1,
+      compositeOperation: "source-over",
+    };
+  };
+
+  const confirmTextPlacement = () => {
+    const text = textInput.value.trim().replace(/\s+/g, " ");
+    if (!pendingTextPlacement) {
+      return;
+    }
+    if (text === "") {
+      textError.textContent = "Enter a caption before adding it.";
+      textInput.focus();
+      return;
+    }
+
+    commitAction(createTextAction(text, pendingTextPlacement));
+    cancelTextPlacement();
+  };
+
   const appendPoint = (event) => {
     if (!activeStroke || activeStroke.points.length >= MAX_POINTS_PER_STROKE) {
       return;
@@ -568,9 +732,14 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     event.preventDefault();
+    const point = pointFromEvent(event);
+    if (activeTool === "text") {
+      beginTextPlacement(point);
+      return;
+    }
+
     activePointerId = event.pointerId;
     canvas.setPointerCapture(event.pointerId);
-    const point = pointFromEvent(event);
     if (activeTool === "shapes") {
       activeShape = {
         type: "shape",
@@ -639,6 +808,9 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   const selectDrawingTool = (tool) => {
+    if (activeTool === "text" && tool !== "text" && pendingTextPlacement) {
+      cancelTextPlacement(false);
+    }
     if (activeTool === "highlighter") {
       highlighterToolSize = Number(sizeInput.value);
     } else {
@@ -661,6 +833,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   shapesButton.addEventListener("click", () => selectDrawingTool("shapes"));
 
+  textButton.addEventListener("click", () => selectDrawingTool("text"));
+
   shapePresets.forEach((preset) => {
     preset.addEventListener("click", () => {
       if (!(preset instanceof HTMLButtonElement) || !preset.dataset.shape) {
@@ -676,6 +850,27 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     });
   });
+
+  textSizePresets.forEach((preset) => {
+    preset.addEventListener("click", () => {
+      if (!(preset instanceof HTMLButtonElement) || !preset.dataset.textSize) {
+        return;
+      }
+
+      activeTextSize = Number(preset.dataset.textSize);
+      textSizePresets.forEach((sizePreset) => {
+        sizePreset.setAttribute("aria-pressed", String(sizePreset === preset));
+      });
+    });
+  });
+
+  textInput.addEventListener("input", () => {
+    textError.textContent = "";
+    updateTextCount();
+  });
+
+  textConfirmButton.addEventListener("click", confirmTextPlacement);
+  textCancelButton.addEventListener("click", () => cancelTextPlacement());
 
   document.querySelectorAll('input[name="paper"]').forEach((themeChoice) => {
     themeChoice.addEventListener("change", () => {
@@ -764,6 +959,12 @@ document.addEventListener("DOMContentLoaded", () => {
       || target instanceof HTMLSelectElement
     );
 
+    if (event.key === "Escape" && pendingTextPlacement) {
+      event.preventDefault();
+      cancelTextPlacement();
+      return;
+    }
+
     if (!isEditable && event.key === "Escape" && activePointerId !== null) {
       event.preventDefault();
       cancelInterruptedAction();
@@ -806,5 +1007,6 @@ document.addEventListener("DOMContentLoaded", () => {
   updatePagePanelSelection();
   updateColorControls();
   updateSizeControls();
+  updateTextCount();
   updateControls();
 });

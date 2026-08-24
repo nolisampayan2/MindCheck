@@ -99,7 +99,7 @@ $creativeSubmissionNonce = $_SESSION['creative_journal_submission_nonce'];
             <div class="tool-panel" aria-label="Drawing tools">
                 <div class="tool-heading">
                     <p class="tool-panel-title">Drawing tools</p>
-                    <p class="tool-availability">Draw with mouse, touch, or pen</p>
+                    <p class="tool-availability">Create with mouse, touch, pen, or keyboard</p>
                 </div>
                 <div class="primary-tool-strip" role="toolbar" aria-label="Creative journal tools">
                     <div class="drawing-tool-group" role="group" aria-label="Drawing tool">
@@ -107,6 +107,7 @@ $creativeSubmissionNonce = $_SESSION['creative_journal_submission_nonce'];
                         <button type="button" id="drawingHighlighter" aria-label="Highlighter tool" aria-pressed="false">🖍️ <span>Highlighter</span></button>
                         <button type="button" id="drawingEraser" aria-label="Eraser tool" aria-pressed="false">◻️ <span>Eraser</span></button>
                         <button type="button" id="drawingShapes" aria-label="Shapes tool" aria-pressed="false">◯ <span>Shapes</span></button>
+                        <button type="button" id="drawingText" aria-label="Text tool" aria-pressed="false">T <span>Text</span></button>
                     </div>
 
                     <div class="history-tool-group" role="group" aria-label="Drawing history">
@@ -125,6 +126,39 @@ $creativeSubmissionNonce = $_SESSION['creative_journal_submission_nonce'];
                                 <button type="button" class="shape-preset" data-shape="line" aria-pressed="true">Line</button>
                                 <button type="button" class="shape-preset" data-shape="rectangle" aria-pressed="false">Rectangle</button>
                                 <button type="button" class="shape-preset" data-shape="ellipse" aria-pressed="false">Circle / Ellipse</button>
+                            </div>
+                        </div>
+                        <div class="text-settings" id="drawingTextSettings" role="group" aria-labelledby="drawingTextSettingsLabel" hidden>
+                            <div class="text-settings-heading">
+                                <span class="setting-label" id="drawingTextSettingsLabel">Text caption</span>
+                                <span class="text-placement-status" id="drawingTextPlacementStatus">Tap the canvas to choose where your caption begins.</span>
+                            </div>
+                            <div class="text-size-settings" role="group" aria-labelledby="drawingTextSizeLabel">
+                                <span class="setting-label" id="drawingTextSizeLabel">Text size</span>
+                                <div class="text-size-presets">
+                                    <button type="button" class="text-size-preset" data-text-size="28" aria-pressed="false">Small</button>
+                                    <button type="button" class="text-size-preset" data-text-size="40" aria-pressed="true">Medium</button>
+                                    <button type="button" class="text-size-preset" data-text-size="56" aria-pressed="false">Large</button>
+                                    <button type="button" class="text-size-preset" data-text-size="72" aria-label="Extra Large text" aria-pressed="false">XL</button>
+                                </div>
+                            </div>
+                            <div class="text-entry" id="drawingTextEntry" hidden>
+                                <label for="drawingTextInput">Caption</label>
+                                <textarea
+                                    id="drawingTextInput"
+                                    rows="2"
+                                    maxlength="150"
+                                    aria-describedby="drawingTextHelp drawingTextCount drawingTextError"
+                                ></textarea>
+                                <div class="text-entry-meta">
+                                    <span id="drawingTextHelp">Plain text, up to 150 characters.</span>
+                                    <span id="drawingTextCount" aria-live="polite">0 / 150</span>
+                                </div>
+                                <p class="text-entry-error" id="drawingTextError" role="alert"></p>
+                                <div class="text-entry-actions">
+                                    <button type="button" id="drawingTextCancel">Cancel</button>
+                                    <button type="button" id="drawingTextConfirm">Add caption</button>
+                                </div>
                             </div>
                         </div>
                         <div class="setting-row color-setting-row" role="group" aria-labelledby="drawingColorLabel">
@@ -146,7 +180,7 @@ $creativeSubmissionNonce = $_SESSION['creative_journal_submission_nonce'];
                             <output class="setting-value color-value" id="drawingColorValue" for="drawingColor">#6F4E37</output>
                         </div>
 
-                        <div class="setting-row size-setting-row" role="group" aria-labelledby="drawingSizeLabel">
+                        <div class="setting-row size-setting-row" id="drawingStrokeSizeSettings" role="group" aria-labelledby="drawingSizeLabel">
                             <span class="setting-label" id="drawingSizeLabel">Brush size</span>
                             <div class="size-presets" role="group" aria-label="Brush size presets">
                                 <button type="button" class="size-preset" data-size="4" aria-pressed="false">Fine</button>
