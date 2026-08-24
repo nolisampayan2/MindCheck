@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/admin_auth_bootstrap.php';
 require_once __DIR__ . '/includes/admin_csrf.php';
 require_once __DIR__ . '/includes/admin_content.php';
+require_once __DIR__ . '/../includes/mindcheck_toast.php';
 
 $csrfToken = adminCsrfToken();
 $prompts = fetchAdminPrompts($conn);
@@ -32,6 +33,7 @@ $appBasePath = dirname(adminUrl());
     <link rel="stylesheet" href="<?= htmlspecialchars($appBasePath . '/assets/css/admin/dashboard.css', ENT_QUOTES, 'UTF-8') ?>">
     <link rel="stylesheet" href="<?= htmlspecialchars($appBasePath . '/assets/css/admin/content.css', ENT_QUOTES, 'UTF-8') ?>">
     <link rel="stylesheet" href="<?= htmlspecialchars($appBasePath . '/assets/css/student-feedback.css', ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="stylesheet" href="<?= htmlspecialchars($appBasePath . '/assets/css/mindcheck-toast.css', ENT_QUOTES, 'UTF-8') ?>">
 </head>
 <body class="admin-content-page">
 <a class="skip-link" href="#main-content">Skip to prompt management</a>
@@ -64,7 +66,6 @@ $appBasePath = dirname(adminUrl());
                 <div><p class="eyebrow">Public journaling resources</p><h1 id="content-heading">Journal Prompt Management</h1><p>Shape the global reflection catalog without accessing student journals or private reflections.</p></div>
                 <div class="content-hero-mark" aria-hidden="true"><span>✦</span><span>☘</span></div>
             </section>
-            <?php if ($message !== ''): ?><p class="content-flash" role="status"><span aria-hidden="true">✓</span><?= htmlspecialchars($message, ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
             <section class="dashboard-card content-list-card" aria-labelledby="prompt-list-heading">
                 <header class="card-header content-card-header">
                     <div><p class="eyebrow">Prompt catalog</p><h2 id="prompt-list-heading">Available prompts</h2><p class="content-card-description">Active prompts appear in this order on the student Journal page.</p></div>
@@ -120,8 +121,13 @@ $appBasePath = dirname(adminUrl());
         </main>
     </div>
 </div>
+<?php renderMindCheckToasts($message !== '' ? [[
+    'type' => 'success',
+    'message' => $message,
+]] : []); ?>
 <?php require __DIR__ . '/includes/admin_confirmation_dialog.php'; ?>
 <script src="<?= htmlspecialchars($appBasePath . '/assets/js/admin/dashboard.js', ENT_QUOTES, 'UTF-8') ?>" defer></script>
 <script src="<?= htmlspecialchars($appBasePath . '/assets/js/admin/admin-confirmation.js', ENT_QUOTES, 'UTF-8') ?>" defer></script>
+<script src="<?= htmlspecialchars($appBasePath . '/assets/js/mindcheck-toast.js', ENT_QUOTES, 'UTF-8') ?>" defer></script>
 </body>
 </html>

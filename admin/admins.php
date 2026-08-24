@@ -5,6 +5,7 @@ require_once __DIR__ . '/includes/admin_auth_bootstrap.php';
 requireSuperAdmin($admin);
 require_once __DIR__ . '/includes/admin_csrf.php';
 require_once __DIR__ . '/includes/admin_accounts.php';
+require_once __DIR__ . '/../includes/mindcheck_toast.php';
 
 $showCreatedFlash = ($_SESSION['admin_account_created_flash'] ?? false) === true;
 unset($_SESSION['admin_account_created_flash']);
@@ -19,6 +20,19 @@ $actionFlashMessages = [
 $actionFlash = is_string($actionFlashCode)
     ? ($actionFlashMessages[$actionFlashCode] ?? null)
     : null;
+$adminToasts = [];
+if ($showCreatedFlash) {
+    $adminToasts[] = [
+        'type' => 'success',
+        'message' => 'Administrator created successfully.',
+    ];
+}
+if ($actionFlash !== null) {
+    $adminToasts[] = [
+        'type' => 'success',
+        'message' => $actionFlash[0] . '. ' . $actionFlash[1],
+    ];
+}
 $csrfToken = adminCsrfToken();
 $adminAccounts = fetchAdminAccountDirectory($conn);
 $currentAdminId = (int)$admin['admin_id'];
@@ -41,6 +55,7 @@ $appBasePath = dirname(adminUrl());
     <link rel="stylesheet" href="<?= htmlspecialchars($appBasePath . '/assets/css/admin/dashboard.css', ENT_QUOTES, 'UTF-8') ?>">
     <link rel="stylesheet" href="<?= htmlspecialchars($appBasePath . '/assets/css/admin/admins.css', ENT_QUOTES, 'UTF-8') ?>">
     <link rel="stylesheet" href="<?= htmlspecialchars($appBasePath . '/assets/css/student-feedback.css', ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="stylesheet" href="<?= htmlspecialchars($appBasePath . '/assets/css/mindcheck-toast.css', ENT_QUOTES, 'UTF-8') ?>">
 </head>
 <body class="admin-directory-page">
 <a class="skip-link" href="#main-content">Skip to administrator directory</a>
@@ -85,13 +100,6 @@ $appBasePath = dirname(adminUrl());
                 <div><p class="eyebrow">Secure account oversight</p><h1 id="admin-directory-heading">Administrator Directory</h1><p>Review authorized MindCheck administrators and their current access state. This directory is read only.</p></div>
                 <div class="admin-directory-mark" aria-hidden="true"><span></span><span></span><span></span></div>
             </section>
-
-            <?php if ($showCreatedFlash): ?>
-                <div class="admin-success-banner" role="status" aria-live="polite"><span aria-hidden="true">&#10003;</span><p><strong>Administrator created</strong><small>The new administrator account is ready to use.</small></p></div>
-            <?php endif; ?>
-            <?php if ($actionFlash !== null): ?>
-                <div class="admin-success-banner" role="status" aria-live="polite"><span aria-hidden="true">&#10003;</span><p><strong><?= htmlspecialchars($actionFlash[0], ENT_QUOTES, 'UTF-8') ?></strong><small><?= htmlspecialchars($actionFlash[1], ENT_QUOTES, 'UTF-8') ?></small></p></div>
-            <?php endif; ?>
 
             <section class="dashboard-card admin-directory-card" aria-labelledby="admin-list-heading">
                 <header class="card-header admin-directory-card-header">
@@ -166,8 +174,10 @@ $appBasePath = dirname(adminUrl());
         </main>
     </div>
 </div>
+<?php renderMindCheckToasts($adminToasts); ?>
 <?php require __DIR__ . '/includes/admin_confirmation_dialog.php'; ?>
 <script src="<?= htmlspecialchars($appBasePath . '/assets/js/admin/dashboard.js', ENT_QUOTES, 'UTF-8') ?>" defer></script>
 <script src="<?= htmlspecialchars($appBasePath . '/assets/js/admin/admin-confirmation.js', ENT_QUOTES, 'UTF-8') ?>" defer></script>
+<script src="<?= htmlspecialchars($appBasePath . '/assets/js/mindcheck-toast.js', ENT_QUOTES, 'UTF-8') ?>" defer></script>
 </body>
 </html>

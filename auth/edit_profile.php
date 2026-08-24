@@ -2,6 +2,7 @@
 
 require_once __DIR__ . "/includes/auth_bootstrap.php";
 require_once __DIR__ . "/includes/avatar_storage.php";
+require_once __DIR__ . "/../includes/mindcheck_toast.php";
 
 $user_id = $_SESSION["user_id"];
 $allowed_genders = ["Male", "Female", "Non-binary", "Prefer not to say"];
@@ -378,6 +379,7 @@ $profile_success_message = match ($profile_success_category) {
 
     <link rel="stylesheet" href="../assets/css/edit_profile.css">
     <link rel="stylesheet" href="../assets/css/student-navbar.css">
+    <link rel="stylesheet" href="../assets/css/mindcheck-toast.css">
 
 </head>
 
@@ -665,36 +667,14 @@ require __DIR__ . "/includes/student_navbar.php";
         </div>
     </dialog>
 
-    <?php if ($profile_success_message !== null): ?>
-        <dialog
-            id="profileSuccessDialog"
-            class="profile-review-dialog profile-success-dialog"
-            aria-modal="true"
-            aria-labelledby="profileSuccessTitle"
-            aria-describedby="profileSuccessDescription"
-            data-profile-success-auto-open>
-            <div class="profile-review-dialog__content profile-success-dialog__content">
-                <span class="profile-success-dialog__icon" aria-hidden="true">🌱</span>
-                <p class="profile-review-dialog__eyebrow profile-success-dialog__eyebrow">Update complete</p>
-                <h2 id="profileSuccessTitle">Profile Updated!</h2>
-                <p id="profileSuccessDescription" class="profile-review-dialog__description">
-                    <?= htmlspecialchars($profile_success_message, ENT_QUOTES, "UTF-8") ?>
-                </p>
-
-                <div class="profile-review-dialog__actions profile-success-dialog__actions">
-                    <a href="dashboard.php" class="profile-success-secondary">
-                        Back to Dashboard
-                    </a>
-                    <a href="profile.php" class="profile-success-primary" autofocus>
-                        View My Profile
-                    </a>
-                </div>
-            </div>
-        </dialog>
-    <?php endif; ?>
+    <?php renderMindCheckToasts($profile_success_message !== null ? [[
+        'type' => 'success',
+        'message' => $profile_success_message,
+    ]] : []); ?>
 
     <script src="../assets/js/student-navbar.js"></script>
     <script src="../assets/js/edit_profile.js"></script>
+    <script src="../assets/js/mindcheck-toast.js"></script>
 
 </body>
 

@@ -41,31 +41,6 @@
 .content-hero-mark span:first-child { top: 0; right: 0; }
 .content-hero-mark span:last-child { bottom: 0; left: 0; color: #8a623e; transform: rotate(-8deg); }
 
-.content-flash {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    margin: 0;
-    padding: 0.75rem 0.9rem;
-    color: var(--content-green-dark);
-    background: var(--content-green-soft);
-    border: 1px solid #d4dfd1;
-    border-radius: 12px;
-    font-size: 0.8rem;
-    font-weight: 700;
-}
-
-.content-flash span {
-    display: grid;
-    width: 23px;
-    height: 23px;
-    place-items: center;
-    flex: 0 0 auto;
-    color: #fff;
-    background: var(--content-green);
-    border-radius: 50%;
-}
-
 .content-list-card, .content-form-card { padding: clamp(1rem, 2.5vw, 1.65rem); }
 .content-list-card { background: linear-gradient(155deg, #fffdf9 72%, var(--admin-lavender-soft)); }
 .content-form-card { background: linear-gradient(155deg, #fffdf9 78%, var(--admin-mint)); }

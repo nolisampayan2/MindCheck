@@ -315,6 +315,53 @@ applyTheme(themeInput ? themeInput.value : "default");
 
 const journalText = document.getElementById("journalText");
 const journalCharacterCount = document.getElementById("journalCharacterCount");
+const journalForm = writingScreen ? writingScreen.querySelector("form") : null;
+const saveJournalButton = journalForm
+    ? journalForm.querySelector(".save-journal-btn")
+    : null;
+const saveJournalButtonIdleContent = saveJournalButton instanceof HTMLButtonElement
+    ? saveJournalButton.innerHTML
+    : "";
+let isJournalSubmitting = false;
+
+const setJournalSubmitting = submitting => {
+    if (!(journalForm instanceof HTMLFormElement)
+        || !(saveJournalButton instanceof HTMLButtonElement)) {
+        return;
+    }
+
+    isJournalSubmitting = submitting;
+    saveJournalButton.disabled = submitting;
+    journalForm.setAttribute("aria-busy", String(submitting));
+    if (submitting) {
+        saveJournalButton.textContent = "Saving...";
+    } else {
+        saveJournalButton.innerHTML = saveJournalButtonIdleContent;
+    }
+};
+
+if (journalForm instanceof HTMLFormElement
+    && saveJournalButton instanceof HTMLButtonElement) {
+    journalForm.addEventListener("submit", event => {
+        if (isJournalSubmitting) {
+            event.preventDefault();
+            return;
+        }
+
+        if (event.defaultPrevented || !journalForm.checkValidity()) {
+            setJournalSubmitting(false);
+            return;
+        }
+
+        setJournalSubmitting(true);
+
+        window.queueMicrotask(() => {
+            if (event.defaultPrevented) {
+                setJournalSubmitting(false);
+            }
+        });
+    });
+}
 
 const updateCharacterCount = () => {
     if (!journalText || !journalCharacterCount) {

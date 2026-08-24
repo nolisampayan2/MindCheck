@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/admin_auth_bootstrap.php';
 require_once __DIR__ . '/includes/admin_csrf.php';
 require_once __DIR__ . '/includes/admin_announcements.php';
+require_once __DIR__ . '/../includes/mindcheck_toast.php';
 
 $csrfToken = adminCsrfToken();
 $parameters = normalizeAdminAnnouncementListParameters($_GET);
@@ -47,6 +48,7 @@ function adminAnnouncementDate(?string $value): string
     <link rel="stylesheet" href="<?= htmlspecialchars($appBasePath . '/assets/css/admin/dashboard.css', ENT_QUOTES, 'UTF-8') ?>">
     <link rel="stylesheet" href="<?= htmlspecialchars($appBasePath . '/assets/css/admin/announcements.css', ENT_QUOTES, 'UTF-8') ?>">
     <link rel="stylesheet" href="<?= htmlspecialchars($appBasePath . '/assets/css/student-feedback.css', ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="stylesheet" href="<?= htmlspecialchars($appBasePath . '/assets/css/mindcheck-toast.css', ENT_QUOTES, 'UTF-8') ?>">
 </head>
 <body class="admin-announcements-page">
 <a class="skip-link" href="#main-content">Skip to announcements</a>
@@ -92,8 +94,6 @@ function adminAnnouncementDate(?string $value): string
                 <div><p class="eyebrow">Community information</p><h1 id="announcements-heading">Announcements</h1><p>Create and manage general wellness programs, activities, workshops, and events without accessing student journals.</p></div>
                 <div class="announcements-hero-mark" aria-hidden="true"><span></span><span></span><span></span></div>
             </section>
-            <?php if ($message !== ''): ?><p class="announcement-flash" role="status"><span aria-hidden="true">&#10003;</span><?= htmlspecialchars($message, ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
-
             <section class="dashboard-card announcements-list-card" aria-labelledby="announcement-list-heading">
                 <header class="card-header announcements-card-header">
                     <div><p class="eyebrow">Publishing workflow</p><h2 id="announcement-list-heading">Announcement records</h2></div>
@@ -193,8 +193,13 @@ function adminAnnouncementDate(?string $value): string
         </main>
     </div>
 </div>
+<?php renderMindCheckToasts($message !== '' ? [[
+    'type' => 'success',
+    'message' => $message,
+]] : []); ?>
 <?php require __DIR__ . '/includes/admin_confirmation_dialog.php'; ?>
 <script src="<?= htmlspecialchars($appBasePath . '/assets/js/admin/dashboard.js', ENT_QUOTES, 'UTF-8') ?>" defer></script>
 <script src="<?= htmlspecialchars($appBasePath . '/assets/js/admin/admin-confirmation.js', ENT_QUOTES, 'UTF-8') ?>" defer></script>
+<script src="<?= htmlspecialchars($appBasePath . '/assets/js/mindcheck-toast.js', ENT_QUOTES, 'UTF-8') ?>" defer></script>
 </body>
 </html>

@@ -117,14 +117,3 @@ if (editProfileForm && profileReviewDialog && profileNoChangesDialog) {
     });
     profileNoChangesDialog.addEventListener("close", () => lastSubmitter?.focus());
 }
-
-const profileSuccessDialog = document.querySelector("[data-profile-success-auto-open]");
-
-if (profileSuccessDialog) {
-    profileSuccessDialog.showModal();
-    profileSuccessDialog.addEventListener("click", event => {
-        if (event.target === profileSuccessDialog) {
-            profileSuccessDialog.close();
-        }
-    });
-}
