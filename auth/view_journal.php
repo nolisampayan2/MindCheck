@@ -347,6 +347,13 @@ require __DIR__ . "/includes/student_navbar.php";
             >
                 <span aria-hidden="true">✏️</span> Edit Journal
             </a>
+            <?php else: ?>
+            <a
+                href="journal/drawing_image.php?journal_id=<?= (int)$journal["id"] ?>&amp;download=1"
+                class="download-btn"
+            >
+                Download Drawing
+            </a>
             <?php endif; ?>
 
 

@@ -26,10 +26,13 @@ if ($journalId === false) {
     drawingImageNotFound();
 }
 
+$downloadRequested = isset($_GET['download']) && $_GET['download'] === '1';
+
 $userId = (int) $_SESSION['user_id'];
 $stmt = $conn->prepare(
     "SELECT
-        journal_drawings.storage_name
+        journal_drawings.storage_name,
+        journal_entries.created_at
      FROM journal_entries
      INNER JOIN journal_drawings
         ON journal_drawings.journal_id = journal_entries.id
@@ -63,7 +66,13 @@ if ($byteSize === false) {
 
 header('Content-Type: image/png');
 header('Content-Length: ' . $byteSize);
-header('Content-Disposition: inline');
+if ($downloadRequested) {
+    $createdTimestamp = strtotime((string) $drawing['created_at']);
+    $drawingDate = $createdTimestamp === false ? date('Y-m-d') : date('Y-m-d', $createdTimestamp);
+    header('Content-Disposition: attachment; filename="mindcheck-drawing-' . $drawingDate . '.png"');
+} else {
+    header('Content-Disposition: inline');
+}
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');

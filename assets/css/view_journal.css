@@ -307,6 +307,7 @@ body {
 }
 
 .edit-btn,
+.download-btn,
 .delete-btn {
   display: inline-flex;
 
@@ -370,12 +371,25 @@ body {
   transform: translateY(-2px);
 }
 
+.download-btn {
+  border: 2px solid #8664a7;
+  color: #684682;
+  background: #faf6fd;
+}
+
+.download-btn:hover {
+  background: #8664a7;
+  color: white;
+  transform: translateY(-2px);
+}
+
 .back-history:focus-visible {
   outline: 3px solid rgba(189, 124, 66, 0.4);
   outline-offset: 3px;
 }
 
 .edit-btn:focus-visible,
+.download-btn:focus-visible,
 .delete-btn:focus-visible {
   outline: 3px solid var(--theme-accent, #bd7c42);
   outline-offset: 3px;
@@ -513,6 +527,7 @@ body {
   }
 
   .edit-btn,
+  .download-btn,
   .delete-btn {
     width: 100%;
     min-width: 0;

@@ -49,13 +49,19 @@ document.addEventListener("DOMContentLoaded", () => {
   const MAX_EXPORT_BYTES = 2 * 1024 * 1024;
   const THEME_KEYS = ["plain", "calm", "ocean", "blossom", "dark", "sunny"];
   const STYLE_KEYS = ["blank", "lined", "dotted", "grid"];
+  const THEME_IMAGE_URLS = Object.fromEntries(
+    THEME_KEYS.map((themeKey) => [
+      themeKey,
+      `../../assets/images/drawing-themes/${themeKey}.png`,
+    ])
+  );
   const THEME_PALETTES = {
-    plain: ["#fffdf9", "#f8f1e8", "#dccfc2", "rgba(111, 78, 55, 0.10)"],
-    calm: ["#fffef9", "#eef3e9", "#a9bba2", "rgba(113, 134, 106, 0.18)"],
-    ocean: ["#fcfeff", "#e5f4f9", "#9bc6d8", "rgba(57, 126, 163, 0.17)"],
-    blossom: ["#fffdfd", "#faeaf1", "#d8aabd", "rgba(168, 101, 127, 0.16)"],
-    dark: ["#2c2e42", "#202231", "#7771ad", "rgba(163, 155, 228, 0.17)"],
-    sunny: ["#fffef8", "#f8edc9", "#d7b86b", "rgba(177, 122, 45, 0.16)"],
+    plain: ["#fffdf9", "#f8f1e8", "#dccfc2", "rgba(111, 78, 55, 0.08)"],
+    calm: ["#fffef9", "#eef3e9", "#a9bba2", "rgba(113, 134, 106, 0.10)"],
+    ocean: ["#fcfeff", "#e5f4f9", "#9bc6d8", "rgba(57, 126, 163, 0.08)"],
+    blossom: ["#fffdfd", "#faeaf1", "#d8aabd", "rgba(168, 101, 127, 0.08)"],
+    dark: ["#30334a", "#202338", "#8580ba", "rgba(178, 172, 235, 0.09)"],
+    sunny: ["#fffef8", "#f8edc9", "#d7b86b", "rgba(177, 122, 45, 0.07)"],
   };
 
   let activeTool = "pen";
@@ -66,6 +72,28 @@ document.addEventListener("DOMContentLoaded", () => {
   let hasDrawingContent = false;
   let isSaving = false;
   let saveError = "";
+  let themeAdjustedColor = false;
+
+  const loadThemeImage = (themeKey) => new Promise((resolve) => {
+    const image = new Image();
+    image.decoding = "async";
+    image.addEventListener("load", async () => {
+      try {
+        if (typeof image.decode === "function") {
+          await image.decode();
+        }
+        resolve(image);
+      } catch (error) {
+        resolve(null);
+      }
+    }, { once: true });
+    image.addEventListener("error", () => resolve(null), { once: true });
+    image.src = THEME_IMAGE_URLS[themeKey];
+  });
+
+  const themeImagePromises = new Map(
+    THEME_KEYS.map((themeKey) => [themeKey, loadThemeImage(themeKey)])
+  );
 
   const pointFromEvent = (event) => {
     const rect = canvas.getBoundingClientRect();
@@ -161,22 +189,11 @@ document.addEventListener("DOMContentLoaded", () => {
     return allowedValues.includes(value) ? value : allowedValues[0];
   };
 
-  const drawExportBackground = (target, themeKey, styleKey) => {
+  const drawExportBackground = (target, themeKey, styleKey, themeImage) => {
     const width = target.canvas.width;
     const height = target.canvas.height;
     const palette = THEME_PALETTES[themeKey] || THEME_PALETTES.plain;
-    const gradient = target.createLinearGradient(0, 0, width, height);
-    gradient.addColorStop(0, palette[0]);
-    gradient.addColorStop(1, palette[1]);
-    target.fillStyle = gradient;
-    target.fillRect(0, 0, width, height);
-
-    target.save();
-    target.fillStyle = palette[3];
-    target.beginPath();
-    target.arc(width + 25, -25, 245, 0, Math.PI * 2);
-    target.fill();
-    target.restore();
+    target.drawImage(themeImage, 0, 0, width, height);
 
     target.save();
     target.strokeStyle = palette[2];
@@ -226,7 +243,7 @@ document.addEventListener("DOMContentLoaded", () => {
     updateControls();
   };
 
-  const submitComposedDrawing = () => {
+  const submitComposedDrawing = async () => {
     if (!hasDrawingContent || isSaving) {
       return;
     }
@@ -237,6 +254,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const themeKey = selectedChoice("paper", "paper-", THEME_KEYS);
     const styleKey = selectedChoice("paper_style", "style-", STYLE_KEYS);
+    const themeImagePromise = themeImagePromises.get(themeKey);
+    const themeImage = themeImagePromise ? await themeImagePromise : null;
+    if (!(themeImage instanceof HTMLImageElement)) {
+      showSaveError("The selected background could not be loaded. Please try again.");
+      return;
+    }
+
     const exportCanvas = document.createElement("canvas");
     exportCanvas.width = canvas.width;
     exportCanvas.height = canvas.height;
@@ -247,7 +271,7 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    drawExportBackground(exportContext, themeKey, styleKey);
+    drawExportBackground(exportContext, themeKey, styleKey, themeImage);
     exportContext.drawImage(canvas, 0, 0);
 
     exportCanvas.toBlob((blob) => {
@@ -410,6 +434,26 @@ document.addEventListener("DOMContentLoaded", () => {
   eraserButton.addEventListener("click", () => {
     activeTool = "eraser";
     updateControls();
+  });
+
+  document.querySelectorAll('input[name="paper"]').forEach((themeChoice) => {
+    themeChoice.addEventListener("change", () => {
+      if (!(themeChoice instanceof HTMLInputElement) || !themeChoice.checked) {
+        return;
+      }
+
+      if (themeChoice.id === "paper-dark" && colorInput.value === "#6f4e37") {
+        colorInput.value = "#f1eff7";
+        themeAdjustedColor = true;
+      } else if (themeChoice.id !== "paper-dark" && themeAdjustedColor) {
+        colorInput.value = "#6f4e37";
+        themeAdjustedColor = false;
+      }
+    });
+  });
+
+  colorInput.addEventListener("input", () => {
+    themeAdjustedColor = false;
   });
 
   undoButton.addEventListener("click", () => {

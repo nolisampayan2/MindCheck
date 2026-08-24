@@ -286,14 +286,18 @@ body {
 .creative-paper {
   --paper-bg: #fffdf9;
   --paper-border: #dccfc2;
-  --paper-decoration: rgba(111, 78, 55, 0.1);
+  --paper-image: url("../images/drawing-themes/plain.png");
   position: relative;
   width: min(680px, 100%);
   margin: 0 auto;
   overflow: hidden;
-  border: 2px solid var(--paper-border);
+  border: 0;
   border-radius: 22px;
   background: var(--paper-bg);
+  background-image: var(--paper-image);
+  background-position: center;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
   box-shadow: 0 14px 34px rgba(73, 53, 39, 0.1);
   isolation: isolate;
 }
@@ -308,9 +312,7 @@ body {
 }
 
 .creative-paper::before {
-  inset: 0;
-  background: radial-gradient(circle at 50% 50%, transparent 55%, var(--paper-decoration));
-  opacity: 0.48;
+  display: none;
 }
 
 .creative-paper::after {
@@ -342,43 +344,42 @@ body {
 }
 
 .paper-decoration {
-  top: -44px;
-  right: -38px;
-  width: 150px;
-  height: 150px;
-  border: 28px solid var(--paper-decoration);
-  border-radius: 50%;
-  opacity: 0.55;
+  display: none;
+}
+
+#paper-plain:checked ~ .creative-paper {
+  --paper-bg: #fffdf9;
+  --paper-image: url("../images/drawing-themes/plain.png");
 }
 
 #paper-calm:checked ~ .creative-paper {
-  --paper-bg: linear-gradient(145deg, #fffef9, #eef3e9);
+  --paper-bg: #f6f5e8;
   --paper-border: #a9bba2;
-  --paper-decoration: rgba(113, 134, 106, 0.18);
+  --paper-image: url("../images/drawing-themes/calm.png");
 }
 
 #paper-ocean:checked ~ .creative-paper {
-  --paper-bg: linear-gradient(145deg, #fcfeff, #e5f4f9);
+  --paper-bg: #eaf8fc;
   --paper-border: #9bc6d8;
-  --paper-decoration: rgba(57, 126, 163, 0.17);
+  --paper-image: url("../images/drawing-themes/ocean.png");
 }
 
 #paper-blossom:checked ~ .creative-paper {
-  --paper-bg: linear-gradient(145deg, #fffdfd, #faeaf1);
+  --paper-bg: #fff1f1;
   --paper-border: #d8aabd;
-  --paper-decoration: rgba(168, 101, 127, 0.16);
+  --paper-image: url("../images/drawing-themes/blossom.png");
 }
 
 #paper-dark:checked ~ .creative-paper {
-  --paper-bg: linear-gradient(145deg, #2c2e42, #202231);
-  --paper-border: #7771ad;
-  --paper-decoration: rgba(163, 155, 228, 0.17);
+  --paper-bg: #20234d;
+  --paper-border: #8580ba;
+  --paper-image: url("../images/drawing-themes/dark.png");
 }
 
 #paper-sunny:checked ~ .creative-paper {
-  --paper-bg: linear-gradient(145deg, #fffef8, #f8edc9);
+  --paper-bg: #fff5d5;
   --paper-border: #d7b86b;
-  --paper-decoration: rgba(177, 122, 45, 0.16);
+  --paper-image: url("../images/drawing-themes/sunny.png");
 }
 
 #creativeCanvas {
