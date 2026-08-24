@@ -87,6 +87,7 @@ if (!isset($_SESSION["user_id"]) && isset($_COOKIE[REMEMBER_TOKEN_COOKIE])) {
 
                     if (!$rotationSucceeded) {
                         $conn->rollback();
+                        clearRememberTokenCookie();
                     } else {
                         $conn->commit();
                         setRememberTokenCookie($replacementToken, $expiresTimestamp);
@@ -101,6 +102,7 @@ if (!isset($_SESSION["user_id"]) && isset($_COOKIE[REMEMBER_TOKEN_COOKIE])) {
             }
         } catch (Throwable $exception) {
             $conn->rollback();
+            clearRememberTokenCookie();
         }
     }
 }

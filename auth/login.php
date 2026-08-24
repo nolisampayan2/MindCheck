@@ -7,6 +7,13 @@ require_once "../database/connection.php";
 require_once __DIR__ . "/includes/remember_me.php";
 require_once __DIR__ . "/includes/login_security.php";
 
+if ($_SERVER["REQUEST_METHOD"] !== "POST") {
+    if (isset($_SESSION["user_id"]) || isset($_COOKIE[REMEMBER_TOKEN_COOKIE])) {
+        header("Location: dashboard.php");
+        exit;
+    }
+}
+
 $passwordResetSucceeded = ($_SESSION['email_password_reset_success'] ?? false) === true;
 unset($_SESSION['email_password_reset_success']);
 $message = $passwordResetSucceeded
