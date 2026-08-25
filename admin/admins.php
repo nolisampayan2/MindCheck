@@ -64,7 +64,7 @@ $appBasePath = dirname(adminUrl());
     <div class="sidebar-backdrop" data-sidebar-backdrop hidden></div>
     <aside class="admin-sidebar" id="admin-sidebar" aria-label="Admin navigation">
         <div class="sidebar-brand">
-            <span class="brand-mark" aria-hidden="true">M</span>
+            <img class="brand-mark" src="../assets/favicon/android-chrome-192x192.png" alt="">
             <span><strong>MindCheck</strong><small>Administration</small></span>
             <button class="sidebar-close" type="button" data-sidebar-close aria-label="Close navigation"><span aria-hidden="true">&times;</span></button>
         </div>

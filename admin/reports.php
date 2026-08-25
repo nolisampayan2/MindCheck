@@ -50,7 +50,7 @@ $privacyMessage = adminAggregateSuppressionMessage();
 <div class="admin-shell">
     <div class="sidebar-backdrop" data-sidebar-backdrop hidden></div>
     <aside class="admin-sidebar" id="admin-sidebar" aria-label="Admin navigation">
-        <div class="sidebar-brand"><span class="brand-mark" aria-hidden="true">M</span><span><strong>MindCheck</strong><small>Administration</small></span><button class="sidebar-close" type="button" data-sidebar-close aria-label="Close navigation"><span aria-hidden="true">&times;</span></button></div>
+        <div class="sidebar-brand"><img class="brand-mark" src="../assets/favicon/android-chrome-192x192.png" alt=""><span><strong>MindCheck</strong><small>Administration</small></span><button class="sidebar-close" type="button" data-sidebar-close aria-label="Close navigation"><span aria-hidden="true">&times;</span></button></div>
         <nav class="sidebar-nav" aria-label="Primary admin navigation">
             <p class="nav-label">Workspace</p>
             <a class="nav-item" href="<?= htmlspecialchars(adminUrl('dashboard.php'), ENT_QUOTES, 'UTF-8') ?>"><span class="nav-icon" aria-hidden="true">&#8962;</span><span>Dashboard</span></a>
