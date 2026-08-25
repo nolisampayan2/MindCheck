@@ -187,11 +187,14 @@ function fetchAdminReport(mysqli $conn, array $range): array
     }
 
     $rawDistribution = array_fill_keys(adminCanonicalEmotions(), 0);
+    $bucketContributorCounts = array_fill_keys(adminCanonicalEmotions(), 0);
     $effectiveEmotion = adminEffectiveEmotionSql('journal_entries');
     $emotionStmt = $conn->prepare(
-        "SELECT effective_emotion, COUNT(*) AS emotion_count
+        "SELECT effective_emotion,
+                COUNT(*) AS emotion_count,
+                COUNT(DISTINCT user_id) AS contributor_count
          FROM (
-            SELECT {$effectiveEmotion} AS effective_emotion
+            SELECT user_id, {$effectiveEmotion} AS effective_emotion
             FROM journal_entries
             WHERE BINARY entry_type = 'text'
               AND created_at >= ? AND created_at < ?
@@ -206,13 +209,38 @@ function fetchAdminReport(mysqli $conn, array $range): array
         $emotion = (string)$row['effective_emotion'];
         if (array_key_exists($emotion, $rawDistribution)) {
             $rawDistribution[$emotion] = (int)$row['emotion_count'];
+            $bucketContributorCounts[$emotion] = (int)$row['contributor_count'];
         }
     }
     $emotionStmt->close();
 
+    $emotionContributorStmt = $conn->prepare(
+        "SELECT COUNT(DISTINCT user_id) AS contributor_count
+         FROM (
+            SELECT user_id, {$effectiveEmotion} AS effective_emotion
+            FROM journal_entries
+            WHERE BINARY entry_type = 'text'
+              AND created_at >= ? AND created_at < ?
+         ) AS aggregate_emotions
+         WHERE BINARY effective_emotion IN ('Happy', 'Sad', 'Anxious', 'Angry', 'Calm', 'Neutral')"
+    );
+    $emotionContributorStmt->bind_param('ss', $start, $endExclusive);
+    $emotionContributorStmt->execute();
+    $emotionContributorRow = $emotionContributorStmt->get_result()->fetch_assoc();
+    $emotionContributorStmt->close();
+
     $comparableEmotionCount = array_sum($rawDistribution);
-    $emotionSuppressed = !adminAggregateGroupMeetsPrivacyThreshold($comparableEmotionCount);
-    $emotionDistribution = [];
+    $emotionSuppressed = !adminEmotionAggregateMeetsPrivacyThreshold(
+        (int)$emotionContributorRow['contributor_count'],
+        $bucketContributorCounts
+    );
+    // Preserve a stable array<string,array{count:int,percentage:float}>
+    // shape even when the report suppresses emotion details. The displayed
+    // values remain zero, never the suppressed aggregate values.
+    $emotionDistribution = array_fill_keys(
+        adminCanonicalEmotions(),
+        ['count' => 0, 'percentage' => 0.0]
+    );
     $dominantEmotion = null;
     $dominantCount = 0;
     if (!$emotionSuppressed) {
