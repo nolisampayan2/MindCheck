@@ -34,8 +34,14 @@ function adminEffectiveEmotionSql(string $tableAlias = 'journal_entries'): strin
  *   total_journals:?int,
  *   journals_this_week:?int,
  *   journals_this_month:?int,
- *   emotion_distribution:array<string,int>,
- *   dominant_emotion:?string,
+ *   emotions:array{
+ *     displayable_buckets:array<string,array{count:int,percentage:?float}>,
+ *     has_withheld_categories:bool,
+ *     is_complete_distribution:bool,
+ *     comparable_emotion_total:?int,
+ *     dominant_emotion:?string,
+ *     most_frequent_displayed_emotion:?string
+ *   },
  *   activity_trend:list<array{date:string,count:?int}>
  * }
  */
@@ -87,35 +93,7 @@ function fetchAdminDashboardAnalytics(mysqli $conn): array
         }
     }
 
-    $emotionContributorResult = $conn->query(
-        "SELECT COUNT(DISTINCT user_id) AS contributor_count
-         FROM (
-            SELECT user_id, {$effectiveEmotion} AS effective_emotion
-            FROM journal_entries
-            WHERE BINARY entry_type = 'text'
-         ) AS aggregate_emotions
-         WHERE BINARY effective_emotion IN ('Happy', 'Sad', 'Anxious', 'Angry', 'Calm', 'Neutral')"
-    );
-    $emotionContributorRow = $emotionContributorResult->fetch_assoc();
-    $comparableEmotionCount = array_sum($distribution);
-    $emotionSuppressed = !adminEmotionAggregateMeetsPrivacyThreshold(
-        (int)$emotionContributorRow['contributor_count'],
-        $bucketContributorCounts
-    );
-    $dominantEmotion = null;
-    $dominantCount = 0;
-    foreach ($distribution as $label => $count) {
-        if ($count > $dominantCount) {
-            $dominantEmotion = $label;
-            $dominantCount = $count;
-        }
-    }
-    if ($emotionSuppressed) {
-        // Keep the documented array<string,int> contract without retaining
-        // suppressed values for callers that calculate chart dimensions.
-        $distribution = array_fill_keys(adminCanonicalEmotions(), 0);
-        $dominantEmotion = null;
-    }
+    $emotions = adminBuildEmotionPresentation($distribution, $bucketContributorCounts);
 
     $trendByDate = [];
     $trendResult = $conn->query(
@@ -168,9 +146,7 @@ function fetchAdminDashboardAnalytics(mysqli $conn): array
             (int)$journalRow['participants_this_month'],
             (int)$studentRow['total_students']
         ),
-        'emotion_distribution' => $distribution,
-        'emotion_suppressed' => $emotionSuppressed,
-        'dominant_emotion' => $dominantEmotion,
+        'emotions' => $emotions,
         'activity_trend' => $activityTrend,
     ];
 }
@@ -245,9 +221,14 @@ function adminAnalyticsDateRange(string $period, DateTimeImmutable $today): arra
  *   journals_in_period:?int,
  *   average_journals_per_day:?float,
  *   activity_trend:list<array{date:string,count:?int}>,
- *   emotion_distribution:array<string,int>,
- *   comparable_emotion_count:?int,
- *   dominant_emotion:?string
+ *   emotions:array{
+ *     displayable_buckets:array<string,array{count:int,percentage:?float}>,
+ *     has_withheld_categories:bool,
+ *     is_complete_distribution:bool,
+ *     comparable_emotion_total:?int,
+ *     dominant_emotion:?string,
+ *     most_frequent_displayed_emotion:?string
+ *   }
  * }
  */
 function fetchAdminAnalytics(mysqli $conn, string $period): array
@@ -357,40 +338,7 @@ function fetchAdminAnalytics(mysqli $conn, string $period): array
     }
     $emotionStmt->close();
 
-    $emotionContributorStmt = $conn->prepare(
-        "SELECT COUNT(DISTINCT user_id) AS contributor_count
-         FROM (
-            SELECT user_id, {$effectiveEmotion} AS effective_emotion
-            FROM journal_entries
-            WHERE BINARY entry_type = 'text'
-              AND created_at >= ? AND created_at < ?
-         ) AS aggregate_emotions
-         WHERE BINARY effective_emotion IN ('Happy', 'Sad', 'Anxious', 'Angry', 'Calm', 'Neutral')"
-    );
-    $emotionContributorStmt->bind_param('ss', $start, $endExclusive);
-    $emotionContributorStmt->execute();
-    $emotionContributorRow = $emotionContributorStmt->get_result()->fetch_assoc();
-    $emotionContributorStmt->close();
-
-    $comparableEmotionCount = array_sum($distribution);
-    $emotionSuppressed = !adminEmotionAggregateMeetsPrivacyThreshold(
-        (int)$emotionContributorRow['contributor_count'],
-        $bucketContributorCounts
-    );
-    $dominantEmotion = null;
-    $dominantCount = 0;
-    foreach ($distribution as $label => $count) {
-        if ($count > $dominantCount) {
-            $dominantEmotion = $label;
-            $dominantCount = $count;
-        }
-    }
-    if ($emotionSuppressed) {
-        // Keep the documented array<string,int> contract without retaining
-        // suppressed values for callers that calculate chart dimensions.
-        $distribution = array_fill_keys(adminCanonicalEmotions(), 0);
-        $dominantEmotion = null;
-    }
+    $emotions = adminBuildEmotionPresentation($distribution, $bucketContributorCounts);
 
     $journalsInPeriod = (int)$journalRow['journals_in_period'];
     $periodJournalCount = adminAggregateSensitiveCount(
@@ -421,9 +369,6 @@ function fetchAdminAnalytics(mysqli $conn, string $period): array
             ? null
             : $periodJournalCount / $range['days'],
         'activity_trend' => $activityTrend,
-        'emotion_distribution' => $distribution,
-        'comparable_emotion_count' => $emotionSuppressed ? null : $comparableEmotionCount,
-        'emotion_suppressed' => $emotionSuppressed,
-        'dominant_emotion' => $dominantEmotion,
+        'emotions' => $emotions,
     ];
 }

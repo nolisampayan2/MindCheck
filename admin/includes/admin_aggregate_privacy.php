@@ -9,30 +9,110 @@ function adminAggregateGroupMeetsPrivacyThreshold(int $comparisonCount): bool
 }
 
 /**
- * Emotion aggregates are safe to display only when the overall result has
- * enough distinct student contributors and every non-empty displayed emotion
- * category has enough distinct contributors of its own. The caller must pass
- * contributor counts from the same filtered journal dataset as the displayed
- * emotion counts.
+ * Converts raw emotion aggregates into the only structure presentation code
+ * may receive. Buckets below the distinct-student threshold remain local to
+ * this function: their labels, counts, and contributor counts are omitted.
  *
+ * @param array<string,int> $rawBucketCounts
  * @param array<string,int> $bucketContributorCounts
+ * @return array{
+ *   displayable_buckets:array<string,array{count:int,percentage:?float}>,
+ *   has_withheld_categories:bool,
+ *   is_complete_distribution:bool,
+ *   comparable_emotion_total:?int,
+ *   dominant_emotion:?string,
+ *   most_frequent_displayed_emotion:?string
+ * }
  */
-function adminEmotionAggregateMeetsPrivacyThreshold(
-    int $distinctContributorCount,
+function adminBuildEmotionPresentation(
+    array $rawBucketCounts,
     array $bucketContributorCounts
-): bool {
-    if (!adminAggregateGroupMeetsPrivacyThreshold($distinctContributorCount)) {
-        return false;
+): array {
+    $hasEmotionData = false;
+    $hasWithheldCategories = false;
+    $displayableBuckets = [];
+
+    foreach ($rawBucketCounts as $emotion => $count) {
+        if ($count <= 0) {
+            continue;
+        }
+
+        $hasEmotionData = true;
+        $contributors = $bucketContributorCounts[$emotion] ?? 0;
+        if (adminAggregateGroupMeetsPrivacyThreshold($contributors)) {
+            $displayableBuckets[$emotion] = ['count' => $count, 'percentage' => null];
+            continue;
+        }
+
+        $hasWithheldCategories = true;
     }
 
-    foreach ($bucketContributorCounts as $contributorCount) {
-        if ($contributorCount > 0
-            && !adminAggregateGroupMeetsPrivacyThreshold($contributorCount)) {
-            return false;
+    if (!$hasEmotionData) {
+        return [
+            'displayable_buckets' => [],
+            'has_withheld_categories' => false,
+            'is_complete_distribution' => false,
+            'comparable_emotion_total' => null,
+            'dominant_emotion' => null,
+            'most_frequent_displayed_emotion' => null,
+        ];
+    }
+
+    if ($hasWithheldCategories) {
+        $mostFrequentDisplayedEmotion = null;
+        $mostFrequentDisplayedCount = 0;
+        $hasMostFrequentDisplayedTie = false;
+        foreach ($displayableBuckets as $emotion => $values) {
+            $count = $values['count'];
+            if ($count > $mostFrequentDisplayedCount) {
+                $mostFrequentDisplayedEmotion = $emotion;
+                $mostFrequentDisplayedCount = $count;
+                $hasMostFrequentDisplayedTie = false;
+            } elseif ($count === $mostFrequentDisplayedCount) {
+                $hasMostFrequentDisplayedTie = true;
+            }
+        }
+
+        return [
+            'displayable_buckets' => $displayableBuckets,
+            'has_withheld_categories' => true,
+            'is_complete_distribution' => false,
+            'comparable_emotion_total' => null,
+            'dominant_emotion' => null,
+            'most_frequent_displayed_emotion' => $hasMostFrequentDisplayedTie
+                ? null
+                : $mostFrequentDisplayedEmotion,
+        ];
+    }
+
+    $comparableEmotionTotal = array_sum($rawBucketCounts);
+    $completeBuckets = [];
+    $dominantEmotion = null;
+    $dominantCount = 0;
+    foreach ($rawBucketCounts as $emotion => $count) {
+        $completeBuckets[$emotion] = [
+            'count' => $count,
+            'percentage' => ($count / $comparableEmotionTotal) * 100,
+        ];
+        if ($count > $dominantCount) {
+            $dominantEmotion = $emotion;
+            $dominantCount = $count;
         }
     }
 
-    return true;
+    return [
+        'displayable_buckets' => $completeBuckets,
+        'has_withheld_categories' => false,
+        'is_complete_distribution' => true,
+        'comparable_emotion_total' => $comparableEmotionTotal,
+        'dominant_emotion' => $dominantEmotion,
+        'most_frequent_displayed_emotion' => null,
+    ];
+}
+
+function adminEmotionWithholdingMessage(): string
+{
+    return 'Additional emotion categories are withheld to protect student privacy.';
 }
 
 function adminAggregateSensitiveCount(

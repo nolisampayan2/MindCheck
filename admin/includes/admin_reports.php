@@ -214,47 +214,7 @@ function fetchAdminReport(mysqli $conn, array $range): array
     }
     $emotionStmt->close();
 
-    $emotionContributorStmt = $conn->prepare(
-        "SELECT COUNT(DISTINCT user_id) AS contributor_count
-         FROM (
-            SELECT user_id, {$effectiveEmotion} AS effective_emotion
-            FROM journal_entries
-            WHERE BINARY entry_type = 'text'
-              AND created_at >= ? AND created_at < ?
-         ) AS aggregate_emotions
-         WHERE BINARY effective_emotion IN ('Happy', 'Sad', 'Anxious', 'Angry', 'Calm', 'Neutral')"
-    );
-    $emotionContributorStmt->bind_param('ss', $start, $endExclusive);
-    $emotionContributorStmt->execute();
-    $emotionContributorRow = $emotionContributorStmt->get_result()->fetch_assoc();
-    $emotionContributorStmt->close();
-
-    $comparableEmotionCount = array_sum($rawDistribution);
-    $emotionSuppressed = !adminEmotionAggregateMeetsPrivacyThreshold(
-        (int)$emotionContributorRow['contributor_count'],
-        $bucketContributorCounts
-    );
-    // Preserve a stable array<string,array{count:int,percentage:float}>
-    // shape even when the report suppresses emotion details. The displayed
-    // values remain zero, never the suppressed aggregate values.
-    $emotionDistribution = array_fill_keys(
-        adminCanonicalEmotions(),
-        ['count' => 0, 'percentage' => 0.0]
-    );
-    $dominantEmotion = null;
-    $dominantCount = 0;
-    if (!$emotionSuppressed) {
-        foreach ($rawDistribution as $emotion => $count) {
-            $emotionDistribution[$emotion] = [
-                'count' => $count,
-                'percentage' => $comparableEmotionCount > 0 ? ($count / $comparableEmotionCount) * 100 : 0.0,
-            ];
-            if ($count > $dominantCount) {
-                $dominantEmotion = $emotion;
-                $dominantCount = $count;
-            }
-        }
-    }
+    $emotions = adminBuildEmotionPresentation($rawDistribution, $bucketContributorCounts);
 
     $journalCount = (int)$journalRow['journal_count'];
     $rawActiveParticipants = (int)$journalRow['active_participants'];
@@ -298,7 +258,7 @@ function fetchAdminReport(mysqli $conn, array $range): array
             'average_per_day' => $visibleJournalCount === null
                 ? null
                 : $visibleJournalCount / $range['days'],
-            'dominant_emotion' => $emotionSuppressed ? null : $dominantEmotion,
+            'dominant_emotion' => $emotions['dominant_emotion'],
         ],
         'activity' => [
             'daily' => $activity,
@@ -306,10 +266,12 @@ function fetchAdminReport(mysqli $conn, array $range): array
             'peak_count' => $peakDate === null && $activityHasSuppressedDays ? null : $peakCount,
         ],
         'emotions' => [
-            'suppressed' => $emotionSuppressed,
-            'comparable_total' => $emotionSuppressed ? null : $comparableEmotionCount,
-            'dominant' => $emotionSuppressed ? null : $dominantEmotion,
-            'distribution' => $emotionDistribution,
+            'displayable_buckets' => $emotions['displayable_buckets'],
+            'has_withheld_categories' => $emotions['has_withheld_categories'],
+            'is_complete_distribution' => $emotions['is_complete_distribution'],
+            'comparable_emotion_total' => $emotions['comparable_emotion_total'],
+            'dominant_emotion' => $emotions['dominant_emotion'],
+            'most_frequent_displayed_emotion' => $emotions['most_frequent_displayed_emotion'],
         ],
         'participation' => [
             'suppressed' => $participationSuppressed,

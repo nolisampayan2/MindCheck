@@ -29,6 +29,7 @@ try {
 $filename = 'mindcheck-aggregate-report-'
     . $report['period']['start'] . '-to-' . $report['period']['end'] . '.csv';
 $suppressedValue = adminAggregateSuppressionMessage();
+$emotionWithholdingMessage = adminEmotionWithholdingMessage();
 
 header('Content-Type: text/csv; charset=UTF-8');
 header('Content-Disposition: attachment; filename="' . $filename . '"');
@@ -55,7 +56,9 @@ fputcsv($output, ['New registrations during period', $report['overall']['new_reg
 fputcsv($output, ['Journal entries during period', $report['overall']['journal_count'] === null ? $suppressedValue : (string)$report['overall']['journal_count']]);
 fputcsv($output, ['Average journal entries per calendar day', $report['overall']['average_per_day'] === null ? $suppressedValue : number_format($report['overall']['average_per_day'], 2, '.', '')]);
 fputcsv($output, ['Active student participants', $report['participation']['suppressed'] ? $suppressedValue : (string)$report['participation']['active_participants']]);
-fputcsv($output, ['Dominant recorded emotion', $report['emotions']['suppressed'] ? $suppressedValue : ($report['overall']['dominant_emotion'] ?? 'No data')]);
+if ($report['emotions']['is_complete_distribution']) {
+    fputcsv($output, ['Dominant recorded emotion', $report['emotions']['dominant_emotion'] ?? 'No data']);
+}
 fputcsv($output, []);
 
 fputcsv($output, ['Journal Activity']);
@@ -68,19 +71,31 @@ fputcsv($output, ['Peak visible activity count', $report['activity']['peak_count
 fputcsv($output, []);
 
 fputcsv($output, ['Emotional Distribution']);
-if ($report['emotions']['suppressed']) {
-    fputcsv($output, ['Not shown', $suppressedValue]);
-} else {
-    fputcsv($output, ['Canonical emotion', 'Aggregate count', 'Percentage']);
-    foreach ($report['emotions']['distribution'] as $emotion => $values) {
-        fputcsv($output, [
-            $emotion,
-            (string)$values['count'],
-            number_format($values['percentage'], 1, '.', '') . '%',
-        ]);
+if ($report['emotions']['displayable_buckets'] === []) {
+    if ($report['emotions']['has_withheld_categories']) {
+        fputcsv($output, ['Privacy notice', $emotionWithholdingMessage]);
+    } else {
+        fputcsv($output, ['No recorded emotion data']);
     }
-    fputcsv($output, ['Comparable emotion total', (string)$report['emotions']['comparable_total']]);
-    fputcsv($output, ['Dominant category', $report['emotions']['dominant'] ?? 'No data']);
+} else {
+    if ($report['emotions']['is_complete_distribution']) {
+        fputcsv($output, ['Canonical emotion', 'Aggregate count', 'Percentage']);
+    } else {
+        fputcsv($output, ['Canonical emotion', 'Aggregate count']);
+    }
+    foreach ($report['emotions']['displayable_buckets'] as $emotion => $values) {
+        $row = [$emotion, (string)$values['count']];
+        if ($report['emotions']['is_complete_distribution']) {
+            $row[] = number_format((float)$values['percentage'], 1, '.', '') . '%';
+        }
+        fputcsv($output, $row);
+    }
+    if ($report['emotions']['is_complete_distribution']) {
+        fputcsv($output, ['Comparable emotion total', (string)$report['emotions']['comparable_emotion_total']]);
+        fputcsv($output, ['Dominant category', $report['emotions']['dominant_emotion'] ?? 'No data']);
+    } elseif ($report['emotions']['has_withheld_categories']) {
+        fputcsv($output, ['Privacy notice', $emotionWithholdingMessage]);
+    }
 }
 fputcsv($output, []);
 

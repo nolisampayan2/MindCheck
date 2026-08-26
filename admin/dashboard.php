@@ -7,13 +7,15 @@ require_once __DIR__ . '/includes/admin_analytics.php';
 
 $csrfToken = adminCsrfToken();
 $analytics = fetchAdminDashboardAnalytics($conn);
-$maxEmotionCount = max(1, ...array_values($analytics['emotion_distribution']));
+$emotionBuckets = $analytics['emotions']['displayable_buckets'];
+$maxEmotionCount = max(1, ...array_column($emotionBuckets, 'count'));
 $activityCounts = array_values(array_filter(
     array_column($analytics['activity_trend'], 'count'),
     'is_int'
 ));
 $maxActivityCount = max(1, ...$activityCounts);
 $privacyMessage = adminAggregateSuppressionMessage();
+$emotionWithholdingMessage = adminEmotionWithholdingMessage();
 $adminName = (string)$_SESSION['admin_name'];
 $adminInitial = mb_strtoupper(mb_substr($adminName, 0, 1, 'UTF-8'), 'UTF-8');
 $appBasePath = dirname(adminUrl());
@@ -142,14 +144,25 @@ $emotionClassNames = [
                     </article>
                 <?php endforeach; ?>
 
+                <?php if ($analytics['emotions']['is_complete_distribution']): ?>
                 <article class="stat-card stat-card--dominant" style="--card-order: 4">
                     <span class="stat-icon stat-icon--rose" aria-hidden="true">♡</span>
                     <div>
                         <p>Dominant Emotion</p>
-                        <strong class="emotion-name"><?= htmlspecialchars($analytics['emotion_suppressed'] ? 'Not shown' : ($analytics['dominant_emotion'] ?? 'No data'), ENT_QUOTES, 'UTF-8') ?></strong>
-                        <small><?= htmlspecialchars($analytics['emotion_suppressed'] ? $privacyMessage : 'Across all journals', ENT_QUOTES, 'UTF-8') ?></small>
+                        <strong class="emotion-name"><?= htmlspecialchars($analytics['emotions']['dominant_emotion'] ?? 'No data', ENT_QUOTES, 'UTF-8') ?></strong>
+                        <small>Across all journals</small>
                     </div>
                 </article>
+                <?php elseif ($analytics['emotions']['has_withheld_categories'] && $emotionBuckets !== []): ?>
+                <article class="stat-card stat-card--dominant" style="--card-order: 4">
+                    <span class="stat-icon stat-icon--rose" aria-hidden="true">♡</span>
+                    <div>
+                        <p>Top Displayed Emotion</p>
+                        <strong class="emotion-name"><?= htmlspecialchars($analytics['emotions']['most_frequent_displayed_emotion'] ?? 'No single most frequent displayed emotion', ENT_QUOTES, 'UTF-8') ?></strong>
+                        <small>Among privacy-qualified displayed categories</small>
+                    </div>
+                </article>
+                <?php endif; ?>
             </section>
 
             <div class="dashboard-grid">
@@ -162,12 +175,13 @@ $emotionClassNames = [
                         <span class="aggregate-badge">Aggregate only</span>
                     </header>
 
-                    <?php if ($analytics['emotion_suppressed']): ?>
-                        <p role="note"><?= htmlspecialchars($privacyMessage, ENT_QUOTES, 'UTF-8') ?></p>
+                    <?php if ($emotionBuckets === []): ?>
+                        <p role="note"><?= htmlspecialchars($analytics['emotions']['has_withheld_categories'] ? $emotionWithholdingMessage : 'No recorded emotion data.', ENT_QUOTES, 'UTF-8') ?></p>
                     <?php else: ?>
-                    <div class="emotion-chart" aria-label="Aggregate journal counts for Happy, Sad, Anxious, Angry, Calm, and Neutral">
-                        <?php foreach ($analytics['emotion_distribution'] as $emotion => $count):
-                            $percentage = ((int)$count / $maxEmotionCount) * 100;
+                    <div class="emotion-chart" aria-label="Privacy-qualified aggregate journal emotion counts">
+                        <?php foreach ($emotionBuckets as $emotion => $values):
+                            $count = $values['count'];
+                            $percentage = ($count / $maxEmotionCount) * 100;
                             $emotionClass = $emotionClassNames[$emotion] ?? 'neutral';
                         ?>
                             <div class="emotion-row">
@@ -182,6 +196,9 @@ $emotionClassNames = [
                             </div>
                         <?php endforeach; ?>
                     </div>
+                    <?php if ($analytics['emotions']['has_withheld_categories']): ?>
+                        <p role="note"><?= htmlspecialchars($emotionWithholdingMessage, ENT_QUOTES, 'UTF-8') ?></p>
+                    <?php endif; ?>
                     <?php endif; ?>
                 </section>
 
