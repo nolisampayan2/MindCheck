@@ -453,3 +453,26 @@ a.nav-item:hover { background: rgba(220, 234, 227, 0.14); box-shadow: none; tran
         border-radius: var(--admin-radius-control);
     }
 }
+
+/* Phase 2: compact the dashboard rhythm without changing its information model. */
+@media screen {
+    .dashboard-main { gap: var(--admin-space-3); }
+    .welcome-panel { min-height: 0; margin-bottom: var(--admin-space-3); padding: clamp(1rem, 1.8vw, 1.35rem); }
+    .stats-grid { gap: var(--admin-space-3); margin-bottom: var(--admin-space-3); }
+    .stat-card { gap: 0.65rem; padding: 0.9rem; }
+    .stat-card strong { margin: 0.16rem 0 0; }
+    .dashboard-grid { gap: var(--admin-space-3); }
+    .dashboard-card { padding: clamp(0.9rem, 1.7vw, 1.2rem); }
+    .card-header { margin-bottom: 0.85rem; }
+    .emotion-chart { gap: 0.75rem; }
+    .activity-chart { height: 225px; }
+    .dashboard-footer { padding-top: 1rem; }
+}
+
+@media screen and (max-width: 700px) {
+    .welcome-panel { margin-bottom: 0.7rem; padding: 1rem; }
+    .stats-grid, .dashboard-grid { gap: 0.65rem; }
+    .stat-card { padding: 0.82rem; }
+    .dashboard-card { padding: 0.85rem; }
+    .activity-chart { height: 215px; }
+}

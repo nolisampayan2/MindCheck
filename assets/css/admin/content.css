@@ -184,3 +184,14 @@
     .content-create-button, .content-action, .content-save-button, .content-cancel-button,
     .content-table tbody tr, .content-field input, .content-field textarea { transition: none; }
 }
+
+/* Phase 2: compact content management panels without reducing control height. */
+@media screen {
+    .content-main, .content-form-main { gap: 0.75rem; }
+    .content-list-card, .content-form-card { padding: clamp(0.95rem, 1.7vw, 1.2rem); }
+    .content-card-header, .content-form-heading { gap: 0.75rem; }
+    .content-table-wrap { margin-top: 0.75rem; }
+    .content-table th, .content-table td { padding: 0.72rem 0.6rem; }
+    .content-form-heading { margin-bottom: 0.9rem; padding-bottom: 0.8rem; }
+    .content-editor { gap: 0.9rem; }
+}

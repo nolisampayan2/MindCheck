@@ -174,3 +174,15 @@
 @media (prefers-reduced-motion: reduce) {
     .announcement-mobile-card { animation: none; }
 }
+
+/* Phase 2: conservative list and form density improvements. */
+@media screen {
+    .announcements-main, .announcement-form-main { gap: 0.75rem; }
+    .announcements-hero-mark { width: 96px; height: 72px; }
+    .announcements-list-card, .announcement-form-card { padding: clamp(0.95rem, 1.7vw, 1.2rem); }
+    .announcement-filter { gap: 0.55rem; margin: 0.8rem 0; padding: 0.7rem; }
+    .announcements-table th, .announcements-table td { padding: 0.75rem 0.7rem; }
+    .announcements-pagination { margin-top: 0.9rem; }
+    .announcement-form-heading { margin-bottom: 0.9rem; padding-bottom: 0.8rem; }
+    .announcement-editor { gap: 0.9rem; }
+}

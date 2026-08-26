@@ -124,3 +124,29 @@
         transition: none;
     }
 }
+
+/* Phase 2: retain all reporting controls while reducing screen-only whitespace. */
+@media screen {
+    .analytics-main { gap: 0.75rem; }
+    .analytics-hero { min-height: 0; }
+    .analytics-hero-mark { height: 68px; }
+    .analytics-filter-card { gap: 1rem; margin-bottom: 0.75rem; padding: clamp(0.9rem, 1.7vw, 1.15rem); }
+    .analytics-filter-form { gap: 0.55rem; }
+    .analytics-stats { gap: 0.7rem; margin-bottom: 0.75rem; }
+    .analytics-stat { gap: 0.6rem; padding: 0.85rem; }
+    .analytics-stat p { min-height: 2.15em; }
+    .analytics-grid { gap: 0.75rem; }
+    .analytics-emotions { gap: 0.75rem; }
+    .analytics-comparable { margin-top: 0.9rem; padding-top: 0.75rem; }
+    .analytics-chart-intro { margin-bottom: 0.75rem; }
+    .analytics-activity { min-height: 225px; }
+    .analytics-methodology { margin-top: 0.75rem; padding: 0.85rem 1rem; }
+}
+
+@media screen and (max-width: 700px) {
+    .analytics-filter-card { padding: 0.85rem; }
+    .analytics-stats { gap: 0.65rem; }
+    .analytics-stat { padding: 0.82rem; }
+    .analytics-activity { min-height: 285px; }
+    .analytics-activity--7_days { min-height: 210px; }
+}

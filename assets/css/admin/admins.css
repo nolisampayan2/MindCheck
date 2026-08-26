@@ -140,3 +140,12 @@
 @media (prefers-reduced-motion: reduce) {
     .admin-directory-page *, .admin-directory-page *::before, .admin-directory-page *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
 }
+
+/* Phase 2: tighten account administration panels and directory rows. */
+@media screen {
+    .admin-directory-main, .admin-create-main { gap: 0.75rem; }
+    .admin-directory-card, .admin-create-card { padding: clamp(0.95rem, 1.7vw, 1.2rem); }
+    .admin-directory-card-header, .admin-create-form-heading { margin-bottom: 0.9rem; padding-bottom: 0.8rem; }
+    .admin-directory-table th, .admin-directory-table td { padding: 0.75rem 0.7rem; }
+    .admin-create-form { gap: 0.85rem; }
+}

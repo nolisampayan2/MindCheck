@@ -112,6 +112,23 @@
     .admin-reports-page *, .admin-reports-page *::before, .admin-reports-page *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
 }
 
+/* Phase 2: screen-only report density; print rules below remain unchanged. */
+@media screen {
+    .reports-main { gap: 0.75rem; }
+    .reports-filter-card, .report-section { padding: clamp(0.9rem, 1.7vw, 1.2rem); }
+    .reports-filter-card > header, .report-section-heading { margin-bottom: 0.8rem; }
+    .reports-filter-form { gap: 0.65rem; }
+    .reports-filter-help { margin-top: 0.55rem; }
+    .reports-summary-grid, .reports-participation-grid { gap: 0.65rem; }
+    .report-stat, .reports-participation-grid > article { padding: 0.85rem; }
+    .reports-inline-metrics { gap: 0.6rem; margin-bottom: 0.75rem; }
+    .reports-inline-metrics p { padding: 0.6rem 0.75rem; }
+    .reports-table th, .reports-table td { padding: 0.65rem 0.75rem; }
+    .reports-section-intro { margin-bottom: 0.8rem; }
+    .reports-emotion-list { gap: 0.6rem; }
+    .reports-suppressed, .reports-methodology { padding: 0.85rem; }
+}
+
 @media print {
     @page { margin: 14mm; }
     body { color: #20251f !important; background: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
