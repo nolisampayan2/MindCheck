@@ -53,7 +53,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $message = $invalidCredentialsMessage;
             } else {
                 $statement = $conn->prepare(
-                    "SELECT admin_id, full_name, email, password, account_status
+                    "SELECT admin_id, full_name, email, password, account_status, auth_version
                      FROM admin_accounts
                      WHERE email = ?
                      LIMIT 1"
@@ -71,9 +71,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     performAdminLoginDummyPasswordCheck($password);
                 }
 
+                $authVersion = is_array($admin)
+                    ? filter_var($admin['auth_version'] ?? null, FILTER_VALIDATE_INT, [
+                        'options' => ['min_range' => 1],
+                    ])
+                    : false;
+
                 $authenticated = is_array($admin)
                     && $admin['account_status'] === 'active'
-                    && $passwordMatches;
+                    && $passwordMatches
+                    && $authVersion !== false;
 
                 if (!$authenticated) {
                     recordAdminLoginFailure(
@@ -89,6 +96,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $_SESSION['admin_id'] = (int)$admin['admin_id'];
                     $_SESSION['admin_name'] = $admin['full_name'];
                     $_SESSION['admin_email'] = $admin['email'];
+                    $_SESSION['admin_auth_version'] = (int)$authVersion;
                     $_SESSION['admin_session_started_at'] = $now;
                     $_SESSION['admin_last_activity_at'] = $now;
 

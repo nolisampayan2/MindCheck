@@ -35,6 +35,7 @@ in shell history, scripts, or repository files.
    10. `20260823_add_admin_roles.up.sql`
    11. `20260823_add_student_onboarding_version.up.sql`
    12. `20260823_create_admin_login_attempts.up.sql`
+   13. `20260826_add_admin_auth_version.up.sql`
 
    Example using the MySQL/MariaDB command-line client from the repository
    root, with an interactive password prompt:

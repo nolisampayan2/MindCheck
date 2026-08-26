@@ -62,3 +62,11 @@ function clearAdminSession(): void
 
     session_destroy();
 }
+
+function rotateAdminCsrfToken(): string
+{
+    $token = bin2hex(random_bytes(32));
+    $_SESSION['admin_csrf_token'] = $token;
+
+    return $token;
+}

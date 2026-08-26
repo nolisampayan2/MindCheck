@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 const ADMIN_ACCOUNT_NAME_MAX_LENGTH = 100;
 const ADMIN_ACCOUNT_EMAIL_MAX_LENGTH = 100;
-const ADMIN_ACCOUNT_PASSWORD_MIN_LENGTH = 8;
+const ADMIN_ACCOUNT_PASSWORD_MIN_LENGTH = 12;
 const ADMIN_ACCOUNT_PASSWORD_MAX_LENGTH = 4096;
 
 /** @return array{full_name:string,email:string,role:string,errors:array<string,string>} */
@@ -46,7 +46,7 @@ function validateAdminAccountCreationInput(
     } elseif ($passwordInput !== $confirmPasswordInput) {
         $errors['confirm_password'] = 'The password confirmation does not match.';
     } elseif (strlen($passwordInput) < ADMIN_ACCOUNT_PASSWORD_MIN_LENGTH) {
-        $errors['password'] = 'The password must be at least 8 characters.';
+        $errors['password'] = 'The password must be at least ' . ADMIN_ACCOUNT_PASSWORD_MIN_LENGTH . ' characters.';
     } elseif (strlen($passwordInput) > ADMIN_ACCOUNT_PASSWORD_MAX_LENGTH) {
         $errors['password'] = 'The password is too long.';
     }
@@ -59,6 +59,132 @@ function validateAdminAccountCreationInput(
             : ADMIN_ROLE_ADMIN,
         'errors' => $errors,
     ];
+}
+
+/** @return array{errors:array<string,string>} */
+function validateAdminPasswordChangeInput(
+    mixed $currentPasswordInput,
+    mixed $newPasswordInput,
+    mixed $confirmPasswordInput
+): array {
+    $errors = [];
+
+    if (!is_string($currentPasswordInput) || $currentPasswordInput === '') {
+        $errors['current_password'] = 'Enter your current password.';
+    }
+
+    if (!is_string($newPasswordInput) || $newPasswordInput === '') {
+        $errors['new_password'] = 'Enter a new password.';
+    } elseif (strlen($newPasswordInput) < ADMIN_ACCOUNT_PASSWORD_MIN_LENGTH) {
+        $errors['new_password'] = 'The new password must be at least ' . ADMIN_ACCOUNT_PASSWORD_MIN_LENGTH . ' characters.';
+    } elseif (strlen($newPasswordInput) > ADMIN_ACCOUNT_PASSWORD_MAX_LENGTH) {
+        $errors['new_password'] = 'The new password is too long.';
+    }
+
+    if (!is_string($confirmPasswordInput) || $confirmPasswordInput === '') {
+        $errors['confirm_password'] = 'Confirm your new password.';
+    } elseif (is_string($newPasswordInput) && $newPasswordInput !== $confirmPasswordInput) {
+        $errors['confirm_password'] = 'The new password confirmation does not match.';
+    }
+
+    if ($errors === []
+        && is_string($currentPasswordInput)
+        && is_string($newPasswordInput)
+        && hash_equals($currentPasswordInput, $newPasswordInput)) {
+        $errors['new_password'] = 'Your new password must differ from your current password.';
+    }
+
+    return ['errors' => $errors];
+}
+
+/** @return array{success:bool,code:string,auth_version:?int} */
+function changeAuthenticatedAdminPassword(
+    mysqli $conn,
+    int $adminId,
+    string $currentPassword,
+    string $newPassword
+): array {
+    if ($adminId < 1) {
+        return ['success' => false, 'code' => 'INVALID_ACCOUNT', 'auth_version' => null];
+    }
+
+    $transactionActive = false;
+
+    try {
+        $conn->begin_transaction();
+        $transactionActive = true;
+
+        $lock = $conn->prepare(
+            'SELECT password, account_status, auth_version
+             FROM admin_accounts
+             WHERE admin_id = ?
+             LIMIT 1
+             FOR UPDATE'
+        );
+        $lock->bind_param('i', $adminId);
+        $lock->execute();
+        $account = $lock->get_result()->fetch_assoc();
+        $lock->close();
+
+        if (!is_array($account) || $account['account_status'] !== 'active') {
+            $conn->rollback();
+            return ['success' => false, 'code' => 'ACCOUNT_UNAVAILABLE', 'auth_version' => null];
+        }
+
+        if (!is_string($account['password'] ?? null)
+            || !password_verify($currentPassword, $account['password'])) {
+            $conn->rollback();
+            return ['success' => false, 'code' => 'CURRENT_PASSWORD_INCORRECT', 'auth_version' => null];
+        }
+
+        $passwordHash = password_hash($newPassword, PASSWORD_DEFAULT);
+        if ($passwordHash === false) {
+            $conn->rollback();
+            return ['success' => false, 'code' => 'HASH_FAILED', 'auth_version' => null];
+        }
+
+        $update = $conn->prepare(
+            'UPDATE admin_accounts
+             SET password = ?, auth_version = auth_version + 1, updated_at = NOW()
+             WHERE admin_id = ? AND account_status = \'active\''
+        );
+        $update->bind_param('si', $passwordHash, $adminId);
+        $updated = $update->execute() && $update->affected_rows === 1;
+        $update->close();
+
+        if (!$updated) {
+            $conn->rollback();
+            return ['success' => false, 'code' => 'UPDATE_FAILED', 'auth_version' => null];
+        }
+
+        $version = $conn->prepare(
+            'SELECT auth_version FROM admin_accounts WHERE admin_id = ? LIMIT 1'
+        );
+        $version->bind_param('i', $adminId);
+        $version->execute();
+        $row = $version->get_result()->fetch_assoc();
+        $version->close();
+        $authVersion = filter_var($row['auth_version'] ?? null, FILTER_VALIDATE_INT, [
+            'options' => ['min_range' => 1],
+        ]);
+
+        if ($authVersion === false) {
+            $conn->rollback();
+            return ['success' => false, 'code' => 'VERSION_FAILED', 'auth_version' => null];
+        }
+
+        $conn->commit();
+        $transactionActive = false;
+
+        return ['success' => true, 'code' => 'CHANGED', 'auth_version' => (int)$authVersion];
+    } catch (Throwable $exception) {
+        if ($transactionActive) {
+            $conn->rollback();
+        }
+
+        error_log('MindCheck Admin password change failed.');
+        return ['success' => false, 'code' => 'DATABASE_FAILED', 'auth_version' => null];
+    }
 }
 
 function adminAccountEmailExists(mysqli $conn, string $email): bool
