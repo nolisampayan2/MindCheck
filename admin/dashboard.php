@@ -115,16 +115,15 @@ $emotionClassNames = [
         </header>
 
         <main class="dashboard-main" id="main-content">
-            <section class="welcome-panel" aria-labelledby="dashboard-heading">
+            <section class="dashboard-page-intro" aria-labelledby="dashboard-heading">
                 <div>
                     <p class="eyebrow">MindCheck overview</p>
                     <h1 id="dashboard-heading">A calm view of your community</h1>
                     <p>Monitor student participation and overall emotional patterns through privacy-preserving aggregates.</p>
                 </div>
-                <div class="welcome-accent" aria-hidden="true"><span></span><span></span><span></span></div>
             </section>
 
-            <section class="stats-grid" aria-label="Dashboard summary">
+            <section class="dashboard-overview-strip" aria-label="Dashboard summary">
                 <?php
                 $statCards = [
                     ['label' => 'Total Students', 'value' => $analytics['total_students'], 'note' => 'Registered accounts', 'icon' => '♙', 'tone' => 'sage'],
@@ -134,7 +133,7 @@ $emotionClassNames = [
                 ];
                 foreach ($statCards as $index => $card):
                 ?>
-                    <article class="stat-card" style="--card-order: <?= $index ?>">
+                    <article class="dashboard-overview-metric" style="--card-order: <?= $index ?>">
                         <span class="stat-icon stat-icon--<?= $card['tone'] ?>" aria-hidden="true"><?= $card['icon'] ?></span>
                         <div>
                             <p><?= htmlspecialchars($card['label'], ENT_QUOTES, 'UTF-8') ?></p>
@@ -145,7 +144,7 @@ $emotionClassNames = [
                 <?php endforeach; ?>
 
                 <?php if ($analytics['emotions']['is_complete_distribution']): ?>
-                <article class="stat-card stat-card--dominant" style="--card-order: 4">
+                <article class="dashboard-overview-metric dashboard-overview-metric--emotion" style="--card-order: 4">
                     <span class="stat-icon stat-icon--rose" aria-hidden="true">♡</span>
                     <div>
                         <p>Dominant Emotion</p>
@@ -154,7 +153,7 @@ $emotionClassNames = [
                     </div>
                 </article>
                 <?php elseif ($analytics['emotions']['has_withheld_categories'] && $emotionBuckets !== []): ?>
-                <article class="stat-card stat-card--dominant" style="--card-order: 4">
+                <article class="dashboard-overview-metric dashboard-overview-metric--emotion" style="--card-order: 4">
                     <span class="stat-icon stat-icon--rose" aria-hidden="true">♡</span>
                     <div>
                         <p>Top Displayed Emotion</p>
@@ -165,9 +164,9 @@ $emotionClassNames = [
                 <?php endif; ?>
             </section>
 
-            <div class="dashboard-grid">
-                <section class="dashboard-card emotion-card" aria-labelledby="emotion-distribution-heading">
-                    <header class="card-header">
+            <div class="dashboard-analysis-grid">
+                <section class="dashboard-analysis-panel emotion-card" aria-labelledby="emotion-distribution-heading">
+                    <header class="dashboard-analysis-header">
                         <div>
                             <p class="eyebrow">Community pulse</p>
                             <h2 id="emotion-distribution-heading">Emotion Distribution</h2>
@@ -202,8 +201,8 @@ $emotionClassNames = [
                     <?php endif; ?>
                 </section>
 
-                <section class="dashboard-card activity-card" aria-labelledby="activity-trend-heading">
-                    <header class="card-header">
+                <section class="dashboard-analysis-panel activity-card" aria-labelledby="activity-trend-heading">
+                    <header class="dashboard-analysis-header">
                         <div>
                             <p class="eyebrow">Recent participation</p>
                             <h2 id="activity-trend-heading">Seven-Day Journal Activity</h2>

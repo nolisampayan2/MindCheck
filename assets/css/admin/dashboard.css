@@ -477,6 +477,100 @@ a.nav-item:hover { background: rgba(220, 234, 227, 0.14); box-shadow: none; tran
     .activity-chart { height: 215px; }
 }
 
+/* Phase 4: Dashboard composition keeps existing aggregates in a single overview strip. */
+@media screen {
+    .dashboard-page-intro {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: var(--admin-space-4);
+        margin-bottom: var(--admin-space-3);
+        padding: 0.2rem 0;
+    }
+    .dashboard-page-intro h1 {
+        max-width: 760px;
+        margin: 0.12rem 0 0.3rem;
+        color: var(--admin-accent-dark);
+        font: inherit;
+        font-size: clamp(1.45rem, 2.4vw, 2rem);
+        font-weight: 700;
+        line-height: 1.18;
+        letter-spacing: -0.025em;
+    }
+    .dashboard-page-intro p:last-child { max-width: 740px; margin: 0; color: var(--admin-muted); font-size: 0.86rem; line-height: 1.5; }
+    .dashboard-page-intro .welcome-accent { display: none; }
+
+    .dashboard-overview-strip {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        overflow: hidden;
+        margin-bottom: var(--admin-space-3);
+        background: var(--admin-surface);
+        border: 1px solid var(--admin-border);
+        border-radius: var(--admin-radius-panel);
+    }
+    .dashboard-overview-metric {
+        position: relative;
+        min-width: 0;
+        padding: 1rem 1.1rem;
+    }
+    .dashboard-overview-metric:not(:first-child)::before {
+        position: absolute;
+        top: 18%;
+        bottom: 18%;
+        left: 0;
+        width: 1px;
+        background: var(--admin-border);
+        content: "";
+    }
+    .dashboard-overview-metric .stat-icon { display: none; }
+    .dashboard-overview-metric > div { min-width: 0; }
+    .dashboard-overview-metric p, .dashboard-overview-metric small { display: block; margin: 0; color: var(--admin-muted); }
+    .dashboard-overview-metric p { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.02em; }
+    .dashboard-overview-metric strong { display: block; margin: 0.25rem 0 0.16rem; color: var(--admin-accent-dark); font-size: clamp(1.45rem, 2.1vw, 1.9rem); line-height: 1.08; letter-spacing: -0.03em; overflow-wrap: anywhere; }
+    .dashboard-overview-metric small { font-size: 0.66rem; line-height: 1.35; }
+    .dashboard-overview-metric--emotion { background: #fbfcf8; }
+    .dashboard-overview-metric--emotion strong { color: var(--admin-text); font-size: clamp(1.08rem, 1.6vw, 1.35rem); }
+
+    .dashboard-analysis-grid { display: grid; grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.32fr); gap: var(--admin-space-3); }
+    .dashboard-analysis-panel { min-width: 0; padding: clamp(0.9rem, 1.7vw, 1.2rem); background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: var(--admin-radius-panel); box-shadow: none; }
+    .dashboard-analysis-header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--admin-space-3); margin-bottom: 0.85rem; }
+    .dashboard-analysis-header h2 { margin: 0.15rem 0 0; color: var(--admin-text); font-size: clamp(1.1rem, 1.7vw, 1.35rem); letter-spacing: -0.02em; }
+}
+
+@media screen and (max-width: 1180px) {
+    .dashboard-overview-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .dashboard-overview-metric:nth-child(4)::before { display: none; }
+    .dashboard-analysis-grid { grid-template-columns: 1fr; }
+}
+
+@media screen and (max-width: 620px) {
+    .dashboard-page-intro { display: block; margin-bottom: 0.75rem; }
+    .dashboard-page-intro h1 { font-size: 1.55rem; }
+    .dashboard-page-intro p:last-child { font-size: 0.83rem; }
+    .dashboard-overview-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .dashboard-overview-metric { padding: 0.85rem; }
+    .dashboard-overview-metric:nth-child(odd)::before { display: none; }
+    .dashboard-overview-metric:nth-child(n + 3) { border-top: 1px solid var(--admin-border); }
+    .dashboard-analysis-grid { gap: 0.7rem; }
+    .dashboard-analysis-panel { padding: 0.9rem; }
+    .dashboard-analysis-header { display: block; margin-bottom: 0.8rem; }
+    .dashboard-analysis-header .aggregate-badge, .dashboard-analysis-header .period-badge { display: inline-block; margin-top: 0.45rem; }
+}
+
+@media screen and (max-width: 440px) {
+    .dashboard-page-intro { width: 100%; min-width: 0; padding: 0; }
+    .dashboard-page-intro h1 { font-size: clamp(1.25rem, 6.4vw, 1.45rem); overflow-wrap: anywhere; }
+    .dashboard-page-intro p:last-child { font-size: 0.76rem; overflow-wrap: anywhere; }
+    .dashboard-overview-strip { grid-template-columns: 1fr; width: 100%; min-width: 0; }
+    .dashboard-overview-metric { width: 100%; padding: 0.8rem; }
+    .dashboard-overview-metric:not(:first-child)::before { display: none; }
+    .dashboard-overview-metric:nth-child(n + 2) { border-top: 1px solid var(--admin-border); }
+    .dashboard-analysis-panel { width: 100%; padding: 0.75rem; }
+    .dashboard-analysis-header, .dashboard-analysis-header > div { min-width: 0; max-width: 100%; }
+    .dashboard-analysis-header h2 { font-size: 1.05rem; overflow-wrap: anywhere; }
+}
+
 /* Shared Admin page chrome: compact, consistent, and intentionally screen-focused. */
 @media screen {
     body .admin-page-header {
