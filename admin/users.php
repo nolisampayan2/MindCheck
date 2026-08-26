@@ -100,17 +100,16 @@ function adminUsersPageUrl(int $page, string $search, string $gender): string
         </header>
 
         <main class="dashboard-main users-main" id="main-content">
-            <section class="welcome-panel users-hero" aria-labelledby="users-heading">
+            <section class="admin-page-header users-hero" aria-labelledby="users-heading">
                 <div>
                     <p class="eyebrow">Account directory</p>
                     <h1 id="users-heading">Student Accounts</h1>
                     <p>View and search registered student account information. Journals and emotional history are not available here.</p>
                 </div>
-                <div class="users-hero-mark" aria-hidden="true"><span></span><span></span><span></span></div>
             </section>
 
-            <section class="dashboard-card users-toolbar-card" aria-labelledby="user-search-heading">
-                <div class="users-section-heading">
+            <section class="admin-toolbar users-toolbar-card" aria-labelledby="user-search-heading">
+                <div class="admin-toolbar-heading users-section-heading">
                     <div>
                         <p class="eyebrow">Directory tools</p>
                         <h2 id="user-search-heading">Find students</h2>
@@ -148,8 +147,8 @@ function adminUsersPageUrl(int $page, string $search, string $gender): string
                 </form>
             </section>
 
-            <section class="dashboard-card users-list-card" aria-labelledby="student-list-heading">
-                <header class="card-header">
+            <section class="dashboard-card admin-panel users-list-card" aria-labelledby="student-list-heading">
+                <header class="admin-section-header card-header">
                     <div>
                         <p class="eyebrow">Registered accounts</p>
                         <h2 id="student-list-heading">Students</h2>

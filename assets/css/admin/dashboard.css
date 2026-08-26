@@ -476,3 +476,53 @@ a.nav-item:hover { background: rgba(220, 234, 227, 0.14); box-shadow: none; tran
     .dashboard-card { padding: 0.85rem; }
     .activity-chart { height: 215px; }
 }
+
+/* Shared Admin page chrome: compact, consistent, and intentionally screen-focused. */
+@media screen {
+    body .admin-page-header {
+        display: flex;
+        min-height: 0;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--admin-space-4);
+        margin-bottom: var(--admin-space-3);
+        padding: 0.2rem 0;
+        background: transparent;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    body .admin-page-header > div:first-child { min-width: 0; }
+    body .admin-page-header h1 {
+        max-width: 760px;
+        margin: 0.12rem 0 0.3rem;
+        color: var(--admin-accent-dark);
+        font: inherit;
+        font-size: clamp(1.45rem, 2.4vw, 2rem);
+        font-weight: 700;
+        line-height: 1.18;
+        letter-spacing: -0.025em;
+    }
+    body .admin-page-header p:last-child { max-width: 760px; margin: 0; color: var(--admin-muted); font-size: 0.86rem; line-height: 1.5; }
+    body .admin-page-actions { display: flex; flex: 0 0 auto; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--admin-space-2); }
+
+    body .admin-toolbar {
+        min-width: 0;
+        background: var(--admin-surface-soft);
+        border: 1px solid var(--admin-border);
+        border-radius: var(--admin-radius-panel);
+        box-shadow: none;
+    }
+    body .admin-toolbar-heading, body .admin-section-header { margin-bottom: 0.8rem; }
+    body .admin-toolbar h2, body .admin-section-header h2 { font-size: clamp(1.08rem, 1.6vw, 1.3rem); }
+    body .admin-panel { background: var(--admin-surface); border-color: var(--admin-border); box-shadow: none; }
+}
+
+@media screen and (max-width: 700px) {
+    body .admin-page-header { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.7rem; padding: 0; }
+    body .admin-page-header h1 { font-size: clamp(1.3rem, 6vw, 1.55rem); }
+    body .admin-page-actions { width: 100%; justify-content: flex-start; }
+    body .admin-page-actions > a, body .admin-page-actions > button { min-height: 44px; }
+    body .admin-toolbar-heading, body .admin-section-header { margin-bottom: 0.7rem; }
+}

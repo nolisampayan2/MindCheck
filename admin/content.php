@@ -62,14 +62,13 @@ $appBasePath = dirname(adminUrl());
             <div class="admin-identity"><span class="admin-avatar" aria-hidden="true"><?= htmlspecialchars($adminInitial, ENT_QUOTES, 'UTF-8') ?></span><span class="admin-details"><strong><?= htmlspecialchars($adminName, ENT_QUOTES, 'UTF-8') ?></strong><small>Administrator</small></span><form method="POST" action="<?= htmlspecialchars(adminUrl('logout.php'), ENT_QUOTES, 'UTF-8') ?>"><input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"><button class="logout-button" type="submit">Log out</button></form></div>
         </header>
         <main class="dashboard-main content-main" id="main-content">
-            <section class="welcome-panel content-hero" aria-labelledby="content-heading">
+            <section class="admin-page-header content-hero" aria-labelledby="content-heading">
                 <div><p class="eyebrow">Public journaling resources</p><h1 id="content-heading">Journal Prompt Management</h1><p>Shape the global reflection catalog without accessing student journals or private reflections.</p></div>
-                <div class="content-hero-mark" aria-hidden="true"><span>✦</span><span>☘</span></div>
+                <div class="admin-page-actions"><a class="content-create-button" href="<?= htmlspecialchars(adminUrl('content_prompt_form.php'), ENT_QUOTES, 'UTF-8') ?>"><span aria-hidden="true">+</span>Create Prompt</a></div>
             </section>
-            <section class="dashboard-card content-list-card" aria-labelledby="prompt-list-heading">
-                <header class="card-header content-card-header">
+            <section class="dashboard-card admin-panel content-list-card" aria-labelledby="prompt-list-heading">
+                <header class="admin-section-header card-header content-card-header">
                     <div><p class="eyebrow">Prompt catalog</p><h2 id="prompt-list-heading">Available prompts</h2><p class="content-card-description">Active prompts appear in this order on the student Journal page.</p></div>
-                    <a class="content-create-button" href="<?= htmlspecialchars(adminUrl('content_prompt_form.php'), ENT_QUOTES, 'UTF-8') ?>"><span aria-hidden="true">+</span>Create Prompt</a>
                 </header>
                 <?php if ($prompts === []): ?>
                     <div class="content-empty" role="status"><span aria-hidden="true">✦</span><h3>No prompts are available</h3><p>Create at least one prompt to keep the student reflection catalog available.</p></div>

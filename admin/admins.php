@@ -96,15 +96,15 @@ $appBasePath = dirname(adminUrl());
         </header>
 
         <main class="dashboard-main admin-directory-main" id="main-content">
-            <section class="welcome-panel admin-directory-hero" aria-labelledby="admin-directory-heading">
+            <section class="admin-page-header admin-directory-hero" aria-labelledby="admin-directory-heading">
                 <div><p class="eyebrow">Secure account oversight</p><h1 id="admin-directory-heading">Administrator Directory</h1><p>Review authorized MindCheck administrators and their current access state. This directory is read only.</p></div>
-                <div class="admin-directory-mark" aria-hidden="true"><span></span><span></span><span></span></div>
+                <div class="admin-page-actions"><a class="admin-create-button" href="<?= htmlspecialchars(adminUrl('admin_create.php'), ENT_QUOTES, 'UTF-8') ?>"><span aria-hidden="true">+</span> Add Administrator</a></div>
             </section>
 
-            <section class="dashboard-card admin-directory-card" aria-labelledby="admin-list-heading">
-                <header class="card-header admin-directory-card-header">
+            <section class="dashboard-card admin-panel admin-directory-card" aria-labelledby="admin-list-heading">
+                <header class="admin-section-header card-header admin-directory-card-header">
                     <div><p class="eyebrow">Authorized accounts</p><h2 id="admin-list-heading">Administrators</h2></div>
-                    <div class="admin-directory-header-actions"><span class="admin-count-badge"><?= count($adminAccounts) ?> total</span><a class="admin-create-button" href="<?= htmlspecialchars(adminUrl('admin_create.php'), ENT_QUOTES, 'UTF-8') ?>"><span aria-hidden="true">+</span> Add Administrator</a></div>
+                    <div class="admin-directory-header-actions"><span class="admin-count-badge"><?= count($adminAccounts) ?> total</span></div>
                 </header>
 
                 <?php if ($adminAccounts === []): ?>

@@ -86,17 +86,16 @@ $emotionClassNames = [
         </header>
 
         <main class="dashboard-main analytics-main" id="main-content">
-            <section class="welcome-panel analytics-hero" aria-labelledby="analytics-heading">
+            <section class="admin-page-header analytics-hero" aria-labelledby="analytics-heading">
                 <div>
                     <p class="eyebrow">Aggregate insights</p>
                     <h1 id="analytics-heading">Journal activity and recorded emotions</h1>
                     <p>Review privacy-preserving totals and trends without accessing individual student journals.</p>
                 </div>
-                <div class="analytics-hero-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
             </section>
 
-            <section class="dashboard-card analytics-filter-card" aria-labelledby="period-heading">
-                <div class="analytics-filter-heading">
+            <section class="admin-toolbar analytics-filter-card" aria-labelledby="period-heading">
+                <div class="admin-toolbar-heading analytics-filter-heading">
                     <div><p class="eyebrow">Reporting period</p><h2 id="period-heading">Choose a date range</h2></div>
                     <p><span aria-hidden="true">&#128197;</span> <?= htmlspecialchars((new DateTimeImmutable($analytics['period_start']))->format('M j, Y'), ENT_QUOTES, 'UTF-8') ?> &ndash; <?= htmlspecialchars((new DateTimeImmutable($analytics['period_end']))->format('M j, Y'), ENT_QUOTES, 'UTF-8') ?></p>
                 </div>
@@ -137,7 +136,7 @@ $emotionClassNames = [
             </section>
 
             <div class="analytics-grid">
-                <section class="dashboard-card analytics-emotion-card" aria-labelledby="analytics-emotions-heading">
+                <section class="dashboard-card admin-panel analytics-emotion-card" aria-labelledby="analytics-emotions-heading">
                     <header class="card-header"><div><p class="eyebrow">Selected period</p><h2 id="analytics-emotions-heading">Aggregate Emotion Distribution</h2></div><span class="aggregate-badge">Aggregate only</span></header>
                     <?php if ($emotionBuckets === []): ?>
                     <p class="analytics-comparable" role="note"><?= htmlspecialchars($analytics['emotions']['has_withheld_categories'] ? $emotionWithholdingMessage : 'No recorded emotion data.', ENT_QUOTES, 'UTF-8') ?></p>
@@ -163,7 +162,7 @@ $emotionClassNames = [
                     <?php endif; ?>
                 </section>
 
-                <section class="dashboard-card analytics-activity-card" aria-labelledby="analytics-activity-heading">
+                <section class="dashboard-card admin-panel analytics-activity-card" aria-labelledby="analytics-activity-heading">
                     <header class="card-header"><div><p class="eyebrow">Selected period</p><h2 id="analytics-activity-heading">Journal Activity</h2></div><span class="period-badge"><?= htmlspecialchars($analytics['period_label'], ENT_QUOTES, 'UTF-8') ?></span></header>
                     <p class="analytics-chart-intro">Daily aggregate journal counts. Zero-activity dates remain visible.</p>
                     <div class="analytics-activity analytics-activity--<?= htmlspecialchars($selectedPeriod, ENT_QUOTES, 'UTF-8') ?>" role="list" aria-label="Daily aggregate journal activity">

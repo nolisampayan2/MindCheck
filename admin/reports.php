@@ -73,10 +73,10 @@ $emotionWithholdingMessage = adminEmotionWithholdingMessage();
         </header>
 
         <main class="dashboard-main reports-main" id="main-content">
-            <section class="welcome-panel reports-hero" aria-labelledby="reports-heading"><div><p class="eyebrow">Institutional overview</p><h1 id="reports-heading">Aggregate Reports</h1><p>Privacy-preserving activity and participation summaries without access to individual student journals.</p></div><span class="reports-privacy-badge">Aggregate only</span></section>
+            <section class="admin-page-header reports-hero" aria-labelledby="reports-heading"><div><p class="eyebrow">Institutional overview</p><h1 id="reports-heading">Aggregate Reports</h1><p>Privacy-preserving activity and participation summaries without access to individual student journals.</p></div><div class="admin-page-actions"><span class="reports-privacy-badge">Aggregate only</span></div></section>
 
-            <section class="dashboard-card reports-filter-card report-screen-only" aria-labelledby="reports-filter-heading">
-                <header><div><p class="eyebrow">Reporting period</p><h2 id="reports-filter-heading">Choose a date range</h2></div><?php if ($report !== null): ?><p><?= htmlspecialchars($report['period']['label'], ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?></header>
+            <section class="admin-toolbar reports-filter-card report-screen-only" aria-labelledby="reports-filter-heading">
+                <header class="admin-toolbar-heading"><div><p class="eyebrow">Reporting period</p><h2 id="reports-filter-heading">Choose a date range</h2></div><?php if ($report !== null): ?><p><?= htmlspecialchars($report['period']['label'], ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?></header>
                 <?php if ($range['errors'] !== []): ?><div class="reports-errors" role="alert"><strong>Correct the report filters:</strong><ul><?php foreach ($range['errors'] as $error): ?><li><?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?></li><?php endforeach; ?></ul></div><?php endif; ?>
                 <form class="reports-filter-form" method="GET" action="<?= htmlspecialchars(adminUrl('reports.php'), ENT_QUOTES, 'UTF-8') ?>">
                     <div><label for="report-period">Reporting period</label><select id="report-period" name="period" <?= isset($range['errors']['period']) ? 'aria-invalid="true"' : '' ?>><?php foreach ($periods as $value => $label): ?><option value="<?= htmlspecialchars($value, ENT_QUOTES, 'UTF-8') ?>" <?= $range['period'] === $value ? 'selected' : '' ?>><?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?></option><?php endforeach; ?></select></div>
@@ -90,7 +90,7 @@ $emotionWithholdingMessage = adminEmotionWithholdingMessage();
             <?php if ($report !== null): ?>
                 <div class="reports-print-heading"><p>MindCheck</p><h1>Aggregate Institutional Report</h1><p><?= htmlspecialchars($report['period']['label'], ENT_QUOTES, 'UTF-8') ?> &middot; Generated <?= htmlspecialchars((new DateTimeImmutable($report['generated_at']))->format('M j, Y g:i A'), ENT_QUOTES, 'UTF-8') ?></p></div>
 
-                <div class="reports-actions report-screen-only">
+                <div class="reports-actions admin-page-actions report-screen-only">
                     <form method="POST" action="<?= htmlspecialchars(adminUrl('report_export.php'), ENT_QUOTES, 'UTF-8') ?>"><input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"><input type="hidden" name="period" value="<?= htmlspecialchars($range['period'], ENT_QUOTES, 'UTF-8') ?>"><input type="hidden" name="start_date" value="<?= htmlspecialchars($range['start_input'], ENT_QUOTES, 'UTF-8') ?>"><input type="hidden" name="end_date" value="<?= htmlspecialchars($range['end_input'], ENT_QUOTES, 'UTF-8') ?>"><button type="submit">Export CSV</button></form>
                     <button type="button" data-print-report>Print / Save as PDF</button>
                 </div>

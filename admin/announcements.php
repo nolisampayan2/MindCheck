@@ -90,17 +90,16 @@ function adminAnnouncementDate(?string $value): string
         </header>
 
         <main class="dashboard-main announcements-main" id="main-content">
-            <section class="welcome-panel announcements-hero" aria-labelledby="announcements-heading">
+            <section class="admin-page-header announcements-hero" aria-labelledby="announcements-heading">
                 <div><p class="eyebrow">Community information</p><h1 id="announcements-heading">Announcements</h1><p>Create and manage general wellness programs, activities, workshops, and events without accessing student journals.</p></div>
-                <div class="announcements-hero-mark" aria-hidden="true"><span></span><span></span><span></span></div>
+                <div class="admin-page-actions"><a class="announcement-create-button" href="<?= htmlspecialchars(adminUrl('announcement_form.php'), ENT_QUOTES, 'UTF-8') ?>"><span aria-hidden="true">+</span>Create Announcement</a></div>
             </section>
-            <section class="dashboard-card announcements-list-card" aria-labelledby="announcement-list-heading">
-                <header class="card-header announcements-card-header">
+            <section class="dashboard-card admin-panel announcements-list-card" aria-labelledby="announcement-list-heading">
+                <header class="admin-section-header card-header announcements-card-header">
                     <div><p class="eyebrow">Publishing workflow</p><h2 id="announcement-list-heading">Announcement records</h2></div>
-                    <a class="announcement-create-button" href="<?= htmlspecialchars(adminUrl('announcement_form.php'), ENT_QUOTES, 'UTF-8') ?>"><span aria-hidden="true">+</span>Create Announcement</a>
                 </header>
 
-                <form class="announcement-filter" method="GET" action="<?= htmlspecialchars(adminUrl('announcements.php'), ENT_QUOTES, 'UTF-8') ?>">
+                <form class="admin-toolbar announcement-filter" method="GET" action="<?= htmlspecialchars(adminUrl('announcements.php'), ENT_QUOTES, 'UTF-8') ?>">
                     <label for="announcement-status">Filter by status</label>
                     <select id="announcement-status" name="status">
                         <?php foreach (adminAnnouncementStatusFilters() as $filter): ?>
