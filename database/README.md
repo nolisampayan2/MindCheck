@@ -36,6 +36,7 @@ in shell history, scripts, or repository files.
    11. `20260823_add_student_onboarding_version.up.sql`
    12. `20260823_create_admin_login_attempts.up.sql`
    13. `20260826_add_admin_auth_version.up.sql`
+   14. `20260828_create_admin_password_recovery_requests.up.sql`
 
    Example using the MySQL/MariaDB command-line client from the repository
    root, with an interactive password prompt:
@@ -61,6 +62,14 @@ in shell history, scripts, or repository files.
    application needs. Use a separate, temporary migration account for schema
    changes when practical.
 
+   Admin email-password recovery additionally requires distinct, high-entropy
+   `MINDCHECK_ADMIN_RECOVERY_EMAIL_PEPPER` and
+   `MINDCHECK_ADMIN_RECOVERY_IP_PEPPER` values. Do not reuse Student-recovery
+   or Admin-login peppers, and never commit their values. Apply the Admin
+   password-recovery migration before deploying any recovery routes. The table
+   stores only hashes/fingerprints and recovery lifecycle metadata; recovery
+   request handling should run its bounded stale-row cleanup helper.
+
 ## Existing installations
 
 Do not apply `baseline.sql` to an existing MindCheck database. Existing
@@ -83,6 +92,6 @@ incremental migrations:
 - `remember_tokens`: hashed persistent-login tokens owned by a Student.
 
 The baseline has no rows. Admin accounts, announcements, managed prompts,
-creative journals, AI fields, recovery requests, throttling tables,
-demographics, roles, and onboarding state are added only by the ordered
-migrations above.
+creative journals, AI fields, Student and Admin recovery requests, throttling
+tables, demographics, roles, and onboarding state are added only by the
+ordered migrations above.

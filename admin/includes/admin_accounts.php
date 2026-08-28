@@ -6,6 +6,31 @@ const ADMIN_ACCOUNT_EMAIL_MAX_LENGTH = 100;
 const ADMIN_ACCOUNT_PASSWORD_MIN_LENGTH = 12;
 const ADMIN_ACCOUNT_PASSWORD_MAX_LENGTH = 4096;
 
+/** @return array{errors:array<string,string>} */
+function validateAdminNewPasswordInput(
+    mixed $newPasswordInput,
+    mixed $confirmPasswordInput
+): array {
+    $errors = [];
+
+    if (!is_string($newPasswordInput) || $newPasswordInput === '') {
+        $errors['new_password'] = 'Enter a new password.';
+    } elseif (strlen($newPasswordInput) < ADMIN_ACCOUNT_PASSWORD_MIN_LENGTH) {
+        $errors['new_password'] = 'The new password must be at least '
+            . ADMIN_ACCOUNT_PASSWORD_MIN_LENGTH . ' characters.';
+    } elseif (strlen($newPasswordInput) > ADMIN_ACCOUNT_PASSWORD_MAX_LENGTH) {
+        $errors['new_password'] = 'The new password is too long.';
+    }
+
+    if (!is_string($confirmPasswordInput) || $confirmPasswordInput === '') {
+        $errors['confirm_password'] = 'Confirm your new password.';
+    } elseif (is_string($newPasswordInput) && $newPasswordInput !== $confirmPasswordInput) {
+        $errors['confirm_password'] = 'The new password confirmation does not match.';
+    }
+
+    return ['errors' => $errors];
+}
+
 /** @return array{full_name:string,email:string,role:string,errors:array<string,string>} */
 function validateAdminAccountCreationInput(
     mixed $fullNameInput,
@@ -73,19 +98,10 @@ function validateAdminPasswordChangeInput(
         $errors['current_password'] = 'Enter your current password.';
     }
 
-    if (!is_string($newPasswordInput) || $newPasswordInput === '') {
-        $errors['new_password'] = 'Enter a new password.';
-    } elseif (strlen($newPasswordInput) < ADMIN_ACCOUNT_PASSWORD_MIN_LENGTH) {
-        $errors['new_password'] = 'The new password must be at least ' . ADMIN_ACCOUNT_PASSWORD_MIN_LENGTH . ' characters.';
-    } elseif (strlen($newPasswordInput) > ADMIN_ACCOUNT_PASSWORD_MAX_LENGTH) {
-        $errors['new_password'] = 'The new password is too long.';
-    }
-
-    if (!is_string($confirmPasswordInput) || $confirmPasswordInput === '') {
-        $errors['confirm_password'] = 'Confirm your new password.';
-    } elseif (is_string($newPasswordInput) && $newPasswordInput !== $confirmPasswordInput) {
-        $errors['confirm_password'] = 'The new password confirmation does not match.';
-    }
+    $errors = array_merge(
+        $errors,
+        validateAdminNewPasswordInput($newPasswordInput, $confirmPasswordInput)['errors']
+    );
 
     if ($errors === []
         && is_string($currentPasswordInput)
