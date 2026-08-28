@@ -144,11 +144,7 @@ $csrfToken = adminCsrfToken();
 <main class="admin-login-shell">
     <section class="admin-login-card" aria-labelledby="admin-login-heading">
         <div class="admin-brand" aria-label="MindCheck Administration">
-            <span class="admin-brand-mark" aria-hidden="true">
-                <span class="brand-leaf brand-leaf--left"></span>
-                <span class="brand-leaf brand-leaf--right"></span>
-                <span class="brand-stem"></span>
-            </span>
+            <img class="admin-brand-mark" src="../assets/favicon/android-chrome-192x192.png" alt="">
             <span class="admin-brand-copy">
                 <strong>MindCheck</strong>
                 <small>Administration</small>

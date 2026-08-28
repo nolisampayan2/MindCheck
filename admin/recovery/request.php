@@ -76,7 +76,7 @@ $appBasePath = dirname(adminUrl());
 <main class="admin-login-shell">
     <section class="admin-login-card" aria-labelledby="recovery-heading">
         <div class="admin-brand" aria-label="MindCheck Administration">
-            <span class="admin-brand-mark" aria-hidden="true"><span class="brand-leaf brand-leaf--left"></span><span class="brand-leaf brand-leaf--right"></span><span class="brand-stem"></span></span>
+            <img class="admin-brand-mark" src="<?= htmlspecialchars($appBasePath . '/assets/favicon/android-chrome-192x192.png', ENT_QUOTES, 'UTF-8') ?>" alt="">
             <span class="admin-brand-copy"><strong>MindCheck</strong><small>Administration</small></span>
         </div>
         <header class="admin-login-header">
