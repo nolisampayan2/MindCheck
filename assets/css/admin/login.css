@@ -108,6 +108,9 @@ button, input { font: inherit; }
 .admin-login-link-row a { color: var(--admin-login-green-dark); font-size: 0.78rem; font-weight: 800; text-decoration-thickness: 1px; text-underline-offset: 0.16em; }
 .admin-login-link-row a:hover { color: var(--admin-login-clay); }
 .admin-login-link-row a:focus-visible { outline: 3px solid #d59a62; outline-offset: 3px; border-radius: 2px; }
+.admin-recovery-link-button { padding: 0; color: var(--admin-login-green-dark); background: transparent; border: 0; font: inherit; font-size: 0.78rem; font-weight: 800; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.16em; cursor: pointer; }
+.admin-recovery-link-button:hover { color: var(--admin-login-clay); }
+.admin-recovery-link-button:focus-visible { outline: 3px solid #d59a62; outline-offset: 3px; border-radius: 2px; }
 .admin-login-field { min-width: 0; }
 .admin-login-field label { display: block; margin-bottom: 0.42rem; color: #4c514a; font-size: 0.78rem; font-weight: 800; }
 .admin-input-wrap { position: relative; min-width: 0; }

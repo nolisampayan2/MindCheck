@@ -33,7 +33,8 @@ function completeAdminEmailRecoveryRequestTimingWindow(array $window): void
 
 /**
  * Creates the request state for every syntactically valid email. Only an
- * active Admin account receives delivery and a selector-bound session state.
+ * active Admin account receives delivery; every accepted request receives a
+ * session-bound selector so the public transition stays enumeration-safe.
  *
  * @param callable(string,list<string>,string,int,int):array{status:int,body:string,error_no:int}|null $httpTransport
  * @return array{accepted:bool,delivered:bool}
@@ -68,9 +69,7 @@ function requestAdminEmailPasswordRecovery(
         );
         $delivered = $delivery['delivered'];
 
-        if ($delivered) {
-            storeAdminPasswordRecoveryAttemptSelector($attempt['selector']);
-        } else {
+        if (!$delivered) {
             $expire = $conn->prepare(
                 'UPDATE admin_password_recovery_requests
                  SET expires_at = LEAST(expires_at, NOW())
@@ -81,6 +80,11 @@ function requestAdminEmailPasswordRecovery(
             $expire->close();
         }
     }
+
+    // Unknown and disabled rows have no admin_id; delivery failures are
+    // expired above. Their selector can reach the neutral verify screen but
+    // can never authorize reset.
+    storeAdminPasswordRecoveryAttemptSelector($attempt['selector']);
 
     if (function_exists('sodium_memzero')) {
         sodium_memzero($attempt['code']);

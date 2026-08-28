@@ -446,6 +446,71 @@ function recordAdminPasswordRecoveryVerificationFailure(mysqli $conn, int $recov
     return $newAttemptCount;
 }
 
+/** @return array{verified:bool,reset_authorized:bool,attempts_remaining:int} */
+function verifyAdminPasswordRecoveryAttempt(mysqli $conn, mixed $submittedCode): array
+{
+    $attempt = getValidAdminPasswordRecoveryAttemptSelector();
+    if ($attempt === null || !is_string($submittedCode)
+        || preg_match('/\A[0-9]{8}\z/D', $submittedCode) !== 1) {
+        return ['verified' => false, 'reset_authorized' => false, 'attempts_remaining' => 0];
+    }
+
+    $transactionActive = false;
+    try {
+        $conn->begin_transaction();
+        $transactionActive = true;
+        $row = lockAdminPasswordRecoveryAttemptBySelectorHash(
+            $conn,
+            hashAdminPasswordRecoverySelector($attempt['selector'])
+        );
+        $usable = is_array($row) && $row['admin_id'] !== null
+            && $row['verified_at'] === null && $row['consumed_at'] === null
+            && (int) $row['not_expired'] === 1
+            && (int) $row['attempt_count'] < ADMIN_PASSWORD_RECOVERY_MAX_CODE_FAILURES;
+        if (!$usable) {
+            $conn->rollback();
+            return ['verified' => false, 'reset_authorized' => false, 'attempts_remaining' => 0];
+        }
+
+        $adminId = (int) $row['admin_id'];
+        $account = $conn->prepare(
+            "SELECT admin_id FROM admin_accounts WHERE admin_id = ? AND account_status = 'active' LIMIT 1 FOR UPDATE"
+        );
+        $account->bind_param('i', $adminId);
+        $account->execute();
+        $activeAccount = $account->get_result()->fetch_assoc();
+        $account->close();
+        if (!is_array($activeAccount)) {
+            $conn->rollback();
+            return ['verified' => false, 'reset_authorized' => false, 'attempts_remaining' => 0];
+        }
+
+        if (!verifyAdminPasswordRecoveryCodeHash($submittedCode, (string) $row['code_hash'])) {
+            $newCount = recordAdminPasswordRecoveryVerificationFailure($conn, (int) $row['recovery_id'], (int) $row['attempt_count']);
+            $conn->commit();
+            $transactionActive = false;
+            return ['verified' => false, 'reset_authorized' => false,
+                'attempts_remaining' => max(0, ADMIN_PASSWORD_RECOVERY_MAX_CODE_FAILURES - $newCount)];
+        }
+
+        if (!markAdminPasswordRecoveryVerified($conn, (int) $row['recovery_id'])) {
+            throw new AdminPasswordRecoveryException('Unable to verify recovery attempt.');
+        }
+        $conn->commit();
+        $transactionActive = false;
+        unset($_SESSION[ADMIN_PASSWORD_RECOVERY_SESSION_ATTEMPT_KEY]);
+        session_regenerate_id(true);
+        storeAdminPasswordRecoveryAuthorization((int) $row['recovery_id']);
+        return ['verified' => true, 'reset_authorized' => true,
+            'attempts_remaining' => ADMIN_PASSWORD_RECOVERY_MAX_CODE_FAILURES];
+    } catch (Throwable $exception) {
+        if ($transactionActive) {
+            $conn->rollback();
+        }
+        throw $exception;
+    }
+}
+
 function markAdminPasswordRecoveryVerified(mysqli $conn, int $recoveryId): bool
 {
     $statement = $conn->prepare(

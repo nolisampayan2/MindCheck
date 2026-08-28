@@ -36,6 +36,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['admin_email_recovery_notice'] = ADMIN_EMAIL_RECOVERY_GENERIC_NOTICE;
                 $redirect = true;
             } catch (AdminPasswordRecoveryThrottledException) {
+                // A selector with no matching database row keeps this public
+                // transition indistinguishable from accepted requests.
+                storeAdminPasswordRecoveryAttemptSelector(generateAdminPasswordRecoverySelector());
                 $_SESSION['admin_email_recovery_notice'] = ADMIN_EMAIL_RECOVERY_GENERIC_NOTICE;
                 $redirect = true;
             } catch (InvalidArgumentException) {
@@ -52,7 +55,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if ($redirect) {
-        header('Location: ' . adminUrl('recovery/request.php'), true, 303);
+        header('Location: ' . adminUrl('recovery/verify.php'), true, 303);
         exit;
     }
 }

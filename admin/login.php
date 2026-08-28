@@ -13,6 +13,11 @@ if (isset($_SESSION['admin_id'])) {
 }
 
 $message = '';
+$passwordResetSucceeded = ($_SESSION['admin_password_reset_success'] ?? false) === true;
+unset($_SESSION['admin_password_reset_success']);
+if ($passwordResetSucceeded) {
+    $message = 'Your password has been reset. Sign in with your new password.';
+}
 $email = '';
 $invalidCredentialsMessage = 'Invalid email or password.';
 $throttledMessage = 'Unable to sign in. Please wait and try again.';
@@ -157,7 +162,7 @@ $csrfToken = adminCsrfToken();
         </header>
 
         <?php if ($message !== ''): ?>
-            <div class="admin-login-alert" role="alert">
+            <div class="admin-login-alert<?= $passwordResetSucceeded ? ' admin-login-alert--info' : '' ?>" role="<?= $passwordResetSucceeded ? 'status' : 'alert' ?>">
                 <span aria-hidden="true">!</span>
                 <p><?= htmlspecialchars($message, ENT_QUOTES, 'UTF-8') ?></p>
             </div>

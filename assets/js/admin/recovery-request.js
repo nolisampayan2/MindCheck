@@ -1,5 +1,5 @@
 (() => {
-    const form = document.querySelector('[data-admin-recovery-request-form]');
+    const form = document.querySelector('[data-admin-recovery-request-form], [data-admin-recovery-verify-form], [data-admin-recovery-reset-form]');
     if (!form) {
         return;
     }
@@ -18,6 +18,9 @@
         form.dataset.submitting = 'true';
         submitButton.disabled = true;
         submitButton.setAttribute('aria-busy', 'true');
-        submitButton.querySelector('span')?.replaceChildren('Sending…');
+        const label = form.dataset.busyLabel;
+        if (label) {
+            submitButton.querySelector('span')?.replaceChildren(label);
+        }
     });
 })();
