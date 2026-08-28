@@ -185,6 +185,8 @@ $csrfToken = adminCsrfToken();
                 </div>
             </div>
 
+            <p class="admin-login-link-row"><a href="<?= htmlspecialchars(adminUrl('recovery/request.php'), ENT_QUOTES, 'UTF-8') ?>">Forgot password?</a></p>
+
             <button class="admin-login-button" type="submit">
                 <span>Sign In</span>
                 <span aria-hidden="true">&#8594;</span>

@@ -108,6 +108,53 @@ function buildResendRecoveryPayload(
     string $from,
     ?string $replyTo = null
 ): array {
+    return buildResendRecoveryPayloadForMessage(
+        $recipient,
+        $code,
+        $expirationMinutes,
+        $from,
+        $replyTo,
+        'MindCheck Password Reset',
+        'MindCheck Password Reset',
+        'Use this verification code to continue resetting your MindCheck password:'
+    );
+}
+
+/**
+ * @return array{from:string,to:list<string>,subject:string,text:string,html:string,reply_to?:string}
+ */
+function buildResendAdminRecoveryPayload(
+    string $recipient,
+    string $code,
+    int $expirationMinutes,
+    string $from,
+    ?string $replyTo = null
+): array {
+    return buildResendRecoveryPayloadForMessage(
+        $recipient,
+        $code,
+        $expirationMinutes,
+        $from,
+        $replyTo,
+        'MindCheck Administration Password Reset',
+        'MindCheck Administration Password Reset',
+        'A password reset was requested for your MindCheck Administration account. Use this verification code to continue:'
+    );
+}
+
+/**
+ * @return array{from:string,to:list<string>,subject:string,text:string,html:string,reply_to?:string}
+ */
+function buildResendRecoveryPayloadForMessage(
+    string $recipient,
+    string $code,
+    int $expirationMinutes,
+    string $from,
+    ?string $replyTo,
+    string $subject,
+    string $heading,
+    string $instruction
+): array {
     $recipient = trim($recipient);
     if (!resendRecoveryValidateMailbox($recipient, false)) {
         throw new InvalidArgumentException('Invalid recovery email recipient.');
@@ -125,15 +172,14 @@ function buildResendRecoveryPayload(
         throw new InvalidArgumentException('Invalid recovery reply address.');
     }
 
-    $subject = 'MindCheck Password Reset';
-    $text = "Use this verification code to continue resetting your MindCheck password:\n\n"
+    $text = $instruction . "\n\n"
         . $code
         . "\n\nThis code expires in {$expirationMinutes} minutes. "
         . 'If you did not request a password reset, you can ignore this email.';
     $safeCode = htmlspecialchars($code, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $html = '<div style="font-family:Arial,sans-serif;line-height:1.6;color:#24352d">'
-        . '<h1 style="font-size:22px">MindCheck Password Reset</h1>'
-        . '<p>Use this verification code to continue resetting your MindCheck password:</p>'
+        . '<h1 style="font-size:22px">' . htmlspecialchars($heading, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</h1>'
+        . '<p>' . htmlspecialchars($instruction, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</p>'
         . '<p style="font-size:30px;font-weight:700;letter-spacing:0.18em">' . $safeCode . '</p>'
         . '<p>This code expires in ' . $expirationMinutes . ' minutes.</p>'
         . '<p>If you did not request a password reset, you can ignore this email.</p>'
@@ -175,6 +221,50 @@ function sendPasswordRecoveryCodeWithResend(
     string $idempotencyIdentifier,
     ?callable $httpTransport = null
 ): array {
+    return sendRecoveryCodeWithResend(
+        $recipient,
+        $code,
+        $expirationMinutes,
+        $idempotencyIdentifier,
+        'buildResendRecoveryPayload',
+        $httpTransport
+    );
+}
+
+/**
+ * @param callable(string,list<string>,string,int,int):array{status:int,body:string,error_no:int}|null $httpTransport
+ * @return array{category:string,delivered:bool,retryable:bool,provider_id:?string}
+ */
+function sendAdminPasswordRecoveryCodeWithResend(
+    string $recipient,
+    string $code,
+    int $expirationMinutes,
+    string $idempotencyIdentifier,
+    ?callable $httpTransport = null
+): array {
+    return sendRecoveryCodeWithResend(
+        $recipient,
+        $code,
+        $expirationMinutes,
+        $idempotencyIdentifier,
+        'buildResendAdminRecoveryPayload',
+        $httpTransport
+    );
+}
+
+/**
+ * @param callable(string,string,int,string,?string):array{from:string,to:list<string>,subject:string,text:string,html:string,reply_to?:string} $payloadBuilder
+ * @param callable(string,list<string>,string,int,int):array{status:int,body:string,error_no:int}|null $httpTransport
+ * @return array{category:string,delivered:bool,retryable:bool,provider_id:?string}
+ */
+function sendRecoveryCodeWithResend(
+    string $recipient,
+    string $code,
+    int $expirationMinutes,
+    string $idempotencyIdentifier,
+    callable $payloadBuilder,
+    ?callable $httpTransport = null
+): array {
     if (!resendRecoveryValidIdempotencyIdentifier($idempotencyIdentifier)) {
         return resendRecoveryResult(MINDCHECK_RESEND_RESULT_INVALID_REQUEST);
     }
@@ -186,7 +276,7 @@ function sendPasswordRecoveryCodeWithResend(
     }
 
     try {
-        $payload = buildResendRecoveryPayload(
+        $payload = $payloadBuilder(
             $recipient,
             $code,
             $expirationMinutes,

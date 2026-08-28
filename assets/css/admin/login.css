@@ -100,8 +100,14 @@ button, input { font: inherit; }
 
 .admin-login-alert > span { display: grid; width: 22px; height: 22px; place-items: center; flex: 0 0 auto; color: #fff; background: var(--admin-login-danger); border-radius: 50%; font-size: 0.72rem; font-weight: 900; }
 .admin-login-alert p { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.admin-login-alert--info { color: #405844; background: #edf4e9; border-color: #cfdfc9; }
+.admin-login-alert--info > span { background: var(--admin-login-green); }
 
 .admin-login-form { display: grid; gap: 1rem; }
+.admin-login-link-row { margin: -0.2rem 0 0; text-align: right; }
+.admin-login-link-row a { color: var(--admin-login-green-dark); font-size: 0.78rem; font-weight: 800; text-decoration-thickness: 1px; text-underline-offset: 0.16em; }
+.admin-login-link-row a:hover { color: var(--admin-login-clay); }
+.admin-login-link-row a:focus-visible { outline: 3px solid #d59a62; outline-offset: 3px; border-radius: 2px; }
 .admin-login-field { min-width: 0; }
 .admin-login-field label { display: block; margin-bottom: 0.42rem; color: #4c514a; font-size: 0.78rem; font-weight: 800; }
 .admin-input-wrap { position: relative; min-width: 0; }
@@ -148,6 +154,7 @@ button, input { font: inherit; }
 .admin-login-button:hover { background: var(--admin-login-green-dark); box-shadow: 0 10px 24px rgba(64, 88, 68, 0.24); transform: translateY(-1px); }
 .admin-login-button:active { transform: translateY(0); }
 .admin-login-button:focus-visible { outline: 3px solid #d59a62; outline-offset: 3px; }
+.admin-login-button:disabled { cursor: wait; opacity: 0.72; transform: none; }
 
 .admin-login-footer {
     display: flex;
