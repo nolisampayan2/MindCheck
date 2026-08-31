@@ -12,20 +12,20 @@
     --admin-radius-panel: 12px;
     --admin-radius-feature: 16px;
     /* Admin-tuned equivalents of the shared application roles. */
-    --admin-bg: #f7f5f0;
-    --admin-surface: #fffefa;
+    --admin-bg: #f7f1e8;
+    --admin-surface: #fffdf9;
     --admin-surface-soft: #f0f1eb;
     --admin-sidebar: #386657;
     --admin-sidebar-deep: #2f5548; /* Matches shared --secondary-dark. */
     --admin-accent: #4f8577; /* Matches shared --secondary. */
     --admin-accent-dark: #2f5548; /* Matches shared --secondary-dark. */
     --admin-clay: #b86845;
-    --admin-text: #2e342f;
-    --admin-muted: #66706a;
-    --admin-border: #dce1d8;
+    --admin-text: #3e3028;
+    --admin-muted: #6f625a;
+    --admin-border: #eee2d8;
     --admin-focus: #b86845;
-    --admin-shadow: 0 6px 18px rgba(47, 85, 72, 0.06);
-    --admin-shadow-soft: 0 2px 8px rgba(47, 85, 72, 0.045);
+    --admin-shadow: 0 6px 18px rgba(62, 48, 40, 0.06);
+    --admin-shadow-soft: 0 2px 8px rgba(62, 48, 40, 0.045);
     --admin-mint: #e4eee8;
     --admin-peach: #f6e8dd;
     --admin-gold-soft: #f6efd9;
@@ -179,7 +179,7 @@ a.nav-item:hover { background: rgba(220, 234, 227, 0.14); box-shadow: none; tran
     align-items: center;
     gap: 1rem;
     padding: 0.8rem clamp(1rem, 3vw, 2.5rem);
-    background: rgba(255, 254, 250, 0.94);
+    background: rgba(255, 253, 249, 0.94);
     border-bottom: 1px solid var(--admin-border);
     box-shadow: none;
     backdrop-filter: blur(16px);
@@ -202,7 +202,7 @@ a.nav-item:hover { background: rgba(220, 234, 227, 0.14); box-shadow: none; tran
 
 .dashboard-main { width: min(100%, 1500px); margin: 0 auto; padding: clamp(var(--admin-space-4), 3vw, 2.25rem); }
 .welcome-panel { position: relative; display: flex; min-height: 136px; align-items: center; justify-content: space-between; gap: var(--admin-space-5); overflow: hidden; margin-bottom: var(--admin-space-4); padding: clamp(var(--admin-space-5), 3vw, 2rem); background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: var(--admin-radius-feature); box-shadow: var(--admin-shadow-soft); }
-.welcome-panel h1 { max-width: 700px; margin: 0.1rem 0 0.45rem; color: var(--admin-accent-dark); font-family: inherit; font-size: clamp(1.65rem, 3vw, 2.45rem); line-height: 1.15; letter-spacing: -0.03em; }
+.welcome-panel h1 { max-width: 700px; margin: 0.1rem 0 0.45rem; color: var(--admin-heading-text); font-family: inherit; font-size: clamp(1.65rem, 3vw, 2.45rem); line-height: 1.15; letter-spacing: -0.03em; }
 .welcome-panel p:last-child { max-width: 690px; margin: 0; color: var(--admin-muted); }
 .eyebrow { margin: 0; color: var(--admin-clay); font-size: 0.7rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
 .welcome-accent { display: flex; align-items: flex-end; gap: 0.45rem; padding-right: 2rem; opacity: 0.8; transform: rotate(-5deg); }
@@ -500,7 +500,7 @@ a.nav-item:hover { background: rgba(220, 234, 227, 0.14); box-shadow: none; tran
     .dashboard-page-intro h1 {
         max-width: 760px;
         margin: 0.12rem 0 0.3rem;
-        color: var(--admin-accent-dark);
+        color: var(--admin-heading-text);
         font: inherit;
         font-size: clamp(1.45rem, 2.4vw, 2rem);
         font-weight: 700;
@@ -601,7 +601,7 @@ a.nav-item:hover { background: rgba(220, 234, 227, 0.14); box-shadow: none; tran
     body .admin-page-header h1 {
         max-width: 760px;
         margin: 0.12rem 0 0.3rem;
-        color: var(--admin-accent-dark);
+        color: var(--admin-heading-text);
         font: inherit;
         font-size: clamp(1.45rem, 2.4vw, 2rem);
         font-weight: 700;
