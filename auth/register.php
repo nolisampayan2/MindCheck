@@ -5,6 +5,17 @@ startStudentSession();
 
 require_once "../database/connection.php";
 
+function registrationPostString(string $field, bool $trim = true): string
+{
+    $value = $_POST[$field] ?? null;
+
+    if (!is_string($value)) {
+        return "";
+    }
+
+    return $trim ? trim($value) : $value;
+}
+
 if (
     !isset($_SESSION["registration_csrf_token"]) ||
     !is_string($_SESSION["registration_csrf_token"]) ||
@@ -18,6 +29,12 @@ $registration_csrf_token = $_SESSION["registration_csrf_token"];
 $message = "";
 $registration_success = false;
 $allowed_genders = ["Male", "Female", "Non-binary", "Prefer not to say"];
+$allowed_security_questions = [
+    "mother_maiden",
+    "first_school",
+    "first_pet",
+    "childhood_nickname",
+];
 $current_year = (int) date("Y");
 $minimum_birth_year = $current_year - 100;
 $maximum_birth_year = $current_year - 10;
@@ -35,28 +52,43 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $message = "Unable to create your account. Refresh the page and try again.";
     } else {
 
-    $full_name = trim($_POST["full_name"]);
-    $student_id = trim($_POST["student_id"]);
-    $email_input = $_POST["email"] ?? null;
-    $email = is_string($email_input) ? trim($email_input) : "";
-    $password = $_POST["password"];
-    $confirm_password = $_POST["confirm_password"];
-    $security_question = trim($_POST["security_question"]);
-    $security_answer = trim($_POST["security_answer"]);
-    $gender_input = is_string($_POST["gender"] ?? null)
-        ? trim($_POST["gender"])
-        : "";
-    $birth_year_input = is_string($_POST["birth_year"] ?? null)
-        ? trim($_POST["birth_year"])
-        : "";
+    $full_name = registrationPostString("full_name");
+    $student_id = registrationPostString("student_id");
+    $email = registrationPostString("email");
+    $password = registrationPostString("password", false);
+    $confirm_password = registrationPostString("confirm_password", false);
+    $security_question = registrationPostString("security_question");
+    $security_answer = registrationPostString("security_answer");
+    $gender_input = registrationPostString("gender");
+    $birth_year_input = registrationPostString("birth_year");
 
     $gender = null;
     $birth_year = null;
     $demographic_error = "";
+    $validation_error = "";
     $email_error = "";
 
+    if ($full_name === "") {
+        $validation_error = "Please enter your full name.";
+    } elseif (strlen($full_name) > 100) {
+        $validation_error = "Full name must be 100 characters or fewer.";
+    } elseif ($student_id === "") {
+        $validation_error = "Please enter your Student ID.";
+    } elseif (strlen($student_id) > 30) {
+        $validation_error = "Student ID must be 30 characters or fewer.";
+    } elseif ($password === "" || $confirm_password === "") {
+        $validation_error = "Please fill in both password fields.";
+    } elseif ($security_question === "") {
+        $validation_error = "Please choose a security question.";
+    } elseif (!in_array($security_question, $allowed_security_questions, true)) {
+        $validation_error = "Please choose a valid security question.";
+    } elseif ($security_answer === "") {
+        $validation_error = "Please enter your security answer.";
+    } elseif (strlen($security_answer) > 255) {
+        $validation_error = "Security answer must be 255 characters or fewer.";
+    }
+
     if (
-        !is_string($email_input) ||
         $email === "" ||
         strlen($email) > 100 ||
         filter_var($email, FILTER_VALIDATE_EMAIL) === false
@@ -89,7 +121,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
        CHECK PASSWORD
     ========================== */
 
-    if ($demographic_error !== "") {
+    if ($validation_error !== "") {
+
+        $message = $validation_error;
+
+    } elseif ($demographic_error !== "") {
 
         $message = $demographic_error;
 
