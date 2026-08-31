@@ -47,6 +47,7 @@ $user = $result->fetch_assoc();
 $stmt->close();
 
 $profile_success_category = null;
+$profile_error_message = null;
 $allowed_profile_success_categories = [
     "picture",
     "full_name",
@@ -76,6 +77,8 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
+    try {
+
     $submitted_csrf_token = $_POST["csrf_token"] ?? null;
 
     if (
@@ -83,12 +86,17 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         !hash_equals($edit_profile_csrf_token, $submitted_csrf_token)
     ) {
         http_response_code(403);
-        exit("The profile update request could not be completed.");
+        throw new InvalidArgumentException(
+            "The profile update request could not be completed. Refresh the page and try again."
+        );
     }
 
     $full_name = trim($_POST["full_name"] ?? "");
     $student_id = trim($_POST["student_id"] ?? "");
     $email = trim($_POST["email"] ?? "");
+    $current_password = is_string($_POST["current_password"] ?? null)
+        ? $_POST["current_password"]
+        : "";
     $gender_input = is_string($_POST["gender"] ?? null)
         ? trim($_POST["gender"])
         : "";
@@ -104,20 +112,20 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     // ==========================
 
     if ($full_name === "") {
-        die("Full name cannot be empty.");
+        throw new InvalidArgumentException("Full name cannot be empty.");
     }
 
     if ($student_id === "") {
-        die("Student ID cannot be empty.");
+        throw new InvalidArgumentException("Student ID cannot be empty.");
     }
 
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        die("Please enter a valid email address.");
+        throw new InvalidArgumentException("Please enter a valid email address.");
     }
 
     if ($gender_input !== "") {
         if (!in_array($gender_input, $allowed_genders, true)) {
-            die("Please select a valid gender option.");
+            throw new InvalidArgumentException("Please select a valid gender option.");
         }
 
         $gender = $gender_input;
@@ -125,82 +133,17 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     if ($birth_year_input !== "") {
         if (preg_match('/^\d{4}$/D', $birth_year_input) !== 1) {
-            die("Birth year must contain exactly four digits.");
+            throw new InvalidArgumentException("Birth year must contain exactly four digits.");
         }
 
         $birth_year = (int) $birth_year_input;
 
         if ($birth_year < $minimum_birth_year || $birth_year > $maximum_birth_year) {
-            die("Birth year must be between {$minimum_birth_year} and {$maximum_birth_year}.");
+            throw new InvalidArgumentException(
+                "Birth year must be between {$minimum_birth_year} and {$maximum_birth_year}."
+            );
         }
     }
-
-
-    // ==========================
-    // CHECK EMAIL DUPLICATE
-    // ==========================
-
-    $stmt = $conn->prepare(
-        "SELECT user_id
-         FROM users
-         WHERE email = ?
-         AND user_id != ?
-         LIMIT 1"
-    );
-
-    $stmt->bind_param(
-        "si",
-        $email,
-        $user_id
-    );
-
-    $stmt->execute();
-
-    $result = $stmt->get_result();
-
-    if ($result->num_rows > 0) {
-
-        $stmt->close();
-
-        die("That email address is already being used by another account.");
-
-    }
-
-    $stmt->close();
-
-
-    // ==========================
-    // CHECK STUDENT ID DUPLICATE
-    // ==========================
-
-    $stmt = $conn->prepare(
-        "SELECT user_id
-         FROM users
-         WHERE student_id = ?
-         AND user_id != ?
-         LIMIT 1"
-    );
-
-    $stmt->bind_param(
-        "si",
-        $student_id,
-        $user_id
-    );
-
-    $stmt->execute();
-
-    $result = $stmt->get_result();
-
-    if ($result->num_rows > 0) {
-
-        $stmt->close();
-
-        die("That Student ID is already being used by another account.");
-
-    }
-
-    $stmt->close();
-
 
     // ==========================
     // PROFILE IMAGE
@@ -215,7 +158,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     ) {
 
         if ($_FILES["profile_image"]["error"] !== UPLOAD_ERR_OK) {
-            exit("The profile picture could not be processed. Please try another image.");
+            throw new InvalidArgumentException(
+                "The profile picture could not be processed. Please try another image."
+            );
         }
 
         try {
@@ -224,125 +169,283 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $new_uploaded_file = $prepared_avatar["path"];
         } catch (Throwable $exception) {
             error_log('MindCheck avatar upload failed.');
-            exit("The profile picture could not be processed. Please try another image.");
+            throw new InvalidArgumentException(
+                "The profile picture could not be processed. Please try another image."
+            );
         }
     }
 
 
-    // ==========================
-    // UPDATE PROFILE
-    // ==========================
+    $transaction_active = false;
+    $email_changed = false;
+    $new_auth_version = null;
+    $email_to_store = $email;
 
-    if ($image_path !== null) {
-
-        $stmt = $conn->prepare(
-            "UPDATE users
-             SET full_name = ?,
-                 student_id = ?,
-                 email = ?,
-                 profile_image = ?,
-                 gender = ?,
-                 birth_year = ?
-             WHERE user_id = ?"
-        );
-
-        $stmt->bind_param(
-            "sssssii",
-            $full_name,
-            $student_id,
-            $email,
-            $image_path,
-            $gender,
-            $birth_year,
-            $user_id
-        );
-
-    } else {
+    try {
+        if (!$conn->begin_transaction()) {
+            throw new RuntimeException("Profile update failed.");
+        }
+        $transaction_active = true;
 
         $stmt = $conn->prepare(
-            "UPDATE users
-             SET full_name = ?,
-                 student_id = ?,
-                 email = ?,
-                 gender = ?,
-                 birth_year = ?
-             WHERE user_id = ?"
+            "SELECT user_id, full_name, student_id, email, password,
+                    auth_version, profile_image, gender, birth_year
+             FROM users
+             WHERE user_id = ?
+             LIMIT 1
+             FOR UPDATE"
         );
-
-        $stmt->bind_param(
-            "ssssii",
-            $full_name,
-            $student_id,
-            $email,
-            $gender,
-            $birth_year,
-            $user_id
-        );
-    }
-
-
-    // ==========================
-    // SAVE
-    // ==========================
-
-    if ($stmt->execute()) {
-
+        $stmt->bind_param("i", $user_id);
+        $stmt->execute();
+        $locked_user = $stmt->get_result()->fetch_assoc();
         $stmt->close();
 
-        if ($image_path !== null && is_string($user["profile_image"] ?? null)) {
-            try {
-                deleteStudentAvatar($user["profile_image"]);
-            } catch (Throwable $exception) {
-                error_log('MindCheck previous avatar cleanup failed.');
+        if (!is_array($locked_user)) {
+            throw new RuntimeException("Unable to find your account.");
+        }
+
+        $normalized_email = strtolower(trim($email));
+        $normalized_current_email = strtolower(trim((string) $locked_user["email"]));
+        $email_changed = $normalized_email !== $normalized_current_email;
+        $email_to_store = $email_changed ? $email : (string) $locked_user["email"];
+
+        if ($email_changed && $current_password === "") {
+            throw new InvalidArgumentException(
+                "Enter your current password to change your email address."
+            );
+        }
+
+        if (
+            $email_changed &&
+            (!is_string($locked_user["password"] ?? null) ||
+                !password_verify($current_password, $locked_user["password"]))
+        ) {
+            throw new InvalidArgumentException("Your current password is incorrect.");
+        }
+
+        // Keep the existing friendly duplicate checks. The unique constraints
+        // remain authoritative for races at update time.
+        $stmt = $conn->prepare(
+            "SELECT user_id
+             FROM users
+             WHERE email = ?
+             AND user_id != ?
+             LIMIT 1"
+        );
+        $stmt->bind_param("si", $email_to_store, $user_id);
+        $stmt->execute();
+        $email_in_use = $stmt->get_result()->num_rows > 0;
+        $stmt->close();
+
+        if ($email_in_use) {
+            throw new InvalidArgumentException(
+                "That email address is already being used by another account."
+            );
+        }
+
+        $stmt = $conn->prepare(
+            "SELECT user_id
+             FROM users
+             WHERE student_id = ?
+             AND user_id != ?
+             LIMIT 1"
+        );
+        $stmt->bind_param("si", $student_id, $user_id);
+        $stmt->execute();
+        $student_id_in_use = $stmt->get_result()->num_rows > 0;
+        $stmt->close();
+
+        if ($student_id_in_use) {
+            throw new InvalidArgumentException(
+                "That Student ID is already being used by another account."
+            );
+        }
+
+        $auth_version_update = $email_changed
+            ? ", auth_version = auth_version + 1"
+            : "";
+
+        if ($image_path !== null) {
+            $stmt = $conn->prepare(
+                "UPDATE users
+                 SET full_name = ?, student_id = ?, email = ?,
+                     profile_image = ?, gender = ?, birth_year = ?
+                     {$auth_version_update}
+                 WHERE user_id = ?"
+            );
+            $stmt->bind_param(
+                "sssssii",
+                $full_name,
+                $student_id,
+                $email_to_store,
+                $image_path,
+                $gender,
+                $birth_year,
+                $user_id
+            );
+        } else {
+            $stmt = $conn->prepare(
+                "UPDATE users
+                 SET full_name = ?, student_id = ?, email = ?,
+                     gender = ?, birth_year = ?
+                     {$auth_version_update}
+                 WHERE user_id = ?"
+            );
+            $stmt->bind_param(
+                "ssssii",
+                $full_name,
+                $student_id,
+                $email_to_store,
+                $gender,
+                $birth_year,
+                $user_id
+            );
+        }
+
+        if (!$stmt->execute()) {
+            $update_errno = $stmt->errno;
+            $update_error = $stmt->error;
+            $stmt->close();
+
+            if ($update_errno === 1062) {
+                $duplicate_message = stripos($update_error, "email") !== false
+                    ? "That email address is already being used by another account."
+                    : "That Student ID is already being used by another account.";
+                throw new InvalidArgumentException($duplicate_message);
+            }
+
+            throw new RuntimeException("Profile update failed.");
+        }
+        $stmt->close();
+
+        if ($email_changed) {
+            $stmt = $conn->prepare(
+                "DELETE FROM remember_tokens
+                 WHERE user_id = ?"
+            );
+            $stmt->bind_param("i", $user_id);
+            if (!$stmt->execute()) {
+                $stmt->close();
+                throw new RuntimeException("Profile update failed.");
+            }
+            $stmt->close();
+
+            $stmt = $conn->prepare(
+                "SELECT auth_version
+                 FROM users
+                 WHERE user_id = ?
+                 LIMIT 1"
+            );
+            $stmt->bind_param("i", $user_id);
+            $stmt->execute();
+            $auth_version_row = $stmt->get_result()->fetch_assoc();
+            $stmt->close();
+
+            $new_auth_version = is_array($auth_version_row)
+                ? filter_var($auth_version_row["auth_version"] ?? null, FILTER_VALIDATE_INT, [
+                    "options" => ["min_range" => 1],
+                ])
+                : false;
+
+            if ($new_auth_version === false) {
+                throw new RuntimeException("Profile update failed.");
             }
         }
 
-        $updated_profile_fields = [];
-
-        if ($full_name !== (string) ($user["full_name"] ?? "")) {
-            $updated_profile_fields[] = "full_name";
+        if (!$conn->commit()) {
+            throw new RuntimeException("Profile update failed.");
         }
-        if ($student_id !== (string) ($user["student_id"] ?? "")) {
-            $updated_profile_fields[] = "student_id";
-        }
-        if ($email !== (string) ($user["email"] ?? "")) {
-            $updated_profile_fields[] = "email";
-        }
-        if ($gender !== ($user["gender"] ?? null)) {
-            $updated_profile_fields[] = "gender";
-        }
-        if ($birth_year !== (isset($user["birth_year"]) ? (int) $user["birth_year"] : null)) {
-            $updated_profile_fields[] = "birth_year";
+        $transaction_active = false;
+    } catch (Throwable $exception) {
+        if ($transaction_active) {
+            $conn->rollback();
         }
 
-        $updated_picture = $image_path !== null;
-
-        if ($updated_picture && count($updated_profile_fields) > 0) {
-            $success_category = "picture_and_details";
-        } elseif ($updated_picture) {
-            $success_category = "picture";
-        } elseif (count($updated_profile_fields) > 1) {
-            $success_category = "details";
-        } elseif (count($updated_profile_fields) === 1) {
-            $success_category = $updated_profile_fields[0];
-        } else {
-            $success_category = "generic";
-        }
-
-        $_SESSION["edit_profile_success_category"] = $success_category;
-        header("Location: edit_profile.php", true, 303);
-        exit;
-
-    } else {
-
-        // Remove newly uploaded file if database update failed
         if ($new_uploaded_file !== null && file_exists($new_uploaded_file)) {
             unlink($new_uploaded_file);
         }
 
-        $stmt->close();
+        throw $exception;
+    }
 
-        die("Profile update failed.");
+    if ($image_path !== null && is_string($locked_user["profile_image"] ?? null)) {
+        try {
+            deleteStudentAvatar($locked_user["profile_image"]);
+        } catch (Throwable $exception) {
+            error_log('MindCheck previous avatar cleanup failed.');
+        }
+    }
+
+    if ($email_changed) {
+        clearRememberTokenCookie();
+        session_regenerate_id(true);
+        $_SESSION["user_id"] = (int) $user_id;
+        $_SESSION["full_name"] = $full_name;
+        $_SESSION["email"] = $email_to_store;
+        $_SESSION["auth_version"] = (int) $new_auth_version;
+    }
+
+    $updated_profile_fields = [];
+
+    if ($full_name !== (string) ($locked_user["full_name"] ?? "")) {
+        $updated_profile_fields[] = "full_name";
+    }
+    if ($student_id !== (string) ($locked_user["student_id"] ?? "")) {
+        $updated_profile_fields[] = "student_id";
+    }
+    if ($email_changed) {
+        $updated_profile_fields[] = "email";
+    }
+    if ($gender !== ($locked_user["gender"] ?? null)) {
+        $updated_profile_fields[] = "gender";
+    }
+    if ($birth_year !== (isset($locked_user["birth_year"])
+        ? (int) $locked_user["birth_year"]
+        : null)) {
+        $updated_profile_fields[] = "birth_year";
+    }
+
+    $updated_picture = $image_path !== null;
+
+    if ($updated_picture && count($updated_profile_fields) > 0) {
+        $success_category = "picture_and_details";
+    } elseif ($updated_picture) {
+        $success_category = "picture";
+    } elseif (count($updated_profile_fields) > 1) {
+        $success_category = "details";
+    } elseif (count($updated_profile_fields) === 1) {
+        $success_category = $updated_profile_fields[0];
+    } else {
+        $success_category = "generic";
+    }
+
+    $_SESSION["edit_profile_success_category"] = $success_category;
+    header("Location: edit_profile.php", true, 303);
+    exit;
+    } catch (InvalidArgumentException $exception) {
+        $profile_error_message = $exception->getMessage();
+    } catch (Throwable $exception) {
+        error_log("MindCheck profile update failed.");
+        $profile_error_message =
+            "We couldn't update your profile right now. Please try again.";
+    }
+
+    if ($profile_error_message !== null) {
+        if (isset($full_name) && is_string($full_name)) {
+            $user["full_name"] = $full_name;
+        }
+        if (isset($student_id) && is_string($student_id)) {
+            $user["student_id"] = $student_id;
+        }
+        if (isset($email) && is_string($email)) {
+            $user["email"] = $email;
+        }
+        if (isset($gender_input) && is_string($gender_input)) {
+            $user["gender"] = $gender_input === "" ? null : $gender_input;
+        }
+        if (isset($birth_year_input) && is_string($birth_year_input)) {
+            $user["birth_year"] = $birth_year_input === "" ? null : $birth_year_input;
+        }
     }
 }
 
@@ -358,6 +461,19 @@ $profile_success_message = match ($profile_success_category) {
     "generic" => "Profile updated successfully.",
     default => null
 };
+
+$profile_notifications = [];
+if ($profile_error_message !== null) {
+    $profile_notifications[] = [
+        "type" => "error",
+        "message" => $profile_error_message,
+    ];
+} elseif ($profile_success_message !== null) {
+    $profile_notifications[] = [
+        "type" => "success",
+        "message" => $profile_success_message,
+    ];
+}
 
 
 ?>
@@ -585,6 +701,24 @@ require __DIR__ . "/includes/student_navbar.php";
 
         </div>
 
+        <div class="profile-form-group">
+
+            <label for="current_password">
+                Current Password
+            </label>
+
+            <input
+                type="password"
+                id="current_password"
+                name="current_password"
+                autocomplete="current-password">
+
+            <small>
+                Required only when changing your email address.
+            </small>
+
+        </div>
+
 
         <!-- ==========================
              BUTTONS
@@ -659,10 +793,7 @@ require __DIR__ . "/includes/student_navbar.php";
         </div>
     </dialog>
 
-    <?php renderMindCheckToasts($profile_success_message !== null ? [[
-        'type' => 'success',
-        'message' => $profile_success_message,
-    ]] : []); ?>
+    <?php renderMindCheckToasts($profile_notifications); ?>
 
     <script src="../assets/js/student-navbar.js"></script>
     <script src="../assets/js/edit_profile.js"></script>

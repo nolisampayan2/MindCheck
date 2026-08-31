@@ -220,6 +220,7 @@ body {
 
 .profile-form-group input[type="text"],
 .profile-form-group input[type="email"],
+.profile-form-group input[type="password"],
 .profile-form-group select {
   width: 100%;
 
@@ -251,6 +252,7 @@ body {
 
 .profile-form-group input[type="text"]:focus,
 .profile-form-group input[type="email"]:focus,
+.profile-form-group input[type="password"]:focus,
 .profile-form-group select:focus {
   border-color: #bd7b42;
 
@@ -506,6 +508,7 @@ body {
 @media (max-width: 700px) {
   .profile-form-group input[type="text"],
   .profile-form-group input[type="email"],
+  .profile-form-group input[type="password"],
   .profile-form-group input[type="file"],
   .profile-form-group select {
     font-size: 16px;
@@ -785,6 +788,7 @@ body {
 
 .profile-form-group input[type="text"],
 .profile-form-group input[type="email"],
+.profile-form-group input[type="password"],
 .profile-form-group select {
   min-height: 52px;
   padding: 12px 15px;
@@ -796,6 +800,7 @@ body {
 
 .profile-form-group input[type="text"]:focus,
 .profile-form-group input[type="email"]:focus,
+.profile-form-group input[type="password"]:focus,
 .profile-form-group select:focus {
   border-color: #6f9a8e;
   background-color: #fffefa;
@@ -889,6 +894,7 @@ body {
 
   .profile-form-group input[type="text"],
   .profile-form-group input[type="email"],
+  .profile-form-group input[type="password"],
   .profile-form-group input[type="file"],
   .profile-form-group select {
     min-height: 50px;
