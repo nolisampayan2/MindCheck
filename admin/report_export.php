@@ -29,6 +29,7 @@ try {
 $filename = 'mindcheck-aggregate-report-'
     . $report['period']['start'] . '-to-' . $report['period']['end'] . '.csv';
 $suppressedValue = adminAggregateSuppressionMessage();
+$reconstructionProtectedValue = adminReconstructionProtectionMessage();
 $emotionWithholdingMessage = adminEmotionWithholdingMessage();
 
 header('Content-Type: text/csv; charset=UTF-8');
@@ -51,10 +52,10 @@ fputcsv($output, []);
 
 fputcsv($output, ['Overall System Summary']);
 fputcsv($output, ['Metric', 'Value']);
-fputcsv($output, ['Registered students by period end', (string)$report['overall']['eligible_students']]);
+fputcsv($output, ['Registered students by period end', $reconstructionProtectedValue]);
 fputcsv($output, ['New registrations during period', $report['overall']['new_registrations'] === null ? $suppressedValue : (string)$report['overall']['new_registrations']]);
-fputcsv($output, ['Journal entries during period', $report['overall']['journal_count'] === null ? $suppressedValue : (string)$report['overall']['journal_count']]);
-fputcsv($output, ['Average journal entries per calendar day', $report['overall']['average_per_day'] === null ? $suppressedValue : number_format($report['overall']['average_per_day'], 2, '.', '')]);
+fputcsv($output, ['Journal entries during period', $report['overall']['journal_count'] === null ? ($report['activity']['reconstruction_protected'] ? $reconstructionProtectedValue : $suppressedValue) : (string)$report['overall']['journal_count']]);
+fputcsv($output, ['Average journal entries per calendar day', $report['overall']['average_per_day'] === null ? ($report['activity']['reconstruction_protected'] ? $reconstructionProtectedValue : $suppressedValue) : number_format($report['overall']['average_per_day'], 2, '.', '')]);
 fputcsv($output, ['Active student participants', $report['participation']['suppressed'] ? $suppressedValue : (string)$report['participation']['active_participants']]);
 if ($report['emotions']['is_complete_distribution']) {
     fputcsv($output, ['Dominant recorded emotion', $report['emotions']['dominant_emotion'] ?? 'No data']);
@@ -66,8 +67,8 @@ fputcsv($output, ['Date', 'Aggregate journal entries']);
 foreach ($report['activity']['daily'] as $day) {
     fputcsv($output, [$day['date'], $day['count'] === null ? $suppressedValue : (string)$day['count']]);
 }
-fputcsv($output, ['Peak visible activity date', $report['activity']['peak_count'] === null ? $suppressedValue : ($report['activity']['peak_date'] ?? 'No activity')]);
-fputcsv($output, ['Peak visible activity count', $report['activity']['peak_count'] === null ? $suppressedValue : (string)$report['activity']['peak_count']]);
+fputcsv($output, ['Peak visible activity date', $report['activity']['peak_count'] === null ? $reconstructionProtectedValue : ($report['activity']['peak_date'] ?? 'No activity')]);
+fputcsv($output, ['Peak visible activity count', $report['activity']['peak_count'] === null ? $reconstructionProtectedValue : (string)$report['activity']['peak_count']]);
 fputcsv($output, []);
 
 fputcsv($output, ['Emotional Distribution']);
@@ -100,13 +101,13 @@ if ($report['emotions']['displayable_buckets'] === []) {
 fputcsv($output, []);
 
 fputcsv($output, ['Student Participation']);
-fputcsv($output, ['Eligible registered students', (string)$report['participation']['eligible_students']]);
+fputcsv($output, ['Eligible registered students', $reconstructionProtectedValue]);
 fputcsv($output, ['New registrations', $report['participation']['new_registrations'] === null ? $suppressedValue : (string)$report['participation']['new_registrations']]);
 if ($report['participation']['suppressed']) {
     fputcsv($output, ['Participation metrics', $suppressedValue]);
 } else {
     fputcsv($output, ['Active participants', (string)$report['participation']['active_participants']]);
-    fputcsv($output, ['Participation rate', number_format($report['participation']['participation_rate'], 1, '.', '') . '%']);
+    fputcsv($output, ['Participation rate', $reconstructionProtectedValue]);
     fputcsv($output, ['Journal entries per active participant', number_format($report['participation']['journals_per_participant'], 2, '.', '')]);
 }
 

@@ -15,6 +15,7 @@ $activityCounts = array_values(array_filter(
 ));
 $maxActivityCount = max(1, ...$activityCounts);
 $privacyMessage = adminAggregateSuppressionMessage();
+$reconstructionPrivacyMessage = adminReconstructionProtectionMessage();
 $emotionWithholdingMessage = adminEmotionWithholdingMessage();
 $adminName = (string)$_SESSION['admin_name'];
 $adminInitial = mb_strtoupper(mb_substr($adminName, 0, 1, 'UTF-8'), 'UTF-8');
@@ -129,8 +130,8 @@ $emotionClassNames = [
                 $statCards = [
                     ['label' => 'Total Students', 'value' => $analytics['total_students'], 'note' => 'Registered accounts', 'icon' => '♙', 'tone' => 'sage'],
                     ['label' => 'Total Journals', 'value' => $analytics['total_journals'], 'note' => 'All journal entries', 'icon' => '▤', 'tone' => 'clay'],
-                    ['label' => 'This Week', 'value' => $analytics['journals_this_week'], 'note' => 'Calendar week', 'icon' => '◷', 'tone' => 'gold'],
-                    ['label' => 'This Month', 'value' => $analytics['journals_this_month'], 'note' => 'Calendar month', 'icon' => '□', 'tone' => 'blue'],
+                    ['label' => 'This Week', 'value' => $analytics['journals_this_week'], 'note' => 'Calendar week', 'suppression_note' => $analytics['journals_this_week_reconstruction_protected'] ? $reconstructionPrivacyMessage : $privacyMessage, 'icon' => '◷', 'tone' => 'gold'],
+                    ['label' => 'This Month', 'value' => $analytics['journals_this_month'], 'note' => 'Calendar month', 'suppression_note' => $analytics['journals_this_month_reconstruction_protected'] ? $reconstructionPrivacyMessage : $privacyMessage, 'icon' => '□', 'tone' => 'blue'],
                 ];
                 foreach ($statCards as $index => $card):
                 ?>
@@ -139,7 +140,7 @@ $emotionClassNames = [
                         <div>
                             <p><?= htmlspecialchars($card['label'], ENT_QUOTES, 'UTF-8') ?></p>
                             <strong><?= $card['value'] === null ? 'Not shown' : (int)$card['value'] ?></strong>
-                            <small><?= htmlspecialchars($card['value'] === null ? $privacyMessage : $card['note'], ENT_QUOTES, 'UTF-8') ?></small>
+                            <small><?= htmlspecialchars($card['value'] === null ? ($card['suppression_note'] ?? $privacyMessage) : $card['note'], ENT_QUOTES, 'UTF-8') ?></small>
                         </div>
                     </article>
                 <?php endforeach; ?>

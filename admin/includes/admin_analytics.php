@@ -113,21 +113,55 @@ function fetchAdminDashboardAnalytics(mysqli $conn): array
         ];
     }
 
-    $activityTrend = [];
+    $rawActivityDays = [];
     $databaseToday = new DateTimeImmutable((string)$journalRow['database_today']);
     $trendStart = $databaseToday->modify('-6 days');
     for ($offset = 0; $offset < 7; $offset++) {
         $date = $trendStart->modify('+' . $offset . ' days')->format('Y-m-d');
         $day = $trendByDate[$date] ?? ['count' => 0, 'participants' => 0];
-        $activityTrend[] = [
+        $rawActivityDays[] = [
             'date' => $date,
-            'count' => adminAggregateSensitiveCount(
-                $day['count'],
-                $day['participants'],
-                (int)$studentRow['total_students']
-            ),
+            'count' => $day['count'],
+            'participants' => $day['participants'],
         ];
     }
+    $activityPresentation = adminBuildDailyActivityPresentation(
+        $rawActivityDays,
+        (int) $studentRow['total_students']
+    );
+
+    $monthActivityByDate = [];
+    $monthTrendResult = $conn->query(
+        "SELECT DATE(`created_at`) AS activity_date,
+                COUNT(*) AS journal_count,
+                COUNT(DISTINCT `user_id`) AS participant_count
+         FROM journal_entries
+         WHERE `created_at` >= DATE_FORMAT(CURDATE(), '%Y-%m-01')
+           AND `created_at` < DATE_ADD(CURDATE(), INTERVAL 1 DAY)
+         GROUP BY DATE(`created_at`)"
+    );
+    while ($monthTrendRow = $monthTrendResult->fetch_assoc()) {
+        $monthActivityByDate[(string) $monthTrendRow['activity_date']] = [
+            'count' => (int) $monthTrendRow['journal_count'],
+            'participants' => (int) $monthTrendRow['participant_count'],
+        ];
+    }
+    $monthRawActivityDays = [];
+    $monthStart = $databaseToday->modify('first day of this month');
+    $monthDays = (int) $monthStart->diff($databaseToday->modify('+1 day'))->days;
+    for ($offset = 0; $offset < $monthDays; $offset++) {
+        $date = $monthStart->modify('+' . $offset . ' days')->format('Y-m-d');
+        $day = $monthActivityByDate[$date] ?? ['count' => 0, 'participants' => 0];
+        $monthRawActivityDays[] = [
+            'date' => $date,
+            'count' => $day['count'],
+            'participants' => $day['participants'],
+        ];
+    }
+    $monthActivityPresentation = adminBuildDailyActivityPresentation(
+        $monthRawActivityDays,
+        (int) $studentRow['total_students']
+    );
 
     return [
         'total_students' => (int)$studentRow['total_students'],
@@ -136,18 +170,24 @@ function fetchAdminDashboardAnalytics(mysqli $conn): array
             (int)$journalRow['total_participants'],
             (int)$studentRow['total_students']
         ),
-        'journals_this_week' => adminAggregateSensitiveCount(
+        'journals_this_week' => $activityPresentation['has_withheld_nonzero_activity']
+            ? null
+            : adminAggregateSensitiveCount(
             (int)$journalRow['journals_this_week'],
             (int)$journalRow['participants_this_week'],
             (int)$studentRow['total_students']
         ),
-        'journals_this_month' => adminAggregateSensitiveCount(
+        'journals_this_week_reconstruction_protected' => $activityPresentation['has_withheld_nonzero_activity'],
+        'journals_this_month' => $monthActivityPresentation['has_withheld_nonzero_activity']
+            ? null
+            : adminAggregateSensitiveCount(
             (int)$journalRow['journals_this_month'],
             (int)$journalRow['participants_this_month'],
             (int)$studentRow['total_students']
         ),
+        'journals_this_month_reconstruction_protected' => $monthActivityPresentation['has_withheld_nonzero_activity'],
         'emotions' => $emotions,
-        'activity_trend' => $activityTrend,
+        'activity_trend' => $activityPresentation['daily'],
     ];
 }
 
@@ -296,19 +336,17 @@ function fetchAdminAnalytics(mysqli $conn, string $period): array
     }
     $trendStmt->close();
 
-    $activityTrend = [];
+    $rawActivityDays = [];
     for ($offset = 0; $offset < $range['days']; $offset++) {
         $date = $range['start']->modify('+' . $offset . ' days')->format('Y-m-d');
         $day = $trendByDate[$date] ?? ['count' => 0, 'participants' => 0];
-        $activityTrend[] = [
+        $rawActivityDays[] = [
             'date' => $date,
-            'count' => adminAggregateSensitiveCount(
-                $day['count'],
-                $day['participants'],
-                $totalStudents
-            ),
+            'count' => $day['count'],
+            'participants' => $day['participants'],
         ];
     }
+    $activityPresentation = adminBuildDailyActivityPresentation($rawActivityDays, $totalStudents);
 
     $distribution = array_fill_keys(adminCanonicalEmotions(), 0);
     $bucketContributorCounts = array_fill_keys(adminCanonicalEmotions(), 0);
@@ -341,7 +379,9 @@ function fetchAdminAnalytics(mysqli $conn, string $period): array
     $emotions = adminBuildEmotionPresentation($distribution, $bucketContributorCounts);
 
     $journalsInPeriod = (int)$journalRow['journals_in_period'];
-    $periodJournalCount = adminAggregateSensitiveCount(
+    $periodJournalCount = $activityPresentation['has_withheld_nonzero_activity']
+        ? null
+        : adminAggregateSensitiveCount(
         $journalsInPeriod,
         (int)$journalRow['participants_in_period'],
         $totalStudents
@@ -368,7 +408,8 @@ function fetchAdminAnalytics(mysqli $conn, string $period): array
         'average_journals_per_day' => $periodJournalCount === null
             ? null
             : $periodJournalCount / $range['days'],
-        'activity_trend' => $activityTrend,
+        'activity_reconstruction_protected' => $activityPresentation['has_withheld_nonzero_activity'],
+        'activity_trend' => $activityPresentation['daily'],
         'emotions' => $emotions,
     ];
 }

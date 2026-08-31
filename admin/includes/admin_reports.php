@@ -166,23 +166,25 @@ function fetchAdminReport(mysqli $conn, array $range): array
     }
     $activityStmt->close();
 
-    $activity = [];
+    $rawActivityDays = [];
     $peakDate = null;
     $peakCount = 0;
-    $activityHasSuppressedDays = false;
     for ($offset = 0; $offset < $range['days']; $offset++) {
         $date = $range['start']->modify('+' . $offset . ' days')->format('Y-m-d');
         $day = $activityByDate[$date] ?? ['count' => 0, 'participants' => 0];
-        $count = adminAggregateSensitiveCount(
-            $day['count'],
-            $day['participants'],
-            (int)$studentRow['eligible_students']
-        );
-        $activity[] = ['date' => $date, 'count' => $count];
-        $activityHasSuppressedDays = $activityHasSuppressedDays || $count === null;
-        if ($count !== null && $count > $peakCount) {
-            $peakDate = $date;
-            $peakCount = $count;
+        $rawActivityDays[] = ['date' => $date, 'count' => $day['count'], 'participants' => $day['participants']];
+    }
+    $activityPresentation = adminBuildDailyActivityPresentation(
+        $rawActivityDays,
+        (int)$studentRow['eligible_students']
+    );
+    $activity = $activityPresentation['daily'];
+    if (!$activityPresentation['has_withheld_nonzero_activity']) {
+        foreach ($activity as $day) {
+            if ($day['count'] !== null && $day['count'] > $peakCount) {
+                $peakDate = $day['date'];
+                $peakCount = $day['count'];
+            }
         }
     }
 
@@ -225,7 +227,9 @@ function fetchAdminReport(mysqli $conn, array $range): array
         $eligibleStudents
     );
     $participationSuppressed = $visibleActiveParticipants === null;
-    $visibleJournalCount = adminAggregateSensitiveCount(
+    $visibleJournalCount = $activityPresentation['has_withheld_nonzero_activity']
+        ? null
+        : adminAggregateSensitiveCount(
         $journalCount,
         $rawActiveParticipants,
         $eligibleStudents
@@ -252,7 +256,9 @@ function fetchAdminReport(mysqli $conn, array $range): array
         ],
         'generated_at' => $generatedAt,
         'overall' => [
-            'eligible_students' => $eligibleStudents,
+            // Historical cumulative enrollment enables adjacent-range
+            // differencing, so presentation never receives this raw value.
+            'eligible_students' => null,
             'new_registrations' => $visibleNewRegistrations,
             'journal_count' => $visibleJournalCount,
             'average_per_day' => $visibleJournalCount === null
@@ -262,8 +268,9 @@ function fetchAdminReport(mysqli $conn, array $range): array
         ],
         'activity' => [
             'daily' => $activity,
+            'reconstruction_protected' => $activityPresentation['has_withheld_nonzero_activity'],
             'peak_date' => $peakDate,
-            'peak_count' => $peakDate === null && $activityHasSuppressedDays ? null : $peakCount,
+            'peak_count' => $activityPresentation['has_withheld_nonzero_activity'] ? null : $peakCount,
         ],
         'emotions' => [
             'displayable_buckets' => $emotions['displayable_buckets'],
@@ -275,12 +282,12 @@ function fetchAdminReport(mysqli $conn, array $range): array
         ],
         'participation' => [
             'suppressed' => $participationSuppressed,
-            'eligible_students' => $eligibleStudents,
+            'eligible_students' => null,
             'new_registrations' => $visibleNewRegistrations,
             'active_participants' => $visibleActiveParticipants,
-            'participation_rate' => $participationSuppressed || $eligibleStudents === 0
-                ? null
-                : ($rawActiveParticipants / $eligibleStudents) * 100,
+            // This percentage would disclose the hidden historical enrollment
+            // denominator when paired with the visible participant count.
+            'participation_rate' => null,
             'journals_per_participant' => $participationSuppressed
                 ? null
                 : ($rawActiveParticipants === 0 ? 0.0 : $journalCount / $rawActiveParticipants),

@@ -20,6 +20,7 @@ $visibleActivityCounts = array_values(array_filter(
 ));
 $maxActivityCount = max(1, ...$visibleActivityCounts);
 $privacyMessage = adminAggregateSuppressionMessage();
+$reconstructionPrivacyMessage = adminReconstructionProtectionMessage();
 $emotionWithholdingMessage = adminEmotionWithholdingMessage();
 $emotionClassNames = [
     'Happy' => 'happy',
@@ -116,22 +117,22 @@ $emotionClassNames = [
             <section class="analytics-stats" aria-label="Analytics summary">
                 <?php
                 $summaryCards = [
-                    ['Total Students', $analytics['total_students'], 'All time', 'all-time', '&#9817;'],
-                    ['Total Journals', $analytics['total_journals'], 'All time', 'all-time', '&#9644;'],
-                    ['Journals Today', $analytics['journals_today'], 'Current calendar day', 'period', '&#9675;'],
-                    ['Journals in Selected Period', $analytics['journals_in_period'], $analytics['period_label'], 'period', '&#9638;'],
-                    ['Average Entries per Day', $analytics['average_journals_per_day'] === null ? null : number_format((float)$analytics['average_journals_per_day'], 2), 'Includes zero-activity days', 'period', '&#8764;'],
+                    ['Total Students', $analytics['total_students'], 'All time', 'all-time', '&#9817;', null],
+                    ['Total Journals', $analytics['total_journals'], 'All time', 'all-time', '&#9644;', null],
+                    ['Journals Today', $analytics['journals_today'], 'Current calendar day', 'period', '&#9675;', null],
+                    ['Journals in Selected Period', $analytics['journals_in_period'], $analytics['period_label'], 'period', '&#9638;', $analytics['activity_reconstruction_protected'] ? $reconstructionPrivacyMessage : $privacyMessage],
+                    ['Average Entries per Day', $analytics['average_journals_per_day'] === null ? null : number_format((float)$analytics['average_journals_per_day'], 2), 'Includes zero-activity days', 'period', '&#8764;', $analytics['activity_reconstruction_protected'] ? $reconstructionPrivacyMessage : $privacyMessage],
                 ];
                 if ($analytics['emotions']['is_complete_distribution']) {
-                    $summaryCards[] = ['Dominant Recorded Emotion', $analytics['emotions']['dominant_emotion'] ?? 'No data', $analytics['period_label'], 'period', '&#9825;'];
+                    $summaryCards[] = ['Dominant Recorded Emotion', $analytics['emotions']['dominant_emotion'] ?? 'No data', $analytics['period_label'], 'period', '&#9825;', null];
                 } elseif ($analytics['emotions']['has_withheld_categories'] && $emotionBuckets !== []) {
-                    $summaryCards[] = ['Top Displayed Emotion', $analytics['emotions']['most_frequent_displayed_emotion'] ?? 'No single most frequent displayed emotion', 'Among privacy-qualified displayed categories', 'period', '&#9825;'];
+                    $summaryCards[] = ['Top Displayed Emotion', $analytics['emotions']['most_frequent_displayed_emotion'] ?? 'No single most frequent displayed emotion', 'Among privacy-qualified displayed categories', 'period', '&#9825;', null];
                 }
-                foreach ($summaryCards as $index => [$label, $value, $note, $scope, $icon]):
+                foreach ($summaryCards as $index => [$label, $value, $note, $scope, $icon, $suppressionNote]):
                 ?>
                     <article class="analytics-stat analytics-stat--<?= $scope ?>" style="--card-order: <?= $index ?>">
                         <span class="analytics-stat-icon" aria-hidden="true"><?= $icon ?></span>
-                        <div><p><?= htmlspecialchars((string)$label, ENT_QUOTES, 'UTF-8') ?></p><strong><?= htmlspecialchars($value === null ? 'Not shown' : (string)$value, ENT_QUOTES, 'UTF-8') ?></strong><small><?= htmlspecialchars($value === null ? $privacyMessage : (string)$note, ENT_QUOTES, 'UTF-8') ?></small></div>
+                        <div><p><?= htmlspecialchars((string)$label, ENT_QUOTES, 'UTF-8') ?></p><strong><?= htmlspecialchars($value === null ? 'Not shown' : (string)$value, ENT_QUOTES, 'UTF-8') ?></strong><small><?= htmlspecialchars($value === null ? ($suppressionNote ?? $privacyMessage) : (string)$note, ENT_QUOTES, 'UTF-8') ?></small></div>
                     </article>
                 <?php endforeach; ?>
             </section>

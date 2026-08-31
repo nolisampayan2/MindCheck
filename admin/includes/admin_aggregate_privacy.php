@@ -130,7 +130,47 @@ function adminAggregateSensitiveCount(
     return adminAggregateGroupMeetsPrivacyThreshold($comparisonCount) ? $value : null;
 }
 
+/**
+ * Applies daily activity suppression without using zero as a suppression
+ * sentinel. A non-zero bucket below the contributor threshold makes every
+ * period-wide activity aggregate non-displayable, because it could otherwise
+ * be reconstructed from the visible daily values.
+ *
+ * @param list<array{date:string,count:int,participants:int}> $rawDays
+ * @return array{daily:list<array{date:string,count:?int}>,has_withheld_nonzero_activity:bool}
+ */
+function adminBuildDailyActivityPresentation(array $rawDays, int $zeroComparisonCount): array
+{
+    $daily = [];
+    $hasWithheldNonzeroActivity = false;
+
+    foreach ($rawDays as $day) {
+        $count = max(0, (int) $day['count']);
+        $participants = max(0, (int) $day['participants']);
+        $visibleCount = adminAggregateSensitiveCount($count, $participants, $zeroComparisonCount);
+
+        if ($count > 0 && $visibleCount === null) {
+            $hasWithheldNonzeroActivity = true;
+        }
+
+        $daily[] = [
+            'date' => $day['date'],
+            'count' => $visibleCount,
+        ];
+    }
+
+    return [
+        'daily' => $daily,
+        'has_withheld_nonzero_activity' => $hasWithheldNonzeroActivity,
+    ];
+}
+
 function adminAggregateSuppressionMessage(): string
 {
     return 'Not shown for groups smaller than ' . ADMIN_AGGREGATE_PRIVACY_THRESHOLD . '.';
+}
+
+function adminReconstructionProtectionMessage(): string
+{
+    return 'Not shown to protect student privacy.';
 }
