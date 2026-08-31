@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . "/includes/recovery_features.php";
+require_once __DIR__ . "/includes/password_policy.php";
 
 if (!legacySecurityRecoveryEnabled()) {
     header("Location: recovery/request.php", true, 303);
@@ -235,6 +236,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             } elseif (strlen($new_password) < 8) {
 
                 $message = "Password must be at least 8 characters.";
+
+            } elseif (passwordExceedsMaximumBytes($new_password)) {
+
+                $message = "Password must be 72 bytes or fewer. Some symbols and non-English characters use more than one byte.";
 
             } else {
 
@@ -518,6 +523,8 @@ if ($activeResetAuthorization !== null && $message !== "Password reset successfu
                                             name="new_password"
                                             id="new_password"
                                             placeholder="Enter new password"
+                                            minlength="8"
+                                            maxlength="72"
                                             required>
 
                                     </div>
@@ -536,6 +543,8 @@ if ($activeResetAuthorization !== null && $message !== "Password reset successfu
                                             name="confirm_password"
                                             id="confirm_password"
                                             placeholder="Confirm your new password"
+                                            minlength="8"
+                                            maxlength="72"
                                             required>
 
                                     </div>

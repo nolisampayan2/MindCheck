@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . "/includes/student_session.php";
+require_once __DIR__ . "/includes/password_policy.php";
 startStudentSession();
 
 require_once "../database/connection.php";
@@ -140,6 +141,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     } elseif (strlen($password) < 8) {
 
         $message = "Password must be at least 8 characters.";
+
+    } elseif (passwordExceedsMaximumBytes($password)) {
+
+        $message = "Password must be 72 bytes or fewer. Some symbols and non-English characters use more than one byte.";
 
     } else {
 
@@ -469,6 +474,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                             name="password"
                             placeholder="Create a password"
                             minlength="8"
+                            maxlength="72"
                             required>
 
                     </div>
@@ -486,6 +492,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                             name="confirm_password"
                             placeholder="Confirm your password"
                             minlength="8"
+                            maxlength="72"
                             required>
 
                     </div>

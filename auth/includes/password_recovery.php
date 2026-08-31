@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/remember_me.php';
+require_once __DIR__ . '/password_policy.php';
 
 const PASSWORD_RECOVERY_CODE_LIFETIME_SECONDS = 10 * 60;
 const PASSWORD_RECOVERY_MAX_CODE_FAILURES = 5;
@@ -555,6 +556,7 @@ function resetPasswordWithRecoveryAuthorization(
         || !validatePasswordRecoveryResetCsrf($submittedCsrfToken)
         || !is_string($newPassword)
         || strlen($newPassword) < 8
+        || passwordExceedsMaximumBytes($newPassword)
     ) {
         return false;
     }

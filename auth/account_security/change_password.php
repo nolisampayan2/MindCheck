@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . "/../includes/auth_bootstrap.php";
+require_once __DIR__ . "/../includes/password_policy.php";
 
 $user_id = $_SESSION["user_id"];
 
@@ -82,6 +83,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         } elseif (strlen($new_password) < 8) {
 
         $message = "Your new password must be at least 8 characters.";
+        $message_type = "error";
+
+        } elseif (passwordExceedsMaximumBytes($new_password)) {
+
+        $message = "Password must be 72 bytes or fewer. Some symbols and non-English characters use more than one byte.";
         $message_type = "error";
 
         } elseif ($current_password === $new_password) {
@@ -426,6 +432,7 @@ $show_password_success_modal =
                             placeholder="Enter your new password"
                             autocomplete="new-password"
                             minlength="8"
+                            maxlength="72"
                             required>
 
                         <button
@@ -462,6 +469,7 @@ $show_password_success_modal =
                             placeholder="Enter your new password again"
                             autocomplete="new-password"
                             minlength="8"
+                            maxlength="72"
                             required>
 
                         <button

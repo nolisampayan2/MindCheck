@@ -1,10 +1,12 @@
 <?php
 declare(strict_types=1);
 
+require_once dirname(__DIR__, 2) . '/auth/includes/password_policy.php';
+
 const ADMIN_ACCOUNT_NAME_MAX_LENGTH = 100;
 const ADMIN_ACCOUNT_EMAIL_MAX_LENGTH = 100;
 const ADMIN_ACCOUNT_PASSWORD_MIN_LENGTH = 12;
-const ADMIN_ACCOUNT_PASSWORD_MAX_LENGTH = 4096;
+const ADMIN_ACCOUNT_PASSWORD_MAX_LENGTH = MINDCHECK_PASSWORD_MAX_BYTES;
 
 /** @return array{errors:array<string,string>} */
 function validateAdminNewPasswordInput(
@@ -19,7 +21,7 @@ function validateAdminNewPasswordInput(
         $errors['new_password'] = 'The new password must be at least '
             . ADMIN_ACCOUNT_PASSWORD_MIN_LENGTH . ' characters.';
     } elseif (strlen($newPasswordInput) > ADMIN_ACCOUNT_PASSWORD_MAX_LENGTH) {
-        $errors['new_password'] = 'The new password is too long.';
+        $errors['new_password'] = 'The password must be 72 bytes or fewer. Some symbols and non-English characters use more than one byte.';
     }
 
     if (!is_string($confirmPasswordInput) || $confirmPasswordInput === '') {
@@ -73,7 +75,7 @@ function validateAdminAccountCreationInput(
     } elseif (strlen($passwordInput) < ADMIN_ACCOUNT_PASSWORD_MIN_LENGTH) {
         $errors['password'] = 'The password must be at least ' . ADMIN_ACCOUNT_PASSWORD_MIN_LENGTH . ' characters.';
     } elseif (strlen($passwordInput) > ADMIN_ACCOUNT_PASSWORD_MAX_LENGTH) {
-        $errors['password'] = 'The password is too long.';
+        $errors['password'] = 'The password must be 72 bytes or fewer. Some symbols and non-English characters use more than one byte.';
     }
 
     return [
@@ -340,6 +342,10 @@ function changeAuthenticatedAdminPassword(
         return ['success' => false, 'code' => 'INVALID_ACCOUNT', 'auth_version' => null];
     }
 
+    if (passwordExceedsMaximumBytes($newPassword)) {
+        return ['success' => false, 'code' => 'INVALID_PASSWORD', 'auth_version' => null];
+    }
+
     $transactionActive = false;
 
     try {
@@ -440,6 +446,10 @@ function createAdminAccount(
 ): array {
     if (!in_array($role, [ADMIN_ROLE_ADMIN, ADMIN_ROLE_SUPER_ADMIN], true)) {
         return ['success' => false, 'code' => 'INVALID_ROLE', 'admin_id' => null];
+    }
+
+    if (passwordExceedsMaximumBytes($password)) {
+        return ['success' => false, 'code' => 'INVALID_PASSWORD', 'admin_id' => null];
     }
 
     if (adminAccountEmailExists($conn, $email)) {

@@ -38,6 +38,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = 'The passwords do not match.';
         } elseif (strlen($newPassword) < 8) {
             $error = 'Password must be at least 8 characters long.';
+        } elseif (passwordExceedsMaximumBytes($newPassword)) {
+            $error = 'Password must be 72 bytes or fewer. Some symbols and non-English characters use more than one byte.';
         } else {
             try {
                 if (resetPasswordWithRecoveryAuthorization($conn, $newPassword, $_POST['csrf_token'] ?? null)) {
@@ -95,13 +97,13 @@ $csrfToken = $authorization['csrf_token'];
             <div class="recovery-field">
                 <label for="new-password">New password</label>
                 <input id="new-password" name="new_password" type="password" minlength="8"
-                       maxlength="128" autocomplete="new-password" required
+                       maxlength="72" autocomplete="new-password" required
                        <?= $error !== '' ? 'aria-describedby="reset-error" aria-invalid="true"' : '' ?>>
             </div>
             <div class="recovery-field">
                 <label for="confirm-password">Confirm new password</label>
                 <input id="confirm-password" name="confirm_password" type="password" minlength="8"
-                       maxlength="128" autocomplete="new-password" required
+                       maxlength="72" autocomplete="new-password" required
                        <?= $error !== '' ? 'aria-describedby="reset-error" aria-invalid="true"' : '' ?>>
             </div>
             <button class="recovery-primary" type="submit">Reset Password</button>
