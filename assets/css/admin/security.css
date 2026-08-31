@@ -4,6 +4,7 @@
 .admin-security-field { display: grid; gap: 0.42rem; }
 .admin-security-field label { color: var(--admin-text); font-size: 0.78rem; font-weight: 800; }
 .admin-security-label { color: var(--admin-text); font-size: 0.78rem; font-weight: 800; }
+.admin-profile-optional { color: var(--admin-muted); font-weight: 600; }
 .admin-security-field input { width: 100%; min-height: 46px; padding: 0.7rem 0.85rem; color: var(--admin-text); background: #fff; border: 1px solid var(--admin-border); border-radius: var(--admin-radius-control); font: inherit; }
 .admin-security-field input:focus-visible { outline: 3px solid var(--admin-focus); outline-offset: 2px; }
 .admin-security-field small { color: var(--admin-muted); font-size: 0.72rem; }

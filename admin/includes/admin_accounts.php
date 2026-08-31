@@ -131,6 +131,37 @@ function validateAdminProfileNameInput(mixed $fullNameInput): array
     return ['full_name' => $fullName, 'errors' => $errors];
 }
 
+/** @return array{full_name:string,email:string,current_password:?string,errors:array<string,string>} */
+function validateAdminProfileInput(
+    mixed $fullNameInput,
+    mixed $emailInput,
+    mixed $currentPasswordInput
+): array {
+    $nameValidation = validateAdminProfileNameInput($fullNameInput);
+    $email = is_string($emailInput) ? strtolower(trim($emailInput)) : '';
+    $currentPassword = is_string($currentPasswordInput) ? $currentPasswordInput : null;
+    $errors = $nameValidation['errors'];
+
+    if (!is_string($emailInput)
+        || $email === ''
+        || strlen($email) > ADMIN_ACCOUNT_EMAIL_MAX_LENGTH
+        || preg_match('/[\x00\r\n]/', $email) === 1
+        || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+        $errors['email'] = 'Enter a valid email address of 100 characters or fewer.';
+    }
+
+    if ($currentPasswordInput !== null && !is_string($currentPasswordInput)) {
+        $errors['current_password'] = 'Enter a valid current password.';
+    }
+
+    return [
+        'full_name' => $nameValidation['full_name'],
+        'email' => $email,
+        'current_password' => $currentPassword,
+        'errors' => $errors,
+    ];
+}
+
 /** @return array{success:bool,code:string} */
 function updateAuthenticatedAdminProfileName(mysqli $conn, int $adminId, string $fullName): array
 {
@@ -155,6 +186,146 @@ function updateAuthenticatedAdminProfileName(mysqli $conn, int $adminId, string 
     } catch (Throwable $exception) {
         error_log('MindCheck Admin profile name update failed.');
         return ['success' => false, 'code' => 'DATABASE_FAILED'];
+    }
+}
+
+/** @return array{success:bool,code:string,auth_version:?int} */
+function updateAuthenticatedAdminProfileEmail(
+    mysqli $conn,
+    int $adminId,
+    string $fullName,
+    string $email,
+    ?string $currentPassword
+): array {
+    if ($adminId < 1) {
+        return ['success' => false, 'code' => 'INVALID_ACCOUNT', 'auth_version' => null];
+    }
+
+    $transactionActive = false;
+
+    try {
+        $conn->begin_transaction();
+        $transactionActive = true;
+
+        $lock = $conn->prepare(
+            'SELECT full_name, email, password, account_status, auth_version
+             FROM admin_accounts
+             WHERE admin_id = ?
+             LIMIT 1
+             FOR UPDATE'
+        );
+        $lock->bind_param('i', $adminId);
+        $lock->execute();
+        $account = $lock->get_result()->fetch_assoc();
+        $lock->close();
+
+        if (!is_array($account) || $account['account_status'] !== 'active') {
+            $conn->rollback();
+            return ['success' => false, 'code' => 'ACCOUNT_UNAVAILABLE', 'auth_version' => null];
+        }
+
+        $currentEmail = is_string($account['email'] ?? null)
+            ? strtolower(trim($account['email']))
+            : '';
+        $emailChanged = $currentEmail !== $email;
+
+        if (!$emailChanged) {
+            $update = $conn->prepare(
+                "UPDATE admin_accounts
+                 SET full_name = ?, updated_at = NOW()
+                 WHERE admin_id = ? AND account_status = 'active'"
+            );
+            $update->bind_param('si', $fullName, $adminId);
+            $updated = $update->execute() && $update->affected_rows === 1;
+            $update->close();
+
+            if (!$updated) {
+                $conn->rollback();
+                return ['success' => false, 'code' => 'UPDATE_FAILED', 'auth_version' => null];
+            }
+
+            $conn->commit();
+            $transactionActive = false;
+            return ['success' => true, 'code' => 'NAME_UPDATED', 'auth_version' => null];
+        }
+
+        if ($currentPassword === null || $currentPassword === '') {
+            $conn->rollback();
+            return ['success' => false, 'code' => 'CURRENT_PASSWORD_REQUIRED', 'auth_version' => null];
+        }
+
+        if (!is_string($account['password'] ?? null)
+            || !password_verify($currentPassword, $account['password'])) {
+            $conn->rollback();
+            return ['success' => false, 'code' => 'CURRENT_PASSWORD_INCORRECT', 'auth_version' => null];
+        }
+
+        $duplicate = $conn->prepare(
+            'SELECT admin_id FROM admin_accounts WHERE email = ? AND admin_id <> ? LIMIT 1'
+        );
+        $duplicate->bind_param('si', $email, $adminId);
+        $duplicate->execute();
+        $emailInUse = $duplicate->get_result()->fetch_assoc() !== null;
+        $duplicate->close();
+
+        if ($emailInUse) {
+            $conn->rollback();
+            return ['success' => false, 'code' => 'DUPLICATE_EMAIL', 'auth_version' => null];
+        }
+
+        $update = $conn->prepare(
+            "UPDATE admin_accounts
+             SET full_name = ?, email = ?, auth_version = auth_version + 1, updated_at = NOW()
+             WHERE admin_id = ? AND account_status = 'active'"
+        );
+        $update->bind_param('ssi', $fullName, $email, $adminId);
+        $updated = $update->execute() && $update->affected_rows === 1;
+        $update->close();
+
+        if (!$updated) {
+            $conn->rollback();
+            return ['success' => false, 'code' => 'UPDATE_FAILED', 'auth_version' => null];
+        }
+
+        if (!function_exists('expirePendingAdminPasswordRecoveryAttempts')) {
+            throw new RuntimeException('Admin password recovery helper is unavailable.');
+        }
+        expirePendingAdminPasswordRecoveryAttempts($conn, $adminId);
+
+        $version = $conn->prepare('SELECT auth_version FROM admin_accounts WHERE admin_id = ? LIMIT 1');
+        $version->bind_param('i', $adminId);
+        $version->execute();
+        $versionRow = $version->get_result()->fetch_assoc();
+        $version->close();
+        $authVersion = filter_var($versionRow['auth_version'] ?? null, FILTER_VALIDATE_INT, [
+            'options' => ['min_range' => 1],
+        ]);
+
+        if ($authVersion === false) {
+            throw new RuntimeException('Admin authentication version is unavailable.');
+        }
+
+        $conn->commit();
+        $transactionActive = false;
+        return ['success' => true, 'code' => 'EMAIL_UPDATED', 'auth_version' => (int)$authVersion];
+    } catch (mysqli_sql_exception $exception) {
+        if ($transactionActive) {
+            $conn->rollback();
+        }
+
+        if ((int)$exception->getCode() === 1062) {
+            return ['success' => false, 'code' => 'DUPLICATE_EMAIL', 'auth_version' => null];
+        }
+
+        error_log('MindCheck Admin profile email update failed.');
+        return ['success' => false, 'code' => 'DATABASE_FAILED', 'auth_version' => null];
+    } catch (Throwable $exception) {
+        if ($transactionActive) {
+            $conn->rollback();
+        }
+
+        error_log('MindCheck Admin profile email update failed.');
+        return ['success' => false, 'code' => 'DATABASE_FAILED', 'auth_version' => null];
     }
 }
 

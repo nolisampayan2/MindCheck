@@ -4,10 +4,12 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/admin_auth_bootstrap.php';
 require_once __DIR__ . '/includes/admin_csrf.php';
 require_once __DIR__ . '/includes/admin_accounts.php';
+require_once __DIR__ . '/includes/admin_password_recovery.php';
 
 $csrfToken = adminCsrfToken();
 $errors = [];
 $fullName = (string)$admin['full_name'];
+$email = (string)$admin['email'];
 
 if (isset($_SESSION['admin_profile_flash']) && is_string($_SESSION['admin_profile_flash'])) {
     $successMessage = $_SESSION['admin_profile_flash'];
@@ -19,21 +21,56 @@ if (isset($_SESSION['admin_profile_flash']) && is_string($_SESSION['admin_profil
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     requireValidAdminCsrf($_POST['csrf_token'] ?? null);
 
-    $validation = validateAdminProfileNameInput($_POST['full_name'] ?? null);
+    $validation = validateAdminProfileInput(
+        $_POST['full_name'] ?? null,
+        $_POST['email'] ?? null,
+        $_POST['current_password'] ?? null
+    );
     $fullName = $validation['full_name'];
+    $email = $validation['email'];
     $errors = $validation['errors'];
 
     if ($errors === []) {
-        $result = updateAuthenticatedAdminProfileName($conn, (int)$admin['admin_id'], $fullName);
-
-        if ($result['success']) {
-            $_SESSION['admin_name'] = $fullName;
-            $_SESSION['admin_profile_flash'] = 'Your profile name has been updated.';
+        $currentEmail = strtolower(trim((string)$admin['email']));
+        if ($fullName === (string)$admin['full_name'] && $email === $currentEmail) {
+            $_SESSION['admin_profile_flash'] = 'Your profile is already up to date.';
             header('Location: ' . adminUrl('profile.php'), true, 303);
             exit;
         }
 
-        $errors['form'] = 'Your profile could not be updated. Please try again.';
+        $result = updateAuthenticatedAdminProfileEmail(
+            $conn,
+            (int)$admin['admin_id'],
+            $fullName,
+            $email,
+            $validation['current_password']
+        );
+
+        if ($result['success']) {
+            $emailChanged = $result['code'] === 'EMAIL_UPDATED';
+            if ($emailChanged) {
+                session_regenerate_id(true);
+                $_SESSION['admin_auth_version'] = $result['auth_version'];
+                $_SESSION['admin_email'] = $email;
+                rotateAdminCsrfToken();
+            }
+            $_SESSION['admin_name'] = $fullName;
+            $_SESSION['admin_profile_flash'] = $emailChanged
+                ? 'Your profile email has been updated. Other active Admin sessions have been signed out.'
+                : 'Your profile name has been updated.';
+            header('Location: ' . adminUrl('profile.php'), true, 303);
+            exit;
+        }
+
+        if ($result['code'] === 'CURRENT_PASSWORD_REQUIRED') {
+            $errors['current_password'] = 'Enter your current password to change your email.';
+        } elseif ($result['code'] === 'CURRENT_PASSWORD_INCORRECT') {
+            $errors['current_password'] = 'Your current password is incorrect.';
+        } elseif ($result['code'] === 'DUPLICATE_EMAIL') {
+            $errors['email'] = 'An administrator account already uses this email address.';
+        } else {
+            $errors['form'] = 'Your profile could not be updated. Please try again.';
+        }
     }
 }
 
@@ -82,7 +119,8 @@ $appBasePath = dirname(adminUrl());
                 <form class="admin-security-form" method="POST" action="<?= htmlspecialchars(adminUrl('profile.php'), ENT_QUOTES, 'UTF-8') ?>" data-admin-profile-form>
                     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
                     <div class="admin-security-field"><label for="admin-full-name">Full Name</label><input id="admin-full-name" name="full_name" type="text" maxlength="<?= ADMIN_ACCOUNT_NAME_MAX_LENGTH ?>" autocomplete="name" required value="<?= htmlspecialchars($fullName, ENT_QUOTES, 'UTF-8') ?>" <?= isset($errors['full_name']) ? 'aria-invalid="true" aria-describedby="full-name-error"' : '' ?>><?php if (isset($errors['full_name'])): ?><small id="full-name-error" class="field-error"><?= htmlspecialchars($errors['full_name'], ENT_QUOTES, 'UTF-8') ?></small><?php endif; ?></div>
-                    <div class="admin-security-field"><label for="admin-email">Email Address</label><input id="admin-email" type="email" readonly value="<?= htmlspecialchars((string)$admin['email'], ENT_QUOTES, 'UTF-8') ?>" aria-describedby="admin-email-help"><small id="admin-email-help">Email changes require additional account verification.</small></div>
+                    <div class="admin-security-field"><label for="admin-email">Email Address</label><input id="admin-email" name="email" type="email" maxlength="<?= ADMIN_ACCOUNT_EMAIL_MAX_LENGTH ?>" autocomplete="email" required value="<?= htmlspecialchars($email, ENT_QUOTES, 'UTF-8') ?>" aria-describedby="admin-email-help<?= isset($errors['email']) ? ' admin-email-error' : '' ?>" <?= isset($errors['email']) ? 'aria-invalid="true"' : '' ?>><small id="admin-email-help">Changing your email requires your current password and signs out other active Admin sessions.</small><?php if (isset($errors['email'])): ?><small id="admin-email-error" class="field-error"><?= htmlspecialchars($errors['email'], ENT_QUOTES, 'UTF-8') ?></small><?php endif; ?></div>
+                    <div class="admin-security-field"><label for="current-password">Current Password <span class="admin-profile-optional">(required for email changes)</span></label><input id="current-password" name="current_password" type="password" autocomplete="current-password" aria-describedby="<?= isset($errors['current_password']) ? 'current-password-error' : '' ?>" <?= isset($errors['current_password']) ? 'aria-invalid="true"' : '' ?>><?php if (isset($errors['current_password'])): ?><small id="current-password-error" class="field-error"><?= htmlspecialchars($errors['current_password'], ENT_QUOTES, 'UTF-8') ?></small><?php endif; ?></div>
                     <div class="admin-security-field"><span class="admin-security-label">Role</span><p class="admin-profile-role"><span class="role-badge role-badge--<?= adminIsSuperAdmin($admin) ? 'super' : 'admin' ?>"><?= htmlspecialchars(adminRoleLabel((string)$admin['role']), ENT_QUOTES, 'UTF-8') ?></span></p></div>
                     <div class="admin-security-actions"><button class="admin-security-submit" type="submit">Save Profile</button><a class="admin-security-cancel" href="<?= htmlspecialchars(adminUrl('dashboard.php'), ENT_QUOTES, 'UTF-8') ?>">Cancel</a></div>
                 </form>
