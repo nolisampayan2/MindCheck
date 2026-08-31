@@ -164,7 +164,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                     $stmt = $conn->prepare(
                         "UPDATE users
-                         SET password = ?
+                         SET password = ?, auth_version = auth_version + 1
                          WHERE user_id = ?"
                     );
 
@@ -179,6 +179,24 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                         $stmt->affected_rows === 1;
 
                     $stmt->close();
+
+                    $authVersionStmt = $conn->prepare(
+                        "SELECT auth_version
+                         FROM users
+                         WHERE user_id = ?
+                         LIMIT 1
+                         FOR UPDATE"
+                    );
+                    $authVersionStmt->bind_param("i", $user_id);
+                    $authVersionStmt->execute();
+                    $authVersionRow = $authVersionStmt->get_result()->fetch_assoc();
+                    $authVersionStmt->close();
+
+                    $newAuthVersion = is_array($authVersionRow)
+                        ? filter_var($authVersionRow["auth_version"] ?? null, FILTER_VALIDATE_INT, [
+                            "options" => ["min_range" => 1],
+                        ])
+                        : false;
 
 
                     // ==========================
@@ -202,7 +220,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                         $token_stmt->close();
                     }
 
-                    if (!$passwordUpdated || !$tokensRevoked) {
+                    if (
+                        !$passwordUpdated
+                        || !$tokensRevoked
+                        || $newAuthVersion === false
+                    ) {
                         throw new RuntimeException(
                             "Password change transaction failed."
                         );
@@ -225,6 +247,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                     unset($_SESSION["change_password_csrf_token"]);
                     session_regenerate_id(true);
+                    $_SESSION["auth_version"] = (int)$newAuthVersion;
 
                     $_SESSION["change_password_flash"] = [
                         "message" => "Password changed successfully! 🌱",

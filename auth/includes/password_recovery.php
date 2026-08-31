@@ -596,7 +596,9 @@ function resetPasswordWithRecoveryAuthorization(
 
         $userId = (int) $row['user_id'];
         $updatePassword = $conn->prepare(
-            'UPDATE users SET password = ? WHERE user_id = ?'
+            'UPDATE users
+             SET password = ?, auth_version = auth_version + 1
+             WHERE user_id = ?'
         );
         $updatePassword->bind_param('si', $passwordHash, $userId);
         $updatePassword->execute();

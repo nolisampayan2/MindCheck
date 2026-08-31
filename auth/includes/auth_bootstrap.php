@@ -23,7 +23,8 @@ if (!isset($_SESSION["user_id"]) && isset($_COOKIE[REMEMBER_TOKEN_COOKIE])) {
                     remember_tokens.user_id,
                     remember_tokens.expires_at,
                     users.full_name,
-                    users.email
+                    users.email,
+                    users.auth_version
 
                 FROM remember_tokens
 
@@ -49,8 +50,15 @@ if (!isset($_SESSION["user_id"]) && isset($_COOKIE[REMEMBER_TOKEN_COOKIE])) {
                 $stmt->close();
 
                 $expiresTimestamp = strtotime($user["expires_at"]);
+                $authVersion = filter_var($user["auth_version"] ?? null, FILTER_VALIDATE_INT, [
+                    "options" => ["min_range" => 1],
+                ]);
 
-                if ($expiresTimestamp === false || $expiresTimestamp <= time()) {
+                if (
+                    $expiresTimestamp === false
+                    || $expiresTimestamp <= time()
+                    || $authVersion === false
+                ) {
                     $deleteStmt = $conn->prepare(
                         "DELETE FROM remember_tokens
                          WHERE token_id = ?"
@@ -97,6 +105,7 @@ if (!isset($_SESSION["user_id"]) && isset($_COOKIE[REMEMBER_TOKEN_COOKIE])) {
                         $_SESSION["user_id"] = $user["user_id"];
                         $_SESSION["full_name"] = $user["full_name"];
                         $_SESSION["email"] = $user["email"];
+                        $_SESSION["auth_version"] = (int)$authVersion;
                     }
                 }
             }
@@ -107,13 +116,83 @@ if (!isset($_SESSION["user_id"]) && isset($_COOKIE[REMEMBER_TOKEN_COOKIE])) {
     }
 }
 
-if (!isset($_SESSION["user_id"])) {
+function redirectToStudentLogin(mysqli $conn): never
+{
+    $token = $_COOKIE[REMEMBER_TOKEN_COOKIE] ?? null;
+
+    if (is_string($token) && isValidRememberToken($token)) {
+        try {
+            $tokenHash = hashRememberToken($token);
+            $statement = $conn->prepare(
+                "DELETE FROM remember_tokens
+                 WHERE token_hash = ?"
+            );
+            $statement->bind_param("s", $tokenHash);
+            $statement->execute();
+            $statement->close();
+        } catch (Throwable $exception) {
+            // The browser cookie is still cleared below; do not preserve a
+            // stale authenticated session if token revocation is unavailable.
+        }
+    }
+
+    clearRememberTokenCookie();
+    $_SESSION = [];
+    session_regenerate_id(true);
+
     $scriptName = str_replace("\\", "/", $_SERVER["SCRIPT_NAME"] ?? "");
     $authPosition = strpos($scriptName, "/auth/");
     $applicationPath = $authPosition === false
         ? ""
         : substr($scriptName, 0, $authPosition);
 
-    header("Location: " . $applicationPath . "/auth/login.php");
+    header("Location: " . $applicationPath . "/auth/login.php", true, 303);
     exit;
 }
+
+$sessionUserId = filter_var($_SESSION["user_id"] ?? null, FILTER_VALIDATE_INT, [
+    "options" => ["min_range" => 1],
+]);
+$sessionAuthVersion = $_SESSION["auth_version"] ?? null;
+
+if (
+    $sessionUserId === false
+    || !is_int($sessionAuthVersion)
+    || $sessionAuthVersion < 1
+) {
+    redirectToStudentLogin($conn);
+}
+
+try {
+    $statement = $conn->prepare(
+        "SELECT user_id, full_name, email, auth_version
+         FROM users
+         WHERE user_id = ?
+         LIMIT 1"
+    );
+    $statement->bind_param("i", $sessionUserId);
+    $statement->execute();
+    $user = $statement->get_result()->fetch_assoc();
+    $statement->close();
+} catch (Throwable $exception) {
+    redirectToStudentLogin($conn);
+}
+
+$databaseAuthVersion = is_array($user ?? null)
+    ? filter_var($user["auth_version"] ?? null, FILTER_VALIDATE_INT, [
+        "options" => ["min_range" => 1],
+    ])
+    : false;
+
+if (
+    !is_array($user ?? null)
+    || $databaseAuthVersion === false
+    || (int)$databaseAuthVersion !== (int)$sessionAuthVersion
+) {
+    redirectToStudentLogin($conn);
+}
+
+$_SESSION["user_id"] = (int)$user["user_id"];
+$_SESSION["full_name"] = $user["full_name"];
+$_SESSION["email"] = $user["email"];
+$_SESSION["auth_version"] = (int)$databaseAuthVersion;

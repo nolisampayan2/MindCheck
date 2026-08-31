@@ -249,7 +249,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 $tokensRevoked = false;
 
                 $sql = "UPDATE users
-                        SET password = ?
+                        SET password = ?, auth_version = auth_version + 1
                         WHERE user_id = ?";
 
                 $stmt = $conn->prepare($sql);

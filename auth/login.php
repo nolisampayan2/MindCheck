@@ -51,7 +51,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 $message = $invalidCredentialsMessage;
             } else {
                 $stmt = $conn->prepare(
-                    "SELECT user_id, full_name, email, password
+                    "SELECT user_id, full_name, email, password, auth_version
                      FROM users
                      WHERE email = ?
                      LIMIT 1"
@@ -67,11 +67,17 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     ? password_verify($password, $passwordHash)
                     : false;
 
+                $authVersion = is_array($user)
+                    ? filter_var($user["auth_version"] ?? null, FILTER_VALIDATE_INT, [
+                        "options" => ["min_range" => 1],
+                    ])
+                    : false;
+
                 if (!is_array($user)) {
                     performStudentLoginDummyPasswordCheck($password);
                 }
 
-                if ($passwordMatches) {
+                if ($passwordMatches && $authVersion !== false) {
                     clearStudentLoginPairFailures(
                         $conn,
                         $fingerprints["email"],
@@ -90,6 +96,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $_SESSION["user_id"] = $user["user_id"];
             $_SESSION["full_name"] = $user["full_name"];
             $_SESSION["email"] = $user["email"];
+            $_SESSION["auth_version"] = (int)$authVersion;
 
 
             // ==========================
@@ -216,7 +223,12 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 }
             }
         } catch (Throwable $exception) {
-            unset($_SESSION["user_id"], $_SESSION["full_name"], $_SESSION["email"]);
+            unset(
+                $_SESSION["user_id"],
+                $_SESSION["full_name"],
+                $_SESSION["email"],
+                $_SESSION["auth_version"]
+            );
             clearRememberTokenCookie();
             $message = "Sign in is temporarily unavailable. Please try again later.";
         }
