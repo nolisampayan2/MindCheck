@@ -1,25 +1,37 @@
-.admin-security-main { max-width: 860px; }
-.admin-security-panel { padding: clamp(1rem, 2vw, 1.35rem); background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: var(--admin-radius-panel); }
+.admin-security-page {
+    --security-surface: var(--admin-content-surface);
+    --security-border: var(--admin-panel-border);
+    --security-heading: var(--admin-heading-text);
+    --security-muted: var(--admin-muted-text);
+}
+.admin-security-main { max-width: 860px; min-width: 0; }
+.admin-security-panel { min-width: 0; padding: clamp(1rem, 2vw, 1.35rem); background: var(--security-surface); border: 1px solid var(--security-border); border-radius: var(--admin-radius-panel); box-shadow: var(--admin-shadow-soft); }
 .admin-security-form { display: grid; gap: 1rem; max-width: 620px; }
-.admin-security-field { display: grid; gap: 0.42rem; }
-.admin-security-field label { color: var(--admin-text); font-size: 0.78rem; font-weight: 800; }
-.admin-security-label { color: var(--admin-text); font-size: 0.78rem; font-weight: 800; }
-.admin-profile-optional { color: var(--admin-muted); font-weight: 600; }
-.admin-security-field input { width: 100%; min-height: 46px; padding: 0.7rem 0.85rem; color: var(--admin-text); background: #fff; border: 1px solid var(--admin-border); border-radius: var(--admin-radius-control); font: inherit; }
-.admin-security-field input:focus-visible { outline: 3px solid var(--admin-focus); outline-offset: 2px; }
-.admin-security-field small { color: var(--admin-muted); font-size: 0.72rem; }
+.admin-security-field { display: grid; min-width: 0; gap: 0.42rem; }
+.admin-security-field label { color: var(--security-heading); font-size: 0.78rem; font-weight: 800; }
+.admin-security-label { color: var(--security-heading); font-size: 0.78rem; font-weight: 800; }
+.admin-profile-optional { color: var(--security-muted); font-weight: 600; }
+.admin-security-field input { width: 100%; min-width: 0; min-height: 46px; padding: 0.7rem 0.85rem; color: var(--admin-text); background: var(--security-surface); border: 1px solid var(--security-border); border-radius: var(--admin-radius-control); font: inherit; transition: border-color 180ms ease, box-shadow 180ms ease; }
+.admin-security-field input::placeholder { color: var(--security-muted); opacity: 0.78; }
+.admin-security-field input[aria-invalid="true"] { border-color: #b76b5c; background: #fffafa; }
+.admin-security-field input:focus-visible { border-color: var(--admin-accent); box-shadow: 0 0 0 3px rgba(79, 133, 119, 0.18); outline: 3px solid var(--admin-focus); outline-offset: 2px; }
+.admin-security-field small { color: var(--security-muted); font-size: 0.72rem; line-height: 1.5; overflow-wrap: anywhere; }
 .admin-security-field .field-error { color: #8a4036; font-weight: 700; }
 .admin-profile-role { margin: 0; }
 .admin-profile-role .role-badge { display: inline-flex; min-height: 28px; align-items: center; padding: 0.25rem 0.58rem; border-radius: 999px; font-size: 0.68rem; font-weight: 800; white-space: nowrap; }
 .admin-profile-role .role-badge--super { color: #77523a; background: #f4e6da; }
 .admin-profile-role .role-badge--admin { color: #405844; background: #e8efe5; }
 .admin-security-actions { display: flex; flex-wrap: wrap; gap: 0.7rem; padding-top: 0.2rem; }
-.admin-security-submit, .admin-security-cancel { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; padding: 0.65rem 1rem; border-radius: var(--admin-radius-control); font: inherit; font-weight: 800; text-decoration: none; }
-.admin-security-submit { color: #fff; background: var(--admin-accent-dark); border: 1px solid var(--admin-accent-dark); cursor: pointer; }
+.admin-security-submit, .admin-security-cancel { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; padding: 0.65rem 1rem; border-radius: var(--admin-radius-control); font: inherit; font-weight: 800; text-decoration: none; transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease; }
+.admin-security-submit { color: #fff; background: var(--admin-accent); border: 1px solid var(--admin-accent); cursor: pointer; }
+.admin-security-submit:hover:not(:disabled) { background: var(--admin-accent-dark); border-color: var(--admin-accent-dark); transform: translateY(-1px); }
 .admin-security-submit:disabled { cursor: wait; opacity: 0.75; }
 .admin-security-cancel { color: #77523a; background: #f5e8dc; border: 1px solid #ead5c3; }
-.admin-security-notice { margin-bottom: 1rem; padding: 0.8rem 0.9rem; border-radius: var(--admin-radius-control); font-size: 0.8rem; line-height: 1.5; }
+.admin-security-cancel:hover { background: #efddce; border-color: #dfc4ad; transform: translateY(-1px); }
+.admin-security-submit:focus-visible, .admin-security-cancel:focus-visible { outline: 3px solid var(--admin-focus); outline-offset: 3px; }
+.admin-security-notice { margin-bottom: 1rem; padding: 0.8rem 0.9rem; border-radius: var(--admin-radius-control); font-size: 0.8rem; line-height: 1.5; overflow-wrap: anywhere; }
 .admin-security-notice--success { color: #365b40; background: var(--admin-mint); border: 1px solid #c8dccd; }
 .admin-security-notice--error { color: #743d34; background: #f8ebe6; border: 1px solid #edcec3; }
-@media (max-width: 700px) { .admin-security-main { padding: 0.85rem; } .admin-security-panel { padding: 0.85rem; } .admin-security-actions { display: grid; grid-template-columns: 1fr; } .admin-security-submit, .admin-security-cancel { width: 100%; min-height: 46px; } }
-@media (max-width: 440px) { .admin-security-main { padding: 0.5rem; } .admin-security-panel { padding: 0.75rem; } }
+@media (max-width: 700px) { .admin-security-main { padding: 0.85rem; } .admin-security-panel { padding: 0.85rem; } .admin-security-actions { display: grid; grid-template-columns: 1fr; } .admin-security-submit, .admin-security-cancel { width: 100%; min-height: 46px; } .admin-security-field input { font-size: 16px; } }
+@media (max-width: 440px) { .admin-security-main { width: 100%; padding: 0.5rem; } .admin-security-panel { width: 100%; padding: 0.75rem; } }
+@media (prefers-reduced-motion: reduce) { .admin-security-page *, .admin-security-page *::before, .admin-security-page *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; } }
