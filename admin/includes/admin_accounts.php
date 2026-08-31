@@ -113,6 +113,51 @@ function validateAdminPasswordChangeInput(
     return ['errors' => $errors];
 }
 
+/** @return array{full_name:string,errors:array<string,string>} */
+function validateAdminProfileNameInput(mixed $fullNameInput): array
+{
+    $fullName = is_string($fullNameInput) ? trim($fullNameInput) : '';
+    $errors = [];
+
+    if (!is_string($fullNameInput) || $fullName === '') {
+        $errors['full_name'] = 'Enter your full name.';
+    } elseif (mb_strlen($fullName, 'UTF-8') > ADMIN_ACCOUNT_NAME_MAX_LENGTH) {
+        $errors['full_name'] = 'Your full name must be 100 characters or fewer.';
+    } elseif (preg_match('/[\x00-\x1F\x7F]/u', $fullName) === 1
+        || preg_match('/<\/?[A-Za-z][^>]*>/u', $fullName) === 1) {
+        $errors['full_name'] = 'Enter a valid plain-text full name.';
+    }
+
+    return ['full_name' => $fullName, 'errors' => $errors];
+}
+
+/** @return array{success:bool,code:string} */
+function updateAuthenticatedAdminProfileName(mysqli $conn, int $adminId, string $fullName): array
+{
+    if ($adminId < 1) {
+        return ['success' => false, 'code' => 'INVALID_ACCOUNT'];
+    }
+
+    try {
+        $statement = $conn->prepare(
+            "UPDATE admin_accounts
+             SET full_name = ?, updated_at = NOW()
+             WHERE admin_id = ? AND account_status = 'active'"
+        );
+        $statement->bind_param('si', $fullName, $adminId);
+        $statement->execute();
+        $updated = $statement->affected_rows === 1;
+        $statement->close();
+
+        return $updated
+            ? ['success' => true, 'code' => 'UPDATED']
+            : ['success' => false, 'code' => 'UPDATE_FAILED'];
+    } catch (Throwable $exception) {
+        error_log('MindCheck Admin profile name update failed.');
+        return ['success' => false, 'code' => 'DATABASE_FAILED'];
+    }
+}
+
 /** @return array{success:bool,code:string,auth_version:?int} */
 function changeAuthenticatedAdminPassword(
     mysqli $conn,

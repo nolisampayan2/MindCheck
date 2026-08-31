@@ -3,10 +3,15 @@
 .admin-security-form { display: grid; gap: 1rem; max-width: 620px; }
 .admin-security-field { display: grid; gap: 0.42rem; }
 .admin-security-field label { color: var(--admin-text); font-size: 0.78rem; font-weight: 800; }
+.admin-security-label { color: var(--admin-text); font-size: 0.78rem; font-weight: 800; }
 .admin-security-field input { width: 100%; min-height: 46px; padding: 0.7rem 0.85rem; color: var(--admin-text); background: #fff; border: 1px solid var(--admin-border); border-radius: var(--admin-radius-control); font: inherit; }
 .admin-security-field input:focus-visible { outline: 3px solid var(--admin-focus); outline-offset: 2px; }
 .admin-security-field small { color: var(--admin-muted); font-size: 0.72rem; }
 .admin-security-field .field-error { color: #8a4036; font-weight: 700; }
+.admin-profile-role { margin: 0; }
+.admin-profile-role .role-badge { display: inline-flex; min-height: 28px; align-items: center; padding: 0.25rem 0.58rem; border-radius: 999px; font-size: 0.68rem; font-weight: 800; white-space: nowrap; }
+.admin-profile-role .role-badge--super { color: #77523a; background: #f4e6da; }
+.admin-profile-role .role-badge--admin { color: #405844; background: #e8efe5; }
 .admin-security-actions { display: flex; flex-wrap: wrap; gap: 0.7rem; padding-top: 0.2rem; }
 .admin-security-submit, .admin-security-cancel { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; padding: 0.65rem 1rem; border-radius: var(--admin-radius-control); font: inherit; font-weight: 800; text-decoration: none; }
 .admin-security-submit { color: #fff; background: var(--admin-accent-dark); border: 1px solid var(--admin-accent-dark); cursor: pointer; }
