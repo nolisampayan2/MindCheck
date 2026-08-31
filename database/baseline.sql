@@ -13,7 +13,6 @@ CREATE TABLE users (
     student_id VARCHAR(30) NOT NULL,
     email VARCHAR(100) NOT NULL,
     password VARCHAR(255) NOT NULL,
-    auth_version INT UNSIGNED NOT NULL DEFAULT 1,
     security_question VARCHAR(255) NOT NULL,
     security_answer VARCHAR(255) NOT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
