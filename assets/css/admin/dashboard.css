@@ -11,13 +11,14 @@
     --admin-radius-control: 10px;
     --admin-radius-panel: 12px;
     --admin-radius-feature: 16px;
+    /* Admin-tuned equivalents of the shared application roles. */
     --admin-bg: #f7f5f0;
     --admin-surface: #fffefa;
     --admin-surface-soft: #f0f1eb;
     --admin-sidebar: #386657;
-    --admin-sidebar-deep: #2f5548;
-    --admin-accent: #4f8577;
-    --admin-accent-dark: #2f5548;
+    --admin-sidebar-deep: #2f5548; /* Matches shared --secondary-dark. */
+    --admin-accent: #4f8577; /* Matches shared --secondary. */
+    --admin-accent-dark: #2f5548; /* Matches shared --secondary-dark. */
     --admin-clay: #b86845;
     --admin-text: #2e342f;
     --admin-muted: #66706a;
@@ -31,6 +32,15 @@
     --admin-blue-soft: #e8f0ee;
     --admin-lavender-soft: #efedf4;
     --admin-rose-soft: #f5e8e6;
+
+    /* Semantic aliases retain the current Admin palette exactly. */
+    --admin-page-background: var(--admin-bg);
+    --admin-content-surface: var(--admin-surface);
+    --admin-heading-text: var(--admin-text);
+    --admin-muted-text: var(--admin-muted);
+    --admin-panel-border: var(--admin-border);
+    --admin-information: var(--admin-accent);
+    --admin-success: var(--admin-accent-dark);
     --sidebar-width: 248px;
 }
 

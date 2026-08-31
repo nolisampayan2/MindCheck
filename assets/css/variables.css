@@ -20,6 +20,18 @@
 
   --border: #eee2d8;
 
+  /* Semantic aliases for shared application roles. */
+  --mindcheck-page-background: var(--background);
+  --mindcheck-page-background-alt: var(--background-alt);
+  --mindcheck-content-surface: var(--surface);
+  --mindcheck-heading-text: var(--heading);
+  --mindcheck-muted-text: var(--text);
+  --mindcheck-warm-border: var(--border);
+  --mindcheck-focus-color: var(--primary);
+  --mindcheck-success-color: var(--secondary-dark);
+  --mindcheck-warning-color: var(--primary-dark);
+  --mindcheck-error-color: #9a5143;
+
   --radius: 20px;
   --radius-sm: 12px;
   --radius-lg: 28px;

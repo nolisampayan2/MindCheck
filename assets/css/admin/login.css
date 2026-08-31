@@ -2,7 +2,7 @@
 
 :root {
     --admin-login-green: #4f8577;
-    --admin-login-green-dark: #3e3028;
+    --admin-login-card-brown: #3e3028;
     --admin-login-green-soft: #e4eee8;
     --admin-login-cream: #f7f1e8;
     --admin-login-surface: #fffdf9;
@@ -51,7 +51,7 @@ button, input { font: inherit; }
     width: min(100%, 456px);
     padding: clamp(1.35rem, 3vw, 2rem);
     color: #f8f4ec;
-    background: var(--admin-login-green-dark);
+    background: var(--admin-login-card-brown);
     border: 1px solid rgba(255, 253, 249, 0.16);
     border-radius: var(--admin-login-radius);
     box-shadow: 0 16px 36px rgba(62, 48, 40, 0.2), 0 3px 10px rgba(62, 48, 40, 0.12);
@@ -70,7 +70,7 @@ button, input { font: inherit; }
     width: 42px;
     height: 42px;
     flex: 0 0 auto;
-    background: var(--admin-login-green-dark) url("../../favicon/android-chrome-192x192.png") center / contain no-repeat;
+    background: var(--admin-login-card-brown) url("../../favicon/android-chrome-192x192.png") center / contain no-repeat;
     border-radius: 11px;
     box-shadow: inset 0 0 0 1px rgba(255, 253, 249, 0.18);
     object-fit: contain;
@@ -109,7 +109,7 @@ button, input { font: inherit; }
 
 .admin-login-alert > span { display: grid; width: 22px; height: 22px; place-items: center; flex: 0 0 auto; color: #fff; background: var(--admin-login-danger); border-radius: 50%; font-size: 0.72rem; font-weight: 900; }
 .admin-login-alert p { min-width: 0; margin: 0; overflow-wrap: anywhere; }
-.admin-login-alert--info { color: var(--admin-login-green-dark); background: var(--admin-login-green-soft); border-color: #c9ddd0; }
+.admin-login-alert--info { color: var(--admin-login-card-brown); background: var(--admin-login-green-soft); border-color: #c9ddd0; }
 .admin-login-alert--info > span { background: var(--admin-login-green); }
 
 .admin-login-form { display: grid; gap: 0.8rem; }
@@ -132,7 +132,7 @@ form.admin-login-link-row .admin-recovery-link-button {
     align-items: center;
     justify-content: center;
     padding: 0.45rem 0.8rem;
-    color: var(--admin-login-green-dark);
+    color: var(--admin-login-card-brown);
     background: var(--admin-login-surface);
     border: 1px solid var(--admin-login-border);
     border-radius: var(--admin-login-control-radius);
@@ -140,7 +140,7 @@ form.admin-login-link-row .admin-recovery-link-button {
     text-decoration: none;
 }
 
-form.admin-login-link-row .admin-recovery-link-button:hover { color: var(--admin-login-green-dark); border-color: #d7c8bb; background: #f4eadf; }
+form.admin-login-link-row .admin-recovery-link-button:hover { color: var(--admin-login-card-brown); border-color: #d7c8bb; background: #f4eadf; }
 p.admin-login-link-row { margin-top: 0.8rem; text-align: center; }
 .admin-login-field { min-width: 0; }
 .admin-login-field label { display: block; margin-bottom: 0.45rem; color: #f8f4ec; font-size: 0.76rem; font-weight: 700; }
@@ -186,7 +186,7 @@ p.admin-login-link-row { margin-top: 0.8rem; text-align: center; }
     gap: 0.55rem;
     margin-top: 0.25rem;
     padding: 0.75rem 1rem;
-    color: var(--admin-login-green-dark);
+    color: var(--admin-login-card-brown);
     background: #f7f1e8;
     border: 1px solid #f7f1e8;
     border-radius: var(--admin-login-control-radius);
