@@ -1113,7 +1113,7 @@ $moodTimeline = array_reverse($moodTimeline);
             <header class="student-onboarding-header">
                 <div>
                     <p class="student-onboarding-kicker">MindCheck guided tour</p>
-                    <p class="student-onboarding-progress" data-onboarding-progress aria-live="polite">Step 1 of 6</p>
+                    <p class="student-onboarding-progress" data-onboarding-progress aria-live="polite">Step 1 of 8</p>
                 </div>
                 <button type="button" class="student-onboarding-skip" data-onboarding-skip>Skip tour</button>
             </header>
@@ -1128,25 +1128,37 @@ $moodTimeline = array_reverse($moodTimeline);
                 <section class="student-onboarding-step" data-onboarding-step hidden>
                     <span class="student-onboarding-icon" aria-hidden="true">🏡</span>
                     <h2 id="student-onboarding-dashboard-title" tabindex="-1" data-onboarding-heading>Your Dashboard</h2>
-                    <p id="student-onboarding-dashboard-description">See a gentle overview of your journaling activity. Patterns and summaries develop as you save entries over time.</p>
+                    <p id="student-onboarding-dashboard-description">See an overview of your journaling activity. Patterns and summaries develop as you save entries over time.</p>
                 </section>
 
                 <section class="student-onboarding-step" data-onboarding-step hidden>
                     <span class="student-onboarding-icon" aria-hidden="true">📝</span>
-                    <h2 id="student-onboarding-journal-title" tabindex="-1" data-onboarding-heading>Journal your way</h2>
-                    <p id="student-onboarding-journal-description">Choose a prompt and write privately, or use the creative journal when drawing feels like a better way to express yourself.</p>
+                    <h2 id="student-onboarding-journal-title" tabindex="-1" data-onboarding-heading>Guided Journaling</h2>
+                    <p id="student-onboarding-journal-description">Choose a reflection prompt, pick a journal style, and write what is on your mind. Your finished entry is saved to your History.</p>
+                </section>
+
+                <section class="student-onboarding-step" data-onboarding-step hidden>
+                    <span class="student-onboarding-icon" aria-hidden="true">🎨</span>
+                    <h2 id="student-onboarding-creative-title" tabindex="-1" data-onboarding-heading>Creative Journal</h2>
+                    <p id="student-onboarding-creative-description">Prefer to draw? Use creative tools to make an artwork and save it alongside your other journal entries.</p>
+                </section>
+
+                <section class="student-onboarding-step" data-onboarding-step hidden>
+                    <span class="student-onboarding-icon" aria-hidden="true">🌱</span>
+                    <h2 id="student-onboarding-garden-title" tabindex="-1" data-onboarding-heading>Your Mindful Garden</h2>
+                    <p id="student-onboarding-garden-description">Your plant grows as you journal on different days. It shows your journaling streak and saved activity—not a score or assessment.</p>
                 </section>
 
                 <section class="student-onboarding-step" data-onboarding-step hidden>
                     <span class="student-onboarding-icon" aria-hidden="true">📚</span>
                     <h2 id="student-onboarding-history-title" tabindex="-1" data-onboarding-heading>Review your History</h2>
-                    <p id="student-onboarding-history-description">Return to your saved entries, use filters to find them, and manage your own journaling history when you are ready.</p>
+                    <p id="student-onboarding-history-description">Return to your written entries and drawings, use filters to find them, and manage them when you are ready.</p>
                 </section>
 
                 <section class="student-onboarding-step" data-onboarding-step hidden>
                     <span class="student-onboarding-icon" aria-hidden="true">✨</span>
                     <h2 id="student-onboarding-ai-title" tabindex="-1" data-onboarding-heading>AI Reflection</h2>
-                    <p id="student-onboarding-ai-description">Eligible saved entries may receive a supportive reflection. It is not clinical or diagnostic, is not guaranteed, and may not appear immediately.</p>
+                    <p id="student-onboarding-ai-description">Eligible written entries may receive a supportive reflection. It is not clinical or diagnostic, is not guaranteed, and may not appear immediately.</p>
                 </section>
 
                 <section class="student-onboarding-step" data-onboarding-step hidden>

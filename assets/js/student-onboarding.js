@@ -20,7 +20,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let saving = false;
 
   if (
-    steps.length !== 6
+    steps.length === 0
     || !(progress instanceof HTMLElement)
     || !(backButton instanceof HTMLButtonElement)
     || !(nextButton instanceof HTMLButtonElement)
