@@ -50,7 +50,7 @@ input {
     padding: 34px;
     border: 1px solid rgba(174, 145, 110, 0.38);
     border-radius: 26px;
-    background: var(--recovery-paper);
+    background: #3e3028;
     box-shadow: var(--recovery-shadow);
 }
 
@@ -58,7 +58,7 @@ input {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
-    color: var(--recovery-sage-dark);
+    color: #f8f4ec;
     font-family: Georgia, "Times New Roman", serif;
     font-size: 1.25rem;
     font-weight: 700;
@@ -80,7 +80,7 @@ input {
     justify-content: center;
     gap: 7px;
     min-width: 0;
-    color: var(--recovery-muted);
+    color: #dfd3c9;
     font-size: 0.8rem;
     font-weight: 650;
 }
@@ -91,13 +91,14 @@ input {
     width: 28px;
     height: 28px;
     place-items: center;
-    border: 1px solid var(--recovery-border);
+    border: 1px solid #dfd3c9;
     border-radius: 50%;
+    color: var(--recovery-brown-dark);
     background: #fffdf8;
 }
 
 .recovery-steps .is-current {
-    color: var(--recovery-sage-dark);
+    color: #f8f4ec;
 }
 
 .recovery-steps .is-current span {
@@ -118,7 +119,7 @@ input {
 
 .recovery-eyebrow {
     margin: 0 0 7px;
-    color: var(--recovery-clay);
+    color: #d8c5b5;
     font-size: 0.76rem;
     font-weight: 800;
     letter-spacing: 0.12em;
@@ -127,7 +128,7 @@ input {
 
 .recovery-heading h1 {
     margin: 0;
-    color: var(--recovery-brown-dark);
+    color: #f8f4ec;
     font-family: Georgia, "Times New Roman", serif;
     font-size: clamp(2rem, 7vw, 2.7rem);
     line-height: 1.08;
@@ -136,7 +137,7 @@ input {
 
 .recovery-heading p:not(.recovery-eyebrow) {
     margin: 13px 0 0;
-    color: var(--recovery-muted);
+    color: #dfd3c9;
     font-size: 0.98rem;
     line-height: 1.65;
 }
@@ -172,7 +173,7 @@ input {
 }
 
 .recovery-field label {
-    color: var(--recovery-brown-dark);
+    color: #f8f4ec;
     font-size: 0.9rem;
     font-weight: 750;
 }
@@ -205,7 +206,7 @@ input {
 .recovery-field small,
 .recovery-note,
 .recovery-privacy {
-    color: var(--recovery-muted);
+    color: #dfd3c9;
     font-size: 0.82rem;
     line-height: 1.5;
 }
@@ -263,7 +264,7 @@ input {
     min-height: 44px;
     padding: 6px 10px;
     border: 0;
-    color: var(--recovery-brown);
+    color: #f2e8de;
     background: transparent;
 }
 
@@ -279,7 +280,7 @@ input {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
-    color: var(--recovery-brown);
+    color: #f2e8de;
     font-size: 0.88rem;
     font-weight: 700;
     text-decoration: underline;
@@ -294,7 +295,7 @@ input {
 .recovery-privacy {
     margin: 20px 0 0;
     padding-top: 17px;
-    border-top: 1px solid #ede3d5;
+    border-top: 1px solid rgba(255, 253, 249, 0.16);
     text-align: center;
 }
 
