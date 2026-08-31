@@ -145,9 +145,9 @@ p.admin-login-link-row { margin-top: 0.8rem; text-align: center; }
 .admin-login-field { min-width: 0; }
 .admin-login-field label { display: block; margin-bottom: 0.45rem; color: #f8f4ec; font-size: 0.76rem; font-weight: 700; }
 .admin-input-wrap { position: relative; min-width: 0; }
-.admin-input-icon { position: absolute; top: 50%; left: 0.95rem; color: #869087; font-size: 0.95rem; font-weight: 800; transform: translateY(-50%); pointer-events: none; }
-.admin-input-icon--key { width: 13px; height: 13px; border: 2px solid #869087; border-radius: 50%; }
-.admin-input-icon--key::after { position: absolute; top: 8px; left: 9px; width: 9px; height: 2px; background: #869087; border-radius: 999px; content: ""; transform: rotate(45deg); transform-origin: left center; }
+.admin-input-icon { position: absolute; top: 50%; left: 0.95rem; color: var(--admin-login-muted); font-size: 0.95rem; font-weight: 800; transform: translateY(-50%); pointer-events: none; }
+.admin-input-icon--key { width: 13px; height: 13px; border: 2px solid var(--admin-login-muted); border-radius: 50%; }
+.admin-input-icon--key::after { position: absolute; top: 8px; left: 9px; width: 9px; height: 2px; background: var(--admin-login-muted); border-radius: 999px; content: ""; transform: rotate(45deg); transform-origin: left center; }
 
 .admin-input-wrap input {
     width: 100%;
@@ -217,7 +217,7 @@ p.admin-login-link-row { margin-top: 0.8rem; text-align: center; }
 .admin-login-footer strong { color: #f2e8de; font-size: 0.72rem; }
 .admin-login-footer small { margin-top: 0.12rem; color: #d8c5b5; font-size: 0.65rem; line-height: 1.35; overflow-wrap: anywhere; }
 
-.admin-login-caption { max-width: 100%; margin: 0; padding: 0 0.5rem; color: #77786f; font-size: 0.68rem; text-align: center; overflow-wrap: anywhere; }
+.admin-login-caption { max-width: 100%; margin: 0; padding: 0 0.5rem; color: var(--admin-login-muted); font-size: 0.68rem; text-align: center; overflow-wrap: anywhere; }
 
 .login-decoration { position: fixed; z-index: 0; width: 270px; height: 270px; border: 1px solid rgba(111, 98, 90, 0.14); border-radius: 44% 56% 63% 37%; pointer-events: none; }
 .login-decoration--top { top: -150px; right: -90px; background: rgba(228, 238, 232, 0.7); transform: rotate(28deg); }

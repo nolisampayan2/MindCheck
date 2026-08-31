@@ -64,7 +64,7 @@
 .announcement-filter a { padding: 0.6rem 0.9rem; color: #77523a; background: #f3e5d9; border: 1px solid #e8d1bd; }
 
 .announcement-results { margin: 0 0 0.75rem; color: var(--announcement-muted); font-size: 0.78rem; }
-.announcement-results strong { color: #4b5049; }
+.announcement-results strong { color: var(--admin-heading-text); }
 .announcements-table-wrap { overflow-x: auto; border: 1px solid var(--announcement-border); border-radius: 15px; }
 .announcements-table { width: 100%; min-width: 870px; border-collapse: collapse; background: var(--announcement-cream); }
 .announcements-table th, .announcements-table td { padding: 0.9rem 0.8rem; border-bottom: 1px solid var(--announcement-border); text-align: left; vertical-align: middle; }

@@ -60,7 +60,7 @@
 .users-field label { display: block; margin-bottom: 0.4rem; color: var(--admin-heading-text); font-size: 0.75rem; font-weight: 800; }
 
 .users-search-input { position: relative; }
-.users-search-input > span { position: absolute; top: 50%; left: 0.9rem; color: #8a8d84; font-size: 1.1rem; transform: translateY(-50%); pointer-events: none; }
+.users-search-input > span { position: absolute; top: 50%; left: 0.9rem; color: var(--users-muted); font-size: 1.1rem; transform: translateY(-50%); pointer-events: none; }
 
 .users-search-input input,
 .users-field select {
