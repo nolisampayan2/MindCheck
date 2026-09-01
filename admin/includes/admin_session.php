@@ -25,6 +25,32 @@ function adminRequestUsesHttps(): bool
     return isset($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off';
 }
 
+function adminCookieSecure(): bool
+{
+    $configured = getenv('MINDCHECK_ADMIN_COOKIE_SECURE');
+
+    if (is_string($configured) && trim($configured) !== '') {
+        $normalized = strtolower(trim($configured));
+        if (in_array($normalized, ['1', 'true', 'on', 'yes'], true)) {
+            return true;
+        }
+        if (in_array($normalized, ['0', 'false', 'off', 'no'], true)) {
+            return false;
+        }
+
+        error_log('MindCheck Admin cookie configuration is invalid.');
+        http_response_code(503);
+        exit('MindCheck is temporarily unavailable.');
+    }
+
+    $environment = getenv('MINDCHECK_APP_ENV');
+    if (is_string($environment) && strtolower(trim($environment)) === 'production') {
+        return true;
+    }
+
+    return adminRequestUsesHttps();
+}
+
 function startAdminSession(): void
 {
     if (session_status() === PHP_SESSION_ACTIVE) {
@@ -37,7 +63,7 @@ function startAdminSession(): void
     session_set_cookie_params([
         'lifetime' => 0,
         'path' => adminBasePath() . '/',
-        'secure' => adminRequestUsesHttps(),
+        'secure' => adminCookieSecure(),
         'httponly' => true,
         'samesite' => 'Lax',
     ]);
