@@ -13,15 +13,11 @@ $adminName = (string)$_SESSION['admin_name'];
 $adminInitial = mb_strtoupper(mb_substr($adminName, 0, 1, 'UTF-8'), 'UTF-8');
 $appBasePath = dirname(adminUrl());
 $emotionBuckets = $analytics['emotions']['displayable_buckets'];
-$maxEmotionCount = max(1, ...array_column($emotionBuckets, 'count'));
 $visibleActivityCounts = array_values(array_filter(
     array_column($analytics['activity_trend'], 'count'),
     'is_int'
 ));
 $maxActivityCount = max(1, ...$visibleActivityCounts);
-$privacyMessage = adminAggregateSuppressionMessage();
-$reconstructionPrivacyMessage = adminReconstructionProtectionMessage();
-$emotionWithholdingMessage = adminEmotionWithholdingMessage();
 $emotionClassNames = [
     'Happy' => 'happy',
     'Sad' => 'sad',
@@ -118,22 +114,20 @@ $emotionClassNames = [
             <section class="analytics-stats" aria-label="Analytics summary">
                 <?php
                 $summaryCards = [
-                    ['Total Students', $analytics['total_students'], 'All time', 'all-time', '&#9817;', null],
-                    ['Total Journals', $analytics['total_journals'], 'All time', 'all-time', '&#9644;', null],
-                    ['Journals Today', $analytics['journals_today'], 'Current calendar day', 'period', '&#9675;', null],
-                    ['Journals in Selected Period', $analytics['journals_in_period'], $analytics['period_label'], 'period', '&#9638;', $analytics['activity_reconstruction_protected'] ? $reconstructionPrivacyMessage : $privacyMessage],
-                    ['Average Entries per Day', $analytics['average_journals_per_day'] === null ? null : number_format((float)$analytics['average_journals_per_day'], 2), 'Includes zero-activity days', 'period', '&#8764;', $analytics['activity_reconstruction_protected'] ? $reconstructionPrivacyMessage : $privacyMessage],
+                    ['Total Students', $analytics['total_students'], 'All time', 'all-time', '&#9817;'],
+                    ['Written Journals', $analytics['total_journals'], 'All time', 'all-time', '&#9644;'],
+                    ['Written Journals Today', $analytics['journals_today'], 'Current calendar day', 'period', '&#9675;'],
+                    ['Written Journals in Selected Period', $analytics['journals_in_period'], $analytics['period_label'], 'period', '&#9638;'],
+                    ['Average Entries per Day', number_format((float)$analytics['average_journals_per_day'], 2), 'Includes zero-activity days', 'period', '&#8764;'],
                 ];
                 if ($analytics['emotions']['is_complete_distribution']) {
-                    $summaryCards[] = ['Dominant Recorded Emotion', $analytics['emotions']['dominant_emotion'] ?? 'No data', $analytics['period_label'], 'period', '&#9825;', null];
-                } elseif ($analytics['emotions']['has_withheld_categories'] && $emotionBuckets !== []) {
-                    $summaryCards[] = ['Top Displayed Emotion', $analytics['emotions']['most_frequent_displayed_emotion'] ?? 'No single most frequent displayed emotion', 'Among privacy-qualified displayed categories', 'period', '&#9825;', null];
+                    $summaryCards[] = ['Dominant Recorded Emotion', $analytics['emotions']['dominant_emotion'] ?? 'No data', $analytics['period_label'], 'period', '&#9825;'];
                 }
-                foreach ($summaryCards as $index => [$label, $value, $note, $scope, $icon, $suppressionNote]):
+                foreach ($summaryCards as $index => [$label, $value, $note, $scope, $icon]):
                 ?>
                     <article class="analytics-stat analytics-stat--<?= $scope ?>" style="--card-order: <?= $index ?>">
                         <span class="analytics-stat-icon" aria-hidden="true"><?= $icon ?></span>
-                        <div><p><?= htmlspecialchars((string)$label, ENT_QUOTES, 'UTF-8') ?></p><strong><?= htmlspecialchars($value === null ? 'Not shown' : (string)$value, ENT_QUOTES, 'UTF-8') ?></strong><small><?= htmlspecialchars($value === null ? ($suppressionNote ?? $privacyMessage) : (string)$note, ENT_QUOTES, 'UTF-8') ?></small></div>
+                        <div><p><?= htmlspecialchars((string)$label, ENT_QUOTES, 'UTF-8') ?></p><strong><?= htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8') ?></strong><small><?= htmlspecialchars((string)$note, ENT_QUOTES, 'UTF-8') ?></small></div>
                     </article>
                 <?php endforeach; ?>
             </section>
@@ -142,25 +136,23 @@ $emotionClassNames = [
                 <section class="dashboard-card admin-panel analytics-emotion-card" aria-labelledby="analytics-emotions-heading">
                     <header class="card-header"><div><p class="eyebrow">Selected period</p><h2 id="analytics-emotions-heading">Aggregate Emotion Distribution</h2></div><span class="aggregate-badge">Aggregate only</span></header>
                     <?php if ($emotionBuckets === []): ?>
-                    <p class="analytics-comparable" role="note"><?= htmlspecialchars($analytics['emotions']['has_withheld_categories'] ? $emotionWithholdingMessage : 'No recorded emotion data.', ENT_QUOTES, 'UTF-8') ?></p>
+                    <p class="analytics-comparable" role="note"><?= htmlspecialchars('No recorded emotion data.', ENT_QUOTES, 'UTF-8') ?></p>
                     <?php else: ?>
-                    <div class="analytics-emotions" role="list" aria-label="Privacy-qualified aggregate emotion counts">
+                    <div class="analytics-emotions" role="list" aria-label="Aggregate emotion counts">
                     <?php foreach ($emotionBuckets as $emotion => $values):
                         $count = $values['count'];
                         $emotionClass = $emotionClassNames[$emotion] ?? 'neutral';
-                        $width = ((int)$count / $maxEmotionCount) * 100;
+                        $width = (float)$values['percentage'];
                     ?>
                         <div class="analytics-emotion-row" role="listitem">
                             <div class="analytics-emotion-label"><span class="analytics-emotion-dot analytics-emotion-dot--<?= $emotionClass ?>" aria-hidden="true"></span><span><?= htmlspecialchars($emotion, ENT_QUOTES, 'UTF-8') ?></span></div>
-                            <strong><?= (int)$count ?></strong>
+                            <strong><?= (int)$count ?> <small>(<?= number_format((float)$values['percentage'], 1) ?>%)</small></strong>
                             <div class="analytics-emotion-track" aria-hidden="true"><span class="analytics-emotion-fill analytics-emotion-fill--<?= $emotionClass ?>" style="--bar-size: <?= number_format($width, 2, '.', '') ?>%"></span></div>
                         </div>
                     <?php endforeach; ?>
                     </div>
                     <?php if ($analytics['emotions']['is_complete_distribution']): ?>
                     <p class="analytics-comparable">Comparable journal emotions: <strong><?= (int)$analytics['emotions']['comparable_emotion_total'] ?></strong></p>
-                    <?php elseif ($analytics['emotions']['has_withheld_categories']): ?>
-                    <p class="analytics-comparable" role="note"><?= htmlspecialchars($emotionWithholdingMessage, ENT_QUOTES, 'UTF-8') ?></p>
                     <?php endif; ?>
                     <?php endif; ?>
                 </section>
@@ -171,13 +163,11 @@ $emotionClassNames = [
                     <div class="analytics-activity analytics-activity--<?= htmlspecialchars($selectedPeriod, ENT_QUOTES, 'UTF-8') ?>" role="list" aria-label="Daily aggregate journal activity">
                     <?php foreach ($analytics['activity_trend'] as $activity):
                         $date = new DateTimeImmutable($activity['date']);
-                        $height = $activity['count'] === null ? 0 : ((int)$activity['count'] / $maxActivityCount) * 100;
-                        $activityLabel = $activity['count'] === null
-                            ? $privacyMessage
-                            : (int)$activity['count'] . ' journal entries';
+                        $height = ((int)$activity['count'] / $maxActivityCount) * 100;
+                        $activityLabel = (int)$activity['count'] . ' written entries';
                     ?>
                         <div class="analytics-day" role="listitem" aria-label="<?= htmlspecialchars($date->format('F j, Y') . ': ' . $activityLabel, ENT_QUOTES, 'UTF-8') ?>">
-                            <strong><?= $activity['count'] === null ? 'Not shown' : (int)$activity['count'] ?></strong>
+                            <strong><?= (int)$activity['count'] ?></strong>
                             <div class="analytics-day-track" aria-hidden="true"><span style="--bar-size: <?= number_format($height, 2, '.', '') ?>%"></span></div>
                             <time datetime="<?= htmlspecialchars($activity['date'], ENT_QUOTES, 'UTF-8') ?>"><span><?= htmlspecialchars($date->format('M'), ENT_QUOTES, 'UTF-8') ?></span><?= htmlspecialchars($date->format('j'), ENT_QUOTES, 'UTF-8') ?></time>
                         </div>
@@ -188,7 +178,7 @@ $emotionClassNames = [
 
             <section class="analytics-methodology" aria-label="Analytics privacy and methodology">
                 <span aria-hidden="true">&#9672;</span>
-                <p><strong>Privacy and methodology</strong> Analytics are aggregate, non-diagnostic summaries and do not provide access to individual journal entries. Sensitive values for groups smaller than five are not shown. Daily averages include zero-activity calendar days.</p>
+                <p><strong>Privacy and methodology</strong> Analytics are aggregate, non-diagnostic summaries and do not provide access to individual journal entries. Journal counts include written entries only. Emotion percentages use written entries with valid recorded emotions. Daily averages include zero-activity calendar days.</p>
             </section>
 
             <footer class="dashboard-footer"><p>MindCheck Admin &middot; Aggregate insights designed with student privacy in mind.</p></footer>

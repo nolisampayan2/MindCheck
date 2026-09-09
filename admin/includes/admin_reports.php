@@ -138,7 +138,8 @@ function fetchAdminReport(mysqli $conn, array $range): array
     $journalStmt = $conn->prepare(
         'SELECT COUNT(*) AS journal_count, COUNT(DISTINCT user_id) AS active_participants
          FROM journal_entries
-         WHERE created_at >= ? AND created_at < ?'
+         WHERE BINARY entry_type = \'text\'
+           AND created_at >= ? AND created_at < ?'
     );
     $journalStmt->bind_param('ss', $start, $endExclusive);
     $journalStmt->execute();
@@ -147,10 +148,10 @@ function fetchAdminReport(mysqli $conn, array $range): array
 
     $activityStmt = $conn->prepare(
         'SELECT DATE(created_at) AS activity_date,
-                COUNT(*) AS journal_count,
-                COUNT(DISTINCT user_id) AS participant_count
+                COUNT(*) AS journal_count
          FROM journal_entries
-         WHERE created_at >= ? AND created_at < ?
+         WHERE BINARY entry_type = \'text\'
+           AND created_at >= ? AND created_at < ?
          GROUP BY DATE(created_at)
          ORDER BY activity_date ASC'
     );
@@ -161,7 +162,6 @@ function fetchAdminReport(mysqli $conn, array $range): array
     while ($row = $activityResult->fetch_assoc()) {
         $activityByDate[(string)$row['activity_date']] = [
             'count' => (int)$row['journal_count'],
-            'participants' => (int)$row['participant_count'],
         ];
     }
     $activityStmt->close();
@@ -171,32 +171,25 @@ function fetchAdminReport(mysqli $conn, array $range): array
     $peakCount = 0;
     for ($offset = 0; $offset < $range['days']; $offset++) {
         $date = $range['start']->modify('+' . $offset . ' days')->format('Y-m-d');
-        $day = $activityByDate[$date] ?? ['count' => 0, 'participants' => 0];
-        $rawActivityDays[] = ['date' => $date, 'count' => $day['count'], 'participants' => $day['participants']];
+        $day = $activityByDate[$date] ?? ['count' => 0];
+        $rawActivityDays[] = ['date' => $date, 'count' => $day['count']];
     }
-    $activityPresentation = adminBuildDailyActivityPresentation(
-        $rawActivityDays,
-        (int)$studentRow['eligible_students']
-    );
+    $activityPresentation = adminBuildDailyActivityPresentation($rawActivityDays);
     $activity = $activityPresentation['daily'];
-    if (!$activityPresentation['has_withheld_nonzero_activity']) {
-        foreach ($activity as $day) {
-            if ($day['count'] !== null && $day['count'] > $peakCount) {
-                $peakDate = $day['date'];
-                $peakCount = $day['count'];
-            }
+    foreach ($activity as $day) {
+        if ($day['count'] > $peakCount) {
+            $peakDate = $day['date'];
+            $peakCount = $day['count'];
         }
     }
 
     $rawDistribution = array_fill_keys(adminCanonicalEmotions(), 0);
-    $bucketContributorCounts = array_fill_keys(adminCanonicalEmotions(), 0);
     $effectiveEmotion = adminEffectiveEmotionSql('journal_entries');
     $emotionStmt = $conn->prepare(
         "SELECT effective_emotion,
-                COUNT(*) AS emotion_count,
-                COUNT(DISTINCT user_id) AS contributor_count
+                COUNT(*) AS emotion_count
          FROM (
-            SELECT user_id, {$effectiveEmotion} AS effective_emotion
+            SELECT {$effectiveEmotion} AS effective_emotion
             FROM journal_entries
             WHERE BINARY entry_type = 'text'
               AND created_at >= ? AND created_at < ?
@@ -211,35 +204,16 @@ function fetchAdminReport(mysqli $conn, array $range): array
         $emotion = (string)$row['effective_emotion'];
         if (array_key_exists($emotion, $rawDistribution)) {
             $rawDistribution[$emotion] = (int)$row['emotion_count'];
-            $bucketContributorCounts[$emotion] = (int)$row['contributor_count'];
         }
     }
     $emotionStmt->close();
 
-    $emotions = adminBuildEmotionPresentation($rawDistribution, $bucketContributorCounts);
+    $emotions = adminBuildEmotionPresentation($rawDistribution);
 
     $journalCount = (int)$journalRow['journal_count'];
     $rawActiveParticipants = (int)$journalRow['active_participants'];
     $eligibleStudents = (int)$studentRow['eligible_students'];
-    $visibleActiveParticipants = adminAggregateSensitiveCount(
-        $rawActiveParticipants,
-        $rawActiveParticipants,
-        $eligibleStudents
-    );
-    $participationSuppressed = $visibleActiveParticipants === null;
-    $visibleJournalCount = $activityPresentation['has_withheld_nonzero_activity']
-        ? null
-        : adminAggregateSensitiveCount(
-        $journalCount,
-        $rawActiveParticipants,
-        $eligibleStudents
-    );
     $newRegistrations = (int)$studentRow['new_registrations'];
-    $visibleNewRegistrations = adminAggregateSensitiveCount(
-        $newRegistrations,
-        $newRegistrations,
-        $eligibleStudents
-    );
 
     $generatedStmt = $conn->prepare('SELECT NOW() AS generated_at');
     $generatedStmt->execute();
@@ -256,42 +230,31 @@ function fetchAdminReport(mysqli $conn, array $range): array
         ],
         'generated_at' => $generatedAt,
         'overall' => [
-            // Historical cumulative enrollment enables adjacent-range
-            // differencing, so presentation never receives this raw value.
-            'eligible_students' => null,
-            'new_registrations' => $visibleNewRegistrations,
-            'journal_count' => $visibleJournalCount,
-            'average_per_day' => $visibleJournalCount === null
-                ? null
-                : $visibleJournalCount / $range['days'],
+            'eligible_students' => $eligibleStudents,
+            'new_registrations' => $newRegistrations,
+            'journal_count' => $journalCount,
+            'average_per_day' => $journalCount / $range['days'],
             'dominant_emotion' => $emotions['dominant_emotion'],
         ],
         'activity' => [
             'daily' => $activity,
-            'reconstruction_protected' => $activityPresentation['has_withheld_nonzero_activity'],
             'peak_date' => $peakDate,
-            'peak_count' => $activityPresentation['has_withheld_nonzero_activity'] ? null : $peakCount,
+            'peak_count' => $peakCount,
         ],
         'emotions' => [
             'displayable_buckets' => $emotions['displayable_buckets'],
-            'has_withheld_categories' => $emotions['has_withheld_categories'],
             'is_complete_distribution' => $emotions['is_complete_distribution'],
             'comparable_emotion_total' => $emotions['comparable_emotion_total'],
             'dominant_emotion' => $emotions['dominant_emotion'],
-            'most_frequent_displayed_emotion' => $emotions['most_frequent_displayed_emotion'],
         ],
         'participation' => [
-            'suppressed' => $participationSuppressed,
-            'eligible_students' => null,
-            'new_registrations' => $visibleNewRegistrations,
-            'active_participants' => $visibleActiveParticipants,
-            // This percentage would disclose the hidden historical enrollment
-            // denominator when paired with the visible participant count.
-            'participation_rate' => null,
-            'journals_per_participant' => $participationSuppressed
+            'eligible_students' => $eligibleStudents,
+            'new_registrations' => $newRegistrations,
+            'active_participants' => $rawActiveParticipants,
+            'participation_rate' => $eligibleStudents === 0
                 ? null
-                : ($rawActiveParticipants === 0 ? 0.0 : $journalCount / $rawActiveParticipants),
+                : ($rawActiveParticipants / $eligibleStudents) * 100,
+            'journals_per_participant' => ($rawActiveParticipants === 0 ? 0.0 : $journalCount / $rawActiveParticipants),
         ],
-        'privacy_threshold' => ADMIN_AGGREGATE_PRIVACY_THRESHOLD,
     ];
 }

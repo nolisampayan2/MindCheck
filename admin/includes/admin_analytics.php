@@ -31,18 +31,16 @@ function adminEffectiveEmotionSql(string $tableAlias = 'journal_entries'): strin
  *
  * @return array{
  *   total_students:int,
- *   total_journals:?int,
- *   journals_this_week:?int,
- *   journals_this_month:?int,
+ *   total_journals:int,
+ *   journals_this_week:int,
+ *   journals_this_month:int,
  *   emotions:array{
  *     displayable_buckets:array<string,array{count:int,percentage:?float}>,
- *     has_withheld_categories:bool,
  *     is_complete_distribution:bool,
  *     comparable_emotion_total:?int,
  *     dominant_emotion:?string,
- *     most_frequent_displayed_emotion:?string
  *   },
- *   activity_trend:list<array{date:string,count:?int}>
+ *   activity_trend:list<array{date:string,count:int}>
  * }
  */
 function fetchAdminDashboardAnalytics(mysqli $conn): array
@@ -53,31 +51,23 @@ function fetchAdminDashboardAnalytics(mysqli $conn): array
     $journalResult = $conn->query(
         "SELECT
             COUNT(*) AS total_journals,
-            COUNT(DISTINCT `user_id`) AS total_participants,
             CURDATE() AS database_today,
             COALESCE(SUM(`created_at` >= DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY)), 0)
                 AS journals_this_week,
             COALESCE(SUM(`created_at` >= DATE_FORMAT(CURDATE(), '%Y-%m-01')), 0)
-                AS journals_this_month,
-            COUNT(DISTINCT CASE
-                WHEN `created_at` >= DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY)
-                THEN `user_id` END) AS participants_this_week,
-            COUNT(DISTINCT CASE
-                WHEN `created_at` >= DATE_FORMAT(CURDATE(), '%Y-%m-01')
-                THEN `user_id` END) AS participants_this_month
-         FROM journal_entries"
+                AS journals_this_month
+         FROM journal_entries
+         WHERE BINARY entry_type = 'text'"
     );
     $journalRow = $journalResult->fetch_assoc();
 
     $distribution = array_fill_keys(adminCanonicalEmotions(), 0);
-    $bucketContributorCounts = array_fill_keys(adminCanonicalEmotions(), 0);
     $effectiveEmotion = adminEffectiveEmotionSql('journal_entries');
     $emotionResult = $conn->query(
         "SELECT effective_emotion,
-                COUNT(*) AS emotion_count,
-                COUNT(DISTINCT user_id) AS contributor_count
+                COUNT(*) AS emotion_count
          FROM (
-            SELECT user_id, {$effectiveEmotion} AS effective_emotion
+            SELECT {$effectiveEmotion} AS effective_emotion
             FROM journal_entries
             WHERE BINARY entry_type = 'text'
          ) AS aggregate_emotions
@@ -89,19 +79,18 @@ function fetchAdminDashboardAnalytics(mysqli $conn): array
         $label = (string)$emotionRow['effective_emotion'];
         if (array_key_exists($label, $distribution)) {
             $distribution[$label] = (int)$emotionRow['emotion_count'];
-            $bucketContributorCounts[$label] = (int)$emotionRow['contributor_count'];
         }
     }
 
-    $emotions = adminBuildEmotionPresentation($distribution, $bucketContributorCounts);
+    $emotions = adminBuildEmotionPresentation($distribution);
 
     $trendByDate = [];
     $trendResult = $conn->query(
         "SELECT DATE(`created_at`) AS activity_date,
-                COUNT(*) AS journal_count,
-                COUNT(DISTINCT `user_id`) AS participant_count
+                COUNT(*) AS journal_count
          FROM journal_entries
-         WHERE `created_at` >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)
+         WHERE BINARY entry_type = 'text'
+           AND `created_at` >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)
            AND `created_at` < DATE_ADD(CURDATE(), INTERVAL 1 DAY)
          GROUP BY DATE(`created_at`)
          ORDER BY activity_date ASC"
@@ -109,7 +98,6 @@ function fetchAdminDashboardAnalytics(mysqli $conn): array
     while ($trendRow = $trendResult->fetch_assoc()) {
         $trendByDate[(string)$trendRow['activity_date']] = [
             'count' => (int)$trendRow['journal_count'],
-            'participants' => (int)$trendRow['participant_count'],
         ];
     }
 
@@ -118,74 +106,19 @@ function fetchAdminDashboardAnalytics(mysqli $conn): array
     $trendStart = $databaseToday->modify('-6 days');
     for ($offset = 0; $offset < 7; $offset++) {
         $date = $trendStart->modify('+' . $offset . ' days')->format('Y-m-d');
-        $day = $trendByDate[$date] ?? ['count' => 0, 'participants' => 0];
+        $day = $trendByDate[$date] ?? ['count' => 0];
         $rawActivityDays[] = [
             'date' => $date,
             'count' => $day['count'],
-            'participants' => $day['participants'],
         ];
     }
-    $activityPresentation = adminBuildDailyActivityPresentation(
-        $rawActivityDays,
-        (int) $studentRow['total_students']
-    );
-
-    $monthActivityByDate = [];
-    $monthTrendResult = $conn->query(
-        "SELECT DATE(`created_at`) AS activity_date,
-                COUNT(*) AS journal_count,
-                COUNT(DISTINCT `user_id`) AS participant_count
-         FROM journal_entries
-         WHERE `created_at` >= DATE_FORMAT(CURDATE(), '%Y-%m-01')
-           AND `created_at` < DATE_ADD(CURDATE(), INTERVAL 1 DAY)
-         GROUP BY DATE(`created_at`)"
-    );
-    while ($monthTrendRow = $monthTrendResult->fetch_assoc()) {
-        $monthActivityByDate[(string) $monthTrendRow['activity_date']] = [
-            'count' => (int) $monthTrendRow['journal_count'],
-            'participants' => (int) $monthTrendRow['participant_count'],
-        ];
-    }
-    $monthRawActivityDays = [];
-    $monthStart = $databaseToday->modify('first day of this month');
-    $monthDays = (int) $monthStart->diff($databaseToday->modify('+1 day'))->days;
-    for ($offset = 0; $offset < $monthDays; $offset++) {
-        $date = $monthStart->modify('+' . $offset . ' days')->format('Y-m-d');
-        $day = $monthActivityByDate[$date] ?? ['count' => 0, 'participants' => 0];
-        $monthRawActivityDays[] = [
-            'date' => $date,
-            'count' => $day['count'],
-            'participants' => $day['participants'],
-        ];
-    }
-    $monthActivityPresentation = adminBuildDailyActivityPresentation(
-        $monthRawActivityDays,
-        (int) $studentRow['total_students']
-    );
+    $activityPresentation = adminBuildDailyActivityPresentation($rawActivityDays);
 
     return [
         'total_students' => (int)$studentRow['total_students'],
-        'total_journals' => adminAggregateSensitiveCount(
-            (int)$journalRow['total_journals'],
-            (int)$journalRow['total_participants'],
-            (int)$studentRow['total_students']
-        ),
-        'journals_this_week' => $activityPresentation['has_withheld_nonzero_activity']
-            ? null
-            : adminAggregateSensitiveCount(
-            (int)$journalRow['journals_this_week'],
-            (int)$journalRow['participants_this_week'],
-            (int)$studentRow['total_students']
-        ),
-        'journals_this_week_reconstruction_protected' => $activityPresentation['has_withheld_nonzero_activity'],
-        'journals_this_month' => $monthActivityPresentation['has_withheld_nonzero_activity']
-            ? null
-            : adminAggregateSensitiveCount(
-            (int)$journalRow['journals_this_month'],
-            (int)$journalRow['participants_this_month'],
-            (int)$studentRow['total_students']
-        ),
-        'journals_this_month_reconstruction_protected' => $monthActivityPresentation['has_withheld_nonzero_activity'],
+        'total_journals' => (int)$journalRow['total_journals'],
+        'journals_this_week' => (int)$journalRow['journals_this_week'],
+        'journals_this_month' => (int)$journalRow['journals_this_month'],
         'emotions' => $emotions,
         'activity_trend' => $activityPresentation['daily'],
     ];
@@ -256,18 +189,16 @@ function adminAnalyticsDateRange(string $period, DateTimeImmutable $today): arra
  *   period_end:string,
  *   calendar_days:int,
  *   total_students:int,
- *   total_journals:?int,
- *   journals_today:?int,
- *   journals_in_period:?int,
- *   average_journals_per_day:?float,
- *   activity_trend:list<array{date:string,count:?int}>,
+ *   total_journals:int,
+ *   journals_today:int,
+ *   journals_in_period:int,
+ *   average_journals_per_day:float,
+ *   activity_trend:list<array{date:string,count:int}>,
  *   emotions:array{
  *     displayable_buckets:array<string,array{count:int,percentage:?float}>,
- *     has_withheld_categories:bool,
  *     is_complete_distribution:bool,
  *     comparable_emotion_total:?int,
  *     dominant_emotion:?string,
- *     most_frequent_displayed_emotion:?string
  *   }
  * }
  */
@@ -291,21 +222,13 @@ function fetchAdminAnalytics(mysqli $conn, string $period): array
     $journalStmt = $conn->prepare(
         'SELECT
             COUNT(*) AS total_journals,
-            COUNT(DISTINCT user_id) AS total_participants,
             COALESCE(SUM(created_at >= ? AND created_at < ?), 0) AS journals_today,
-            COALESCE(SUM(created_at >= ? AND created_at < ?), 0) AS journals_in_period,
-            COUNT(DISTINCT CASE WHEN created_at >= ? AND created_at < ? THEN user_id END)
-                AS participants_today,
-            COUNT(DISTINCT CASE WHEN created_at >= ? AND created_at < ? THEN user_id END)
-                AS participants_in_period
-         FROM journal_entries'
+            COALESCE(SUM(created_at >= ? AND created_at < ?), 0) AS journals_in_period
+         FROM journal_entries
+         WHERE BINARY entry_type = \'text\''
     );
     $journalStmt->bind_param(
-        'ssssssss',
-        $todayStart,
-        $endExclusive,
-        $start,
-        $endExclusive,
+        'ssss',
         $todayStart,
         $endExclusive,
         $start,
@@ -317,10 +240,10 @@ function fetchAdminAnalytics(mysqli $conn, string $period): array
 
     $trendStmt = $conn->prepare(
         'SELECT DATE(created_at) AS activity_date,
-                COUNT(*) AS journal_count,
-                COUNT(DISTINCT user_id) AS participant_count
+                COUNT(*) AS journal_count
          FROM journal_entries
-         WHERE created_at >= ? AND created_at < ?
+         WHERE BINARY entry_type = \'text\'
+           AND created_at >= ? AND created_at < ?
          GROUP BY DATE(created_at)
          ORDER BY activity_date ASC'
     );
@@ -331,7 +254,6 @@ function fetchAdminAnalytics(mysqli $conn, string $period): array
     while ($trendRow = $trendResult->fetch_assoc()) {
         $trendByDate[(string)$trendRow['activity_date']] = [
             'count' => (int)$trendRow['journal_count'],
-            'participants' => (int)$trendRow['participant_count'],
         ];
     }
     $trendStmt->close();
@@ -339,24 +261,21 @@ function fetchAdminAnalytics(mysqli $conn, string $period): array
     $rawActivityDays = [];
     for ($offset = 0; $offset < $range['days']; $offset++) {
         $date = $range['start']->modify('+' . $offset . ' days')->format('Y-m-d');
-        $day = $trendByDate[$date] ?? ['count' => 0, 'participants' => 0];
+        $day = $trendByDate[$date] ?? ['count' => 0];
         $rawActivityDays[] = [
             'date' => $date,
             'count' => $day['count'],
-            'participants' => $day['participants'],
         ];
     }
-    $activityPresentation = adminBuildDailyActivityPresentation($rawActivityDays, $totalStudents);
+    $activityPresentation = adminBuildDailyActivityPresentation($rawActivityDays);
 
     $distribution = array_fill_keys(adminCanonicalEmotions(), 0);
-    $bucketContributorCounts = array_fill_keys(adminCanonicalEmotions(), 0);
     $effectiveEmotion = adminEffectiveEmotionSql('journal_entries');
     $emotionStmt = $conn->prepare(
         "SELECT effective_emotion,
-                COUNT(*) AS emotion_count,
-                COUNT(DISTINCT user_id) AS contributor_count
+                COUNT(*) AS emotion_count
          FROM (
-            SELECT user_id, {$effectiveEmotion} AS effective_emotion
+            SELECT {$effectiveEmotion} AS effective_emotion
             FROM journal_entries
             WHERE BINARY entry_type = 'text'
               AND created_at >= ? AND created_at < ?
@@ -371,21 +290,14 @@ function fetchAdminAnalytics(mysqli $conn, string $period): array
         $label = (string)$emotionRow['effective_emotion'];
         if (array_key_exists($label, $distribution)) {
             $distribution[$label] = (int)$emotionRow['emotion_count'];
-            $bucketContributorCounts[$label] = (int)$emotionRow['contributor_count'];
         }
     }
     $emotionStmt->close();
 
-    $emotions = adminBuildEmotionPresentation($distribution, $bucketContributorCounts);
+    $emotions = adminBuildEmotionPresentation($distribution);
 
     $journalsInPeriod = (int)$journalRow['journals_in_period'];
-    $periodJournalCount = $activityPresentation['has_withheld_nonzero_activity']
-        ? null
-        : adminAggregateSensitiveCount(
-        $journalsInPeriod,
-        (int)$journalRow['participants_in_period'],
-        $totalStudents
-    );
+    $periodJournalCount = $journalsInPeriod;
 
     return [
         'period' => $range['period'],
@@ -394,21 +306,10 @@ function fetchAdminAnalytics(mysqli $conn, string $period): array
         'period_end' => $range['end_exclusive']->modify('-1 day')->format('Y-m-d'),
         'calendar_days' => $range['days'],
         'total_students' => $totalStudents,
-        'total_journals' => adminAggregateSensitiveCount(
-            (int)$journalRow['total_journals'],
-            (int)$journalRow['total_participants'],
-            $totalStudents
-        ),
-        'journals_today' => adminAggregateSensitiveCount(
-            (int)$journalRow['journals_today'],
-            (int)$journalRow['participants_today'],
-            $totalStudents
-        ),
+        'total_journals' => (int)$journalRow['total_journals'],
+        'journals_today' => (int)$journalRow['journals_today'],
         'journals_in_period' => $periodJournalCount,
-        'average_journals_per_day' => $periodJournalCount === null
-            ? null
-            : $periodJournalCount / $range['days'],
-        'activity_reconstruction_protected' => $activityPresentation['has_withheld_nonzero_activity'],
+        'average_journals_per_day' => $periodJournalCount / $range['days'],
         'activity_trend' => $activityPresentation['daily'],
         'emotions' => $emotions,
     ];

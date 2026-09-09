@@ -26,7 +26,7 @@ $stmt->close();
 
 $achievementStmt = $conn->prepare("
     SELECT
-        COUNT(*) AS total_entries,
+        COALESCE(SUM(BINARY entry_type = 'text'), 0) AS total_entries,
         COUNT(DISTINCT CASE
             WHEN BINARY entry_type = 'text'
             AND ai_analysis_status = 'complete'
@@ -307,7 +307,7 @@ require __DIR__ . "/includes/student_navbar.php";
                     </h3>
 
                     <p>
-                        Write your first journal entry.
+                        Save your first written journal entry.
                     </p>
 
                     <?php if ($first_entry_unlocked): ?>
@@ -344,7 +344,7 @@ require __DIR__ . "/includes/student_navbar.php";
                     </h3>
 
                     <p>
-                        Complete 5 journal entries.
+                        Complete 5 written journal entries.
                     </p>
 
                    <?php if ($getting_started_unlocked): ?>
@@ -381,7 +381,7 @@ require __DIR__ . "/includes/student_navbar.php";
                     </h3>
 
                     <p>
-                        Complete 10 journal entries.
+                        Complete 10 written journal entries.
                     </p>
 
                     <?php if ($growing_mind_unlocked): ?>
@@ -491,7 +491,7 @@ require __DIR__ . "/includes/student_navbar.php";
                     </h3>
 
                     <p>
-                        Complete 25 journal entries.
+                        Complete 25 written journal entries.
                     </p>
 
                     <?php if ($reflection_master_unlocked): ?>

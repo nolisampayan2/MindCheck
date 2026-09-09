@@ -410,6 +410,7 @@ $stmt = $conn->prepare("
 SELECT COUNT(*) AS total
 FROM journal_entries
 WHERE user_id = ?
+AND BINARY entry_type = 'text'
 ");
 
 $stmt->bind_param("i", $_SESSION["user_id"]);
@@ -430,6 +431,7 @@ $stmt = $conn->prepare("
 SELECT COUNT(*) AS total
 FROM journal_entries
 WHERE user_id = ?
+AND BINARY entry_type = 'text'
 AND MONTH(created_at)=MONTH(CURRENT_DATE())
 AND YEAR(created_at)=YEAR(CURRENT_DATE())
 ");
@@ -689,7 +691,7 @@ $moodTimeline = array_reverse($moodTimeline);
                        <h3><?= $totalEntries ?></h3>
 
                         <p>
-                            Total Entries
+                            Written Entries
                         </p>
 
                     </div>
@@ -707,7 +709,7 @@ $moodTimeline = array_reverse($moodTimeline);
 
                        <h3><?= $thisMonthEntries ?></h3>
                         <p>
-                            This Month
+                            Written This Month
                         </p>
 
                     </div>

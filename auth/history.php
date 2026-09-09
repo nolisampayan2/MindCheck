@@ -680,7 +680,7 @@ require __DIR__ . "/includes/student_navbar.php";
 
             of
             <?= $totalEntries ?>
-            journal entries
+            <?= ['all' => 'items', 'text' => 'written entries', 'drawing' => 'drawings'][$selectedType] ?>
 
         </p>
 
