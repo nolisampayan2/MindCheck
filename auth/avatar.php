@@ -34,14 +34,30 @@ if ($avatar === null) {
     exit;
 }
 
+$etag = '"' . hash('sha256', $reference) . '"';
+header('ETag: ' . $etag);
+header('Cache-Control: private, no-cache, must-revalidate');
+header('Content-Disposition: inline');
+header('X-Content-Type-Options: nosniff');
+
+$ifNoneMatch = $_SERVER['HTTP_IF_NONE_MATCH'] ?? null;
+if (is_string($ifNoneMatch)) {
+    $validators = array_map('trim', explode(',', $ifNoneMatch));
+    if (
+        in_array('*', $validators, true)
+        || in_array($etag, $validators, true)
+        || in_array('W/' . $etag, $validators, true)
+    ) {
+        http_response_code(304);
+        exit;
+    }
+}
+
 header('Content-Type: ' . $avatar['mime_type']);
 $avatarSize = filesize($avatar['path']);
 if ($avatarSize !== false) {
     header('Content-Length: ' . (string) $avatarSize);
 }
-header('Content-Disposition: inline');
-header('Cache-Control: private, no-store');
-header('X-Content-Type-Options: nosniff');
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
     readfile($avatar['path']);
 }
