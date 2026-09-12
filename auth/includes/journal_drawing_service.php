@@ -1,6 +1,9 @@
 <?php
 declare(strict_types=1);
 
+require_once dirname(__DIR__, 2) . '/includes/config.php';
+require_once dirname(__DIR__, 2) . '/includes/private_media_storage.php';
+
 const JOURNAL_DRAWING_MAX_SOURCE_BYTES = 4 * 1024 * 1024;
 const JOURNAL_DRAWING_MAX_STORED_BYTES = 2 * 1024 * 1024;
 const JOURNAL_DRAWING_MIN_DIMENSION = 64;
@@ -22,7 +25,7 @@ final class JournalDrawingStorageException extends RuntimeException
 
 function journalDrawingStorageDirectory(): string
 {
-    $configuredDirectory = getenv('MINDCHECK_DRAWING_STORAGE_DIR');
+    $configuredDirectory = mindcheckConfigValue('MINDCHECK_DRAWING_STORAGE_DIR');
 
     if (!is_string($configuredDirectory) || trim($configuredDirectory) === '') {
         throw new JournalDrawingStorageException('STORAGE_NOT_CONFIGURED');
@@ -52,10 +55,19 @@ function journalDrawingStorageDirectory(): string
         $webRoots[] = $projectRoot;
     }
 
+    $storageIsWithinWebRoot = false;
     foreach (array_unique($webRoots) as $webRoot) {
         if (journalDrawingPathIsWithin($storageDirectory, $webRoot)) {
-            throw new JournalDrawingStorageException('STORAGE_IN_WEB_ROOT');
+            $storageIsWithinWebRoot = true;
+            break;
         }
+    }
+
+    if (
+        $storageIsWithinWebRoot
+        && !mindcheckProtectedMediaStorageIsApproved($storageDirectory, 'drawings')
+    ) {
+        throw new JournalDrawingStorageException('STORAGE_IN_WEB_ROOT');
     }
 
     return $storageDirectory;

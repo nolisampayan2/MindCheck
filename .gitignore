@@ -1,5 +1,14 @@
 /assets/uploads/*
 !/assets/uploads/.htaccess
 
-# Avatar storage must be configured outside the public document root.
+# Legacy local avatar storage remains untracked.
 /storage/avatars/
+
+# Deployment configuration is protected by server rules and must stay untracked.
+/private-config/config.php
+
+# Protected private media: keep denial rules, never track stored binaries.
+/private-media/avatars/*
+!/private-media/avatars/.htaccess
+/private-media/drawings/*
+!/private-media/drawings/.htaccess

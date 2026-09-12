@@ -1,6 +1,9 @@
 <?php
 declare(strict_types=1);
 
+require_once dirname(__DIR__, 2) . '/includes/config.php';
+require_once dirname(__DIR__, 2) . '/includes/private_media_storage.php';
+
 const STUDENT_AVATAR_MAX_SOURCE_BYTES = 5 * 1024 * 1024;
 const STUDENT_AVATAR_MIN_DIMENSION = 32;
 const STUDENT_AVATAR_MAX_DIMENSION = 4096;
@@ -15,7 +18,7 @@ final class StudentAvatarStorageException extends RuntimeException
 
 function studentAvatarStorageDirectory(): string
 {
-    $configuredDirectory = getenv('MINDCHECK_AVATAR_STORAGE_DIR');
+    $configuredDirectory = mindcheckConfigValue('MINDCHECK_AVATAR_STORAGE_DIR');
     if (!is_string($configuredDirectory) || trim($configuredDirectory) === '' || str_contains($configuredDirectory, "\0")) {
         throw new StudentAvatarStorageException('Avatar storage is unavailable.');
     }
@@ -25,16 +28,24 @@ function studentAvatarStorageDirectory(): string
         throw new StudentAvatarStorageException('Avatar storage is unavailable.');
     }
 
+    $storageIsWithinWebRoot = false;
     $documentRoot = $_SERVER['DOCUMENT_ROOT'] ?? null;
     if (is_string($documentRoot) && trim($documentRoot) !== '') {
         $resolvedDocumentRoot = realpath($documentRoot);
         if ($resolvedDocumentRoot !== false && studentAvatarPathIsWithin($storageDirectory, $resolvedDocumentRoot)) {
-            throw new StudentAvatarStorageException('Avatar storage is unavailable.');
+            $storageIsWithinWebRoot = true;
         }
     }
 
     $projectRoot = realpath(dirname(__DIR__, 2));
     if ($projectRoot !== false && studentAvatarPathIsWithin($storageDirectory, $projectRoot)) {
+        $storageIsWithinWebRoot = true;
+    }
+
+    if (
+        $storageIsWithinWebRoot
+        && !mindcheckProtectedMediaStorageIsApproved($storageDirectory, 'avatars')
+    ) {
         throw new StudentAvatarStorageException('Avatar storage is unavailable.');
     }
 
