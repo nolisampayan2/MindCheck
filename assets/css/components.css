@@ -788,6 +788,15 @@ footer {
   position: relative;
 }
 
+.features,
+.how-it-works,
+.about,
+.feedback,
+.faq,
+.contact {
+  overflow-x: clip;
+}
+
 .features > *,
 .about-container,
 .feedback > *,
