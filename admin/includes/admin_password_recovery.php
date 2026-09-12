@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+require_once dirname(__DIR__, 2) . '/includes/config.php';
 require_once __DIR__ . '/admin_session.php';
 require_once __DIR__ . '/admin_accounts.php';
 
@@ -58,8 +59,8 @@ function normalizeAdminPasswordRecoveryEmail(mixed $input): string
 /** @return array{email_pepper:string,ip_pepper:string} */
 function adminPasswordRecoverySecurityConfiguration(): array
 {
-    $emailPepper = getenv('MINDCHECK_ADMIN_RECOVERY_EMAIL_PEPPER');
-    $ipPepper = getenv('MINDCHECK_ADMIN_RECOVERY_IP_PEPPER');
+    $emailPepper = mindcheckConfigValue('MINDCHECK_ADMIN_RECOVERY_EMAIL_PEPPER');
+    $ipPepper = mindcheckConfigValue('MINDCHECK_ADMIN_RECOVERY_IP_PEPPER');
 
     if (!is_string($emailPepper) || strlen($emailPepper) < 32
         || !is_string($ipPepper) || strlen($ipPepper) < 32

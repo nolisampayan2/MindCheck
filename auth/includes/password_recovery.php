@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+require_once dirname(__DIR__, 2) . '/includes/config.php';
 require_once __DIR__ . '/remember_me.php';
 require_once __DIR__ . '/password_policy.php';
 
@@ -66,7 +67,7 @@ function normalizePasswordRecoveryEmail(mixed $input): string
 
 function passwordRecoveryPepper(): string
 {
-    $pepper = getenv('MINDCHECK_PASSWORD_RECOVERY_PEPPER');
+    $pepper = mindcheckConfigValue('MINDCHECK_PASSWORD_RECOVERY_PEPPER');
     if (!is_string($pepper) || strlen($pepper) < 32) {
         throw new PasswordRecoveryException('Password recovery is not configured.');
     }
@@ -81,7 +82,7 @@ function passwordRecoveryEmailFingerprint(string $normalizedEmail): string
 
 function passwordRecoveryIpPepper(): string
 {
-    $pepper = getenv('MINDCHECK_PASSWORD_RECOVERY_IP_PEPPER');
+    $pepper = mindcheckConfigValue('MINDCHECK_PASSWORD_RECOVERY_IP_PEPPER');
     if (!is_string($pepper) || strlen($pepper) < 32) {
         throw new PasswordRecoveryException('Password recovery is not configured.');
     }

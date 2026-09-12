@@ -1,17 +1,19 @@
 <?php
 declare(strict_types=1);
 
-$applicationEnvironment = getenv('MINDCHECK_APP_ENV');
+require_once dirname(__DIR__) . '/includes/config.php';
+
+$applicationEnvironment = mindcheckConfigValue('MINDCHECK_APP_ENV');
 $applicationEnvironment = is_string($applicationEnvironment)
     ? strtolower(trim($applicationEnvironment))
     : '';
 $isLocalDevelopment = $applicationEnvironment === 'development';
 
 $databaseConfiguration = [
-    'host' => getenv('MINDCHECK_DB_HOST'),
-    'name' => getenv('MINDCHECK_DB_NAME'),
-    'user' => getenv('MINDCHECK_DB_USER'),
-    'password' => getenv('MINDCHECK_DB_PASSWORD'),
+    'host' => mindcheckConfigValue('MINDCHECK_DB_HOST'),
+    'name' => mindcheckConfigValue('MINDCHECK_DB_NAME'),
+    'user' => mindcheckConfigValue('MINDCHECK_DB_USER'),
+    'password' => mindcheckConfigValue('MINDCHECK_DB_PASSWORD'),
 ];
 
 if ($isLocalDevelopment) {

@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once dirname(__DIR__, 2) . '/includes/config.php';
+
 const MINDCHECK_RESEND_EMAIL_ENDPOINT = 'https://api.resend.com/emails';
 const MINDCHECK_RESEND_CONNECT_TIMEOUT_SECONDS = 5;
 const MINDCHECK_RESEND_TOTAL_TIMEOUT_SECONDS = 15;
@@ -31,7 +33,7 @@ final class ResendRecoveryMailerConfigurationException extends RuntimeException
  */
 function resendRecoveryEmailEnabled(): bool
 {
-    $raw = getenv('MINDCHECK_EMAIL_RECOVERY_ENABLED');
+    $raw = mindcheckConfigValue('MINDCHECK_EMAIL_RECOVERY_ENABLED');
     if (!is_string($raw)) {
         return false;
     }
@@ -63,9 +65,9 @@ function resendRecoveryConfiguration(): array
         throw new ResendRecoveryMailerConfigurationException('Recovery email delivery is unavailable.');
     }
 
-    $apiKey = getenv('MINDCHECK_RESEND_API_KEY');
-    $from = getenv('MINDCHECK_RESEND_FROM');
-    $replyTo = getenv('MINDCHECK_RESEND_REPLY_TO');
+    $apiKey = mindcheckConfigValue('MINDCHECK_RESEND_API_KEY');
+    $from = mindcheckConfigValue('MINDCHECK_RESEND_FROM');
+    $replyTo = mindcheckConfigValue('MINDCHECK_RESEND_REPLY_TO');
 
     if (
         !is_string($apiKey)

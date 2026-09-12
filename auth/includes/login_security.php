@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once dirname(__DIR__, 2) . '/includes/config.php';
+
 const LOGIN_CSRF_SESSION_KEY = 'student_login_csrf';
 const LOGIN_THROTTLE_WINDOW_MINUTES = 15;
 const LOGIN_PAIR_FAILURE_LIMIT = 5;
@@ -35,8 +37,8 @@ function validateStudentLoginCsrf(mixed $submittedToken): bool
 /** @return array{email_pepper:string,ip_pepper:string} */
 function studentLoginSecurityConfiguration(): array
 {
-    $emailPepper = getenv('MINDCHECK_LOGIN_EMAIL_PEPPER');
-    $ipPepper = getenv('MINDCHECK_LOGIN_IP_PEPPER');
+    $emailPepper = mindcheckConfigValue('MINDCHECK_LOGIN_EMAIL_PEPPER');
+    $ipPepper = mindcheckConfigValue('MINDCHECK_LOGIN_IP_PEPPER');
 
     if (
         !is_string($emailPepper)

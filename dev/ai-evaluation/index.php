@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once dirname(__DIR__, 2) . '/includes/config.php';
 require __DIR__.'/lib.php';
 enforceDevelopmentIsolation();
 $originalCases = require __DIR__.'/cases.php';
@@ -7,7 +8,7 @@ $blindCases = require __DIR__.'/blind_cases.php';
 $cases = [];
 foreach ($originalCases as $case) { $case['set'] = 'original'; $cases[] = $case; }
 foreach ($blindCases as $case) { $case['set'] = 'blind'; $cases[] = $case; }
-$configured = trim((string)getenv('MINDCHECK_GROQ_API_KEY')) !== '';
+$configured = trim((string)mindcheckConfigValue('MINDCHECK_GROQ_API_KEY')) !== '';
 ?><!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MindCheck AI Evaluation</title><link rel="stylesheet" href="style.css"></head>
 <body><main><header><p class="eyebrow">DEVELOPMENT ONLY · ISOLATED HARNESS</p><h1>MindCheck AI Evaluation</h1><p>Groq · <?=htmlspecialchars(GROQ_MODEL)?> · strict JSON Schema</p></header>
 <?php if(!$configured):?><div class="notice">Groq is not configured. Set <code>MINDCHECK_GROQ_API_KEY</code> in the local Apache environment, then restart Apache. Never paste the key into this page or chat.</div><?php endif;?>

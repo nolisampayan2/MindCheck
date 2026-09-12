@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once dirname(__DIR__, 2) . '/includes/config.php';
+
 const ADMIN_SESSION_NAME = 'MINDCHECK_ADMIN_SESSION';
 const ADMIN_IDLE_TIMEOUT_SECONDS = 30 * 60;
 const ADMIN_ABSOLUTE_TIMEOUT_SECONDS = 8 * 60 * 60;
@@ -20,6 +22,11 @@ function adminUrl(string $path = ''): string
     return adminBasePath() . ($path === '' ? '' : '/' . ltrim($path, '/'));
 }
 
+function adminApplicationBasePath(): string
+{
+    return rtrim(dirname(adminUrl()), '/\\');
+}
+
 function adminRequestUsesHttps(): bool
 {
     return isset($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off';
@@ -27,7 +34,7 @@ function adminRequestUsesHttps(): bool
 
 function adminCookieSecure(): bool
 {
-    $configured = getenv('MINDCHECK_ADMIN_COOKIE_SECURE');
+    $configured = mindcheckConfigValue('MINDCHECK_ADMIN_COOKIE_SECURE');
 
     if (is_string($configured) && trim($configured) !== '') {
         $normalized = strtolower(trim($configured));
@@ -43,7 +50,7 @@ function adminCookieSecure(): bool
         exit('MindCheck is temporarily unavailable.');
     }
 
-    $environment = getenv('MINDCHECK_APP_ENV');
+    $environment = mindcheckConfigValue('MINDCHECK_APP_ENV');
     if (is_string($environment) && strtolower(trim($environment)) === 'production') {
         return true;
     }

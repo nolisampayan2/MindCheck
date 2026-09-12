@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once dirname(__DIR__, 2) . '/includes/config.php';
+
 const JOURNAL_AI_MODEL = 'openai/gpt-oss-20b';
 const JOURNAL_AI_PROMPT_VERSION = 'phase1-v1';
 const JOURNAL_AI_ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions';
@@ -28,7 +30,7 @@ PROMPT;
 
 function isJournalAiEnabled(): bool
 {
-    $value = getenv('MINDCHECK_AI_ENABLED');
+    $value = mindcheckConfigValue('MINDCHECK_AI_ENABLED');
     if ($value === false) {
         return false;
     }
@@ -88,7 +90,7 @@ function analyzeJournalText(string $journalText): array
         return journalAiFailure('AI_DISABLED');
     }
 
-    $apiKey = getenv('MINDCHECK_GROQ_API_KEY');
+    $apiKey = mindcheckConfigValue('MINDCHECK_GROQ_API_KEY');
     if ($apiKey === false || trim($apiKey) === '') {
         return journalAiFailure('NOT_CONFIGURED');
     }

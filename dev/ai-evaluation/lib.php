@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once dirname(__DIR__, 2) . '/includes/config.php';
+
 const GROQ_MODEL = 'openai/gpt-oss-20b';
 const GROQ_ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions';
 const ALLOWED_EMOTIONS = ['Happy', 'Sad', 'Anxious', 'Angry', 'Calm', 'Neutral'];
@@ -24,7 +26,7 @@ final class EvaluationException extends RuntimeException
 
 function enforceDevelopmentIsolation(): void
 {
-    if (getenv('MINDCHECK_APP_ENV') !== 'development') {
+    if (mindcheckConfigValue('MINDCHECK_APP_ENV') !== 'development') {
         http_response_code(404);
         exit('Not found.');
     }
@@ -54,7 +56,7 @@ function validateAiOutput(mixed $value): array
 
 function callGroq(string $journal): array
 {
-    $key = getenv('MINDCHECK_GROQ_API_KEY');
+    $key = mindcheckConfigValue('MINDCHECK_GROQ_API_KEY');
     if ($key === false || trim($key) === '') throw new RuntimeException('Groq is not configured. Set MINDCHECK_GROQ_API_KEY in the local Apache environment and restart Apache.');
     if (!function_exists('curl_init')) throw new RuntimeException('The PHP cURL extension is required for this development harness.');
     $schema = ['type'=>'object','properties'=>[

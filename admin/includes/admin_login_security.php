@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once dirname(__DIR__, 2) . '/includes/config.php';
+
 const ADMIN_LOGIN_THROTTLE_WINDOW_MINUTES = 15;
 const ADMIN_LOGIN_PAIR_FAILURE_LIMIT = 5;
 const ADMIN_LOGIN_EMAIL_FAILURE_LIMIT = 10;
@@ -11,8 +13,8 @@ const ADMIN_LOGIN_ATTEMPT_CLEANUP_LIMIT = 500;
 /** @return array{email_pepper:string,ip_pepper:string} */
 function adminLoginSecurityConfiguration(): array
 {
-    $emailPepper = getenv('MINDCHECK_ADMIN_LOGIN_EMAIL_PEPPER');
-    $ipPepper = getenv('MINDCHECK_ADMIN_LOGIN_IP_PEPPER');
+    $emailPepper = mindcheckConfigValue('MINDCHECK_ADMIN_LOGIN_EMAIL_PEPPER');
+    $ipPepper = mindcheckConfigValue('MINDCHECK_ADMIN_LOGIN_IP_PEPPER');
 
     if (
         !is_string($emailPepper)

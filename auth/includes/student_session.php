@@ -1,11 +1,13 @@
 <?php
 declare(strict_types=1);
 
+require_once dirname(__DIR__, 2) . '/includes/config.php';
+
 const STUDENT_LOGOUT_CSRF_SESSION_KEY = 'student_logout_csrf_token';
 
 function mindCheckEnvironment(): string
 {
-    $environment = getenv('MINDCHECK_APP_ENV');
+    $environment = mindcheckConfigValue('MINDCHECK_APP_ENV');
 
     return is_string($environment) ? strtolower(trim($environment)) : '';
 }
@@ -19,7 +21,7 @@ function studentRequestUsesDirectHttps(): bool
 
 function studentCookieSecure(): bool
 {
-    $configured = getenv('MINDCHECK_COOKIE_SECURE');
+    $configured = mindcheckConfigValue('MINDCHECK_COOKIE_SECURE');
 
     if (is_string($configured) && trim($configured) !== '') {
         $normalized = strtolower(trim($configured));
