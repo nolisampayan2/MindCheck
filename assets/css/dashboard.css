@@ -2154,6 +2154,7 @@ body {
   align-items: center;
   gap: 6px;
   align-self: flex-start;
+  color: var(--dashboard-forest-deep);
 }
 
 .thought-tag-icon {
@@ -2171,7 +2172,7 @@ body {
 }
 
 .thought-card > p:last-child {
-  color: var(--dashboard-muted);
+  color: #465a53;
 }
 
 .dashboard-navbar a:focus-visible,
