@@ -12,10 +12,10 @@ $activityCounts = array_values(array_filter(
     array_column($analytics['activity_trend'], 'count'),
     'is_int'
 ));
-$maxActivityCount = max(1, ...$activityCounts);
+$maxActivityCount = max([1, ...$activityCounts]);
 $adminName = (string)$_SESSION['admin_name'];
 $adminInitial = mb_strtoupper(mb_substr($adminName, 0, 1, 'UTF-8'), 'UTF-8');
-$appBasePath = dirname(adminUrl());
+$appBasePath = adminApplicationBasePath();
 $emotionClassNames = [
     'Happy' => 'happy',
     'Sad' => 'sad',

@@ -61,7 +61,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $csrfToken = $enabled ? adminPasswordRecoveryCsrfToken('request') : '';
-$appBasePath = dirname(adminUrl());
+$appBasePath = adminApplicationBasePath();
 ?>
 <!DOCTYPE html>
 <html lang="en">

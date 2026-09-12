@@ -16,7 +16,7 @@ $messages = [
 $message = $messages[$messageKey] ?? '';
 $adminName = (string)$_SESSION['admin_name'];
 $adminInitial = mb_strtoupper(mb_substr($adminName, 0, 1, 'UTF-8'), 'UTF-8');
-$appBasePath = dirname(adminUrl());
+$appBasePath = adminApplicationBasePath();
 ?>
 <!DOCTYPE html>
 <html lang="en">

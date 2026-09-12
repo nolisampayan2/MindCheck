@@ -82,7 +82,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $isEditing = $announcementId !== null;
-$appBasePath = dirname(adminUrl());
+$appBasePath = adminApplicationBasePath();
 $adminName = (string)$_SESSION['admin_name'];
 $adminInitial = mb_strtoupper(mb_substr($adminName, 0, 1, 'UTF-8'), 'UTF-8');
 ?>

@@ -15,7 +15,7 @@ $userList = fetchAdminUsers(
 );
 $adminName = (string)$_SESSION['admin_name'];
 $adminInitial = mb_strtoupper(mb_substr($adminName, 0, 1, 'UTF-8'), 'UTF-8');
-$appBasePath = dirname(adminUrl());
+$appBasePath = adminApplicationBasePath();
 
 function adminUsersPageUrl(int $page, string $search, string $gender): string
 {

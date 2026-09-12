@@ -76,7 +76,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $adminInitial = mb_strtoupper(mb_substr((string)$admin['full_name'], 0, 1, 'UTF-8'), 'UTF-8');
 $adminName = (string)$admin['full_name'];
-$appBasePath = dirname(adminUrl());
+$appBasePath = adminApplicationBasePath();
 ?>
 <!DOCTYPE html>
 <html lang="en">

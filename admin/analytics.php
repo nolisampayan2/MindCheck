@@ -11,13 +11,13 @@ $analytics = fetchAdminAnalytics($conn, $selectedPeriod);
 $periods = adminAnalyticsPeriods();
 $adminName = (string)$_SESSION['admin_name'];
 $adminInitial = mb_strtoupper(mb_substr($adminName, 0, 1, 'UTF-8'), 'UTF-8');
-$appBasePath = dirname(adminUrl());
+$appBasePath = adminApplicationBasePath();
 $emotionBuckets = $analytics['emotions']['displayable_buckets'];
 $visibleActivityCounts = array_values(array_filter(
     array_column($analytics['activity_trend'], 'count'),
     'is_int'
 ));
-$maxActivityCount = max(1, ...$visibleActivityCounts);
+$maxActivityCount = max([1, ...$visibleActivityCounts]);
 $emotionClassNames = [
     'Happy' => 'happy',
     'Sad' => 'sad',

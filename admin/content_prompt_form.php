@@ -43,7 +43,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $isEditing = $promptId !== null;
-$appBasePath=dirname(adminUrl()); $adminName=(string)$_SESSION['admin_name']; $adminInitial=mb_strtoupper(mb_substr($adminName,0,1,'UTF-8'),'UTF-8');
+$appBasePath=adminApplicationBasePath(); $adminName=(string)$_SESSION['admin_name']; $adminInitial=mb_strtoupper(mb_substr($adminName,0,1,'UTF-8'),'UTF-8');
 ?>
 <!DOCTYPE html>
 <html lang="en">
