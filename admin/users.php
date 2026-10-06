@@ -65,6 +65,7 @@ function adminUsersPageUrl(int $page, string $search, string $gender): string
             <a class="nav-item" href="<?= htmlspecialchars(adminUrl('analytics.php'), ENT_QUOTES, 'UTF-8') ?>">
                 <span class="nav-icon" aria-hidden="true">⌁</span><span>Analytics</span>
             </a>
+            <a class="nav-item" href="<?= htmlspecialchars(adminUrl('feedback.php'), ENT_QUOTES, 'UTF-8') ?>"><span class="nav-icon" aria-hidden="true">&#9993;</span><span>Feedback</span></a>
             <a class="nav-item" href="<?= htmlspecialchars(adminUrl('announcements.php'), ENT_QUOTES, 'UTF-8') ?>">
                 <span class="nav-icon" aria-hidden="true">◇</span><span>Announcements</span>
             </a>
