@@ -25,6 +25,26 @@ $showCreatedNotice = ($_SESSION['admin_test_journal_created_id'] ?? null) === $j
 unset($_SESSION['admin_test_journal_created_id']);
 $csrfToken = adminCsrfToken();
 $storedTheme = in_array($journal['theme'], adminTestJournalThemes(), true) ? (string)$journal['theme'] : 'default';
+$analysisStatus = in_array(
+    $journal['ai_analysis_status'] ?? null,
+    ['not_analyzed', 'pending', 'complete', 'failed', 'disabled'],
+    true
+) ? (string)$journal['ai_analysis_status'] : 'not_analyzed';
+$hasCompleteAnalysis = $analysisStatus === 'complete'
+    && in_array($journal['ai_emotion'] ?? null, ['Happy', 'Sad', 'Anxious', 'Angry', 'Calm', 'Neutral'], true)
+    && is_string($journal['ai_summary'] ?? null)
+    && trim((string)$journal['ai_summary']) !== ''
+    && is_string($journal['ai_reflection'] ?? null)
+    && trim((string)$journal['ai_reflection']) !== '';
+if ($analysisStatus === 'complete' && !$hasCompleteAnalysis) {
+    $analysisStatus = 'failed';
+}
+$analysisMessage = match ($analysisStatus) {
+    'failed' => 'AI analysis could not be completed for this test journal.',
+    'disabled' => 'AI analysis is currently disabled for Testing Mode.',
+    'pending' => 'AI analysis did not finish. This page will not retry it automatically.',
+    default => 'AI analysis has not been run for this test journal.',
+};
 $createdAt = new DateTimeImmutable((string)$journal['created_at']);
 $expiresAt = new DateTimeImmutable((string)$journal['expires_at']);
 $adminName = (string)$admin['full_name'];
@@ -55,7 +75,19 @@ $appBasePath = adminApplicationBasePath();
         <header><p class="testing-eyebrow">Reflection prompt</p><h1><?= htmlspecialchars((string)$journal['prompt_text'], ENT_QUOTES, 'UTF-8') ?></h1><div class="testing-view-meta"><span>Created <?= htmlspecialchars($createdAt->format('M j, Y · g:i A'), ENT_QUOTES, 'UTF-8') ?></span><span>Expires <?= htmlspecialchars($expiresAt->format('M j, Y · g:i A'), ENT_QUOTES, 'UTF-8') ?></span></div></header>
         <div class="testing-journal-text"><?= nl2br(htmlspecialchars((string)$journal['journal_text'], ENT_QUOTES, 'UTF-8')) ?></div>
     </article>
-    <section class="testing-ai-placeholder" aria-labelledby="analysis-heading"><div><p class="testing-eyebrow">Analysis status</p><h2 id="analysis-heading">AI analysis not run yet</h2><p>Emotion, summary, and supportive reflection will be available in the next Testing Mode stage.</p></div><span>Not analyzed</span></section>
+    <section class="testing-ai-panel" data-analysis-status="<?= htmlspecialchars($analysisStatus, ENT_QUOTES, 'UTF-8') ?>" aria-labelledby="analysis-heading">
+        <div class="testing-ai-heading"><div><p class="testing-eyebrow">AI journal analysis</p><h2 id="analysis-heading"><?= $hasCompleteAnalysis ? 'Reflection insights' : 'Analysis status' ?></h2></div><span><?= htmlspecialchars(ucfirst(str_replace('_', ' ', $analysisStatus)), ENT_QUOTES, 'UTF-8') ?></span></div>
+        <?php if ($hasCompleteAnalysis): ?>
+            <div class="testing-ai-results">
+                <article><h3>Emotion</h3><p class="testing-ai-emotion"><?= htmlspecialchars((string)$journal['ai_emotion'], ENT_QUOTES, 'UTF-8') ?></p></article>
+                <article><h3>Summary</h3><p><?= htmlspecialchars((string)$journal['ai_summary'], ENT_QUOTES, 'UTF-8') ?></p></article>
+                <article><h3>Supportive Reflection</h3><p><?= htmlspecialchars((string)$journal['ai_reflection'], ENT_QUOTES, 'UTF-8') ?></p></article>
+            </div>
+            <p class="testing-ai-disclaimer"><strong>AI-generated insight:</strong> This analysis may be inaccurate and is intended only for general emotional support and self-reflection. It is not a medical diagnosis or clinical assessment.</p>
+        <?php else: ?>
+            <p class="testing-ai-state-message"><?= htmlspecialchars($analysisMessage, ENT_QUOTES, 'UTF-8') ?></p>
+        <?php endif; ?>
+    </section>
 </main>
 </body>
 </html>

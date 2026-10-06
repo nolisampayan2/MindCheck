@@ -251,10 +251,12 @@ function fetchOwnedAdminTestJournal(mysqli $conn, array $admin, int $journalId):
 function fetchOwnedAdminTestJournals(
     mysqli $conn,
     array $admin,
-    int $limit = ADMIN_TEST_JOURNAL_DEFAULT_LIST_LIMIT
+    int $limit = ADMIN_TEST_JOURNAL_DEFAULT_LIST_LIMIT,
+    int $offset = 0
 ): array {
     $adminId = authenticatedAdminTestJournalOwnerId($admin);
     $boundedLimit = max(1, min(ADMIN_TEST_JOURNAL_MAX_LIST_LIMIT, $limit));
+    $boundedOffset = max(0, $offset);
     $statement = $conn->prepare(
         'SELECT id, admin_id, prompt_id, prompt_text, journal_text, theme,
                 local_mood, ai_emotion, ai_summary, ai_reflection,
@@ -263,14 +265,14 @@ function fetchOwnedAdminTestJournals(
          FROM admin_test_journal_entries
          WHERE admin_id = ? AND expires_at > NOW()
          ORDER BY created_at DESC, id DESC
-         LIMIT ?'
+         LIMIT ? OFFSET ?'
     );
     if ($statement === false) {
         throw new RuntimeException('The test journals could not be loaded.');
     }
 
     try {
-        $statement->bind_param('ii', $adminId, $boundedLimit);
+        $statement->bind_param('iii', $adminId, $boundedLimit, $boundedOffset);
         if (!$statement->execute()) {
             throw new RuntimeException('The test journals could not be loaded.');
         }
@@ -282,6 +284,31 @@ function fetchOwnedAdminTestJournals(
         }
 
         return $journals;
+    } finally {
+        $statement->close();
+    }
+}
+
+function countOwnedAdminTestJournals(mysqli $conn, array $admin): int
+{
+    $adminId = authenticatedAdminTestJournalOwnerId($admin);
+    $statement = $conn->prepare(
+        'SELECT COUNT(*) AS total
+         FROM admin_test_journal_entries
+         WHERE admin_id = ? AND expires_at > NOW()'
+    );
+    if ($statement === false) {
+        throw new RuntimeException('The test journals could not be counted.');
+    }
+
+    try {
+        $statement->bind_param('i', $adminId);
+        if (!$statement->execute()) {
+            throw new RuntimeException('The test journals could not be counted.');
+        }
+
+        $row = $statement->get_result()->fetch_assoc();
+        return is_array($row) ? max(0, (int)$row['total']) : 0;
     } finally {
         $statement->close();
     }

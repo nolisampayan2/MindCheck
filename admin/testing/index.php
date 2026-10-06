@@ -4,9 +4,11 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/includes/admin_auth_bootstrap.php';
 require_once dirname(__DIR__) . '/includes/admin_csrf.php';
 require_once dirname(__DIR__) . '/includes/admin_test_journals.php';
+require_once dirname(__DIR__) . '/includes/admin_test_journal_ai.php';
 require_once dirname(__DIR__, 2) . '/auth/includes/journal_prompts.php';
 
 const ADMIN_TEST_JOURNAL_NONCE_SESSION_KEY = 'admin_test_journal_submission_nonce';
+const ADMIN_TEST_JOURNAL_HISTORY_PAGE_SIZE = 5;
 
 function adminTestJournalSubmissionNonce(): string
 {
@@ -30,6 +32,21 @@ function adminTestJournalPreview(string $text): string
     return mb_strlen($text, 'UTF-8') > 150
         ? mb_substr($text, 0, 147, 'UTF-8') . '...'
         : $text;
+}
+
+function adminTestJournalHistoryPage(mixed $value): int
+{
+    if ($value === null || $value === '') {
+        return 1;
+    }
+    if (!is_scalar($value) || preg_match('/^[1-9][0-9]{0,8}$/D', (string)$value) !== 1) {
+        return 1;
+    }
+
+    $page = filter_var((string)$value, FILTER_VALIDATE_INT, [
+        'options' => ['min_range' => 1, 'max_range' => 999999999],
+    ]);
+    return $page === false ? 1 : $page;
 }
 
 $csrfToken = adminCsrfToken();
@@ -65,6 +82,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_POST['prompt_id'] ?? null
             );
             unset($_SESSION[ADMIN_TEST_JOURNAL_NONCE_SESSION_KEY]);
+            try {
+                analyzeOwnedAdminTestJournal($conn, $admin, $journalId);
+            } catch (Throwable) {
+                error_log('MindCheck Admin Testing Mode AI orchestration failed.');
+            }
             $_SESSION['admin_test_journal_created_id'] = $journalId;
             header('Location: ' . adminUrl('testing/view.php?id=' . $journalId), true, 303);
             exit;
@@ -87,8 +109,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $activePrompts = fetchActiveJournalPrompts($conn);
 $historyUnavailable = false;
+$requestedHistoryPage = adminTestJournalHistoryPage($_GET['page'] ?? null);
+$historyPage = 1;
+$historyTotalPages = 1;
 try {
-    $testJournals = fetchOwnedAdminTestJournals($conn, $admin);
+    $historyTotal = countOwnedAdminTestJournals($conn, $admin);
+    $historyTotalPages = max(1, (int)ceil($historyTotal / ADMIN_TEST_JOURNAL_HISTORY_PAGE_SIZE));
+    $historyPage = min($requestedHistoryPage, $historyTotalPages);
+    $historyOffset = ($historyPage - 1) * ADMIN_TEST_JOURNAL_HISTORY_PAGE_SIZE;
+    $testJournals = fetchOwnedAdminTestJournals(
+        $conn,
+        $admin,
+        ADMIN_TEST_JOURNAL_HISTORY_PAGE_SIZE,
+        $historyOffset
+    );
 } catch (Throwable) {
     error_log('MindCheck Admin Testing Mode history loading failed.');
     $testJournals = [];
@@ -98,6 +132,13 @@ try {
 $themeLabels = [
     'default' => 'Classic', 'calm' => 'Calm', 'ocean' => 'Ocean',
     'blossom' => 'Blossom', 'dark' => 'Dark', 'sunny' => 'Sunny',
+];
+$historyStatusLabels = [
+    'complete' => 'AI analysis complete',
+    'failed' => 'AI analysis unavailable',
+    'disabled' => 'AI analysis disabled',
+    'pending' => 'AI analysis pending',
+    'not_analyzed' => 'AI analysis not run yet',
 ];
 $adminName = (string)$admin['full_name'];
 $adminInitial = mb_strtoupper(mb_substr($adminName, 0, 1, 'UTF-8'), 'UTF-8');
@@ -186,15 +227,29 @@ $appBasePath = adminApplicationBasePath();
             <header class="testing-panel-heading"><p class="testing-eyebrow">Private test history</p><h2 id="history-heading">Your test journals</h2><p>Active entries expire seven days after creation.</p></header>
             <?php if ($historyUnavailable): ?><div class="testing-alert" role="alert"><p>Test-journal history is temporarily unavailable.</p></div><?php elseif ($testJournals === []): ?><div class="testing-empty"><strong>No active test journals yet.</strong><p>Your first isolated test entry will appear here.</p></div><?php else: ?>
                 <div class="testing-history-list">
-                    <?php foreach ($testJournals as $journal): $createdAt = new DateTimeImmutable((string)$journal['created_at']); $storedTheme = in_array($journal['theme'], array_keys($themeLabels), true) ? (string)$journal['theme'] : 'default'; ?>
+                    <?php foreach ($testJournals as $journal): $createdAt = new DateTimeImmutable((string)$journal['created_at']); $storedTheme = in_array($journal['theme'], array_keys($themeLabels), true) ? (string)$journal['theme'] : 'default'; $historyStatus = $historyStatusLabels[$journal['ai_analysis_status'] ?? ''] ?? $historyStatusLabels['not_analyzed']; ?>
                         <article class="testing-history-card" data-theme="<?= htmlspecialchars($storedTheme, ENT_QUOTES, 'UTF-8') ?>">
-                            <div class="testing-history-meta"><span><?= htmlspecialchars($createdAt->format('M j, Y · g:i A'), ENT_QUOTES, 'UTF-8') ?></span><span class="testing-status">AI analysis not run yet</span></div>
+                            <div class="testing-history-meta"><span><?= htmlspecialchars($createdAt->format('M j, Y · g:i A'), ENT_QUOTES, 'UTF-8') ?></span><span class="testing-status"><?= htmlspecialchars($historyStatus, ENT_QUOTES, 'UTF-8') ?></span></div>
                             <h3><?= htmlspecialchars((string)$journal['prompt_text'], ENT_QUOTES, 'UTF-8') ?></h3>
                             <p><?= nl2br(htmlspecialchars(adminTestJournalPreview((string)$journal['journal_text']), ENT_QUOTES, 'UTF-8')) ?></p>
                             <a href="<?= htmlspecialchars(adminUrl('testing/view.php?id=' . (int)$journal['id']), ENT_QUOTES, 'UTF-8') ?>">View test journal <span aria-hidden="true">&#8594;</span></a>
                         </article>
                     <?php endforeach; ?>
                 </div>
+                <?php if ($historyTotalPages > 1): ?>
+                    <nav class="testing-pagination" aria-label="Test journal history pages">
+                        <?php if ($historyPage > 1): ?><a href="<?= htmlspecialchars(adminUrl('testing/index.php?page=' . ($historyPage - 1)), ENT_QUOTES, 'UTF-8') ?>" rel="prev">Previous</a><?php endif; ?>
+                        <div class="testing-pagination-pages">
+                            <?php $pageStart = max(1, $historyPage - 2); $pageEnd = min($historyTotalPages, $historyPage + 2); ?>
+                            <?php if ($pageStart > 1): ?><a href="<?= htmlspecialchars(adminUrl('testing/index.php?page=1'), ENT_QUOTES, 'UTF-8') ?>">1</a><?php if ($pageStart > 2): ?><span aria-hidden="true">&hellip;</span><?php endif; ?><?php endif; ?>
+                            <?php for ($pageNumber = $pageStart; $pageNumber <= $pageEnd; $pageNumber++): ?>
+                                <a href="<?= htmlspecialchars(adminUrl('testing/index.php?page=' . $pageNumber), ENT_QUOTES, 'UTF-8') ?>"<?= $pageNumber === $historyPage ? ' class="is-current" aria-current="page"' : '' ?>><?= $pageNumber ?></a>
+                            <?php endfor; ?>
+                            <?php if ($pageEnd < $historyTotalPages): ?><?php if ($pageEnd < $historyTotalPages - 1): ?><span aria-hidden="true">&hellip;</span><?php endif; ?><a href="<?= htmlspecialchars(adminUrl('testing/index.php?page=' . $historyTotalPages), ENT_QUOTES, 'UTF-8') ?>"><?= $historyTotalPages ?></a><?php endif; ?>
+                        </div>
+                        <?php if ($historyPage < $historyTotalPages): ?><a href="<?= htmlspecialchars(adminUrl('testing/index.php?page=' . ($historyPage + 1)), ENT_QUOTES, 'UTF-8') ?>" rel="next">Next</a><?php endif; ?>
+                    </nav>
+                <?php endif; ?>
             <?php endif; ?>
         </section>
     </div>
