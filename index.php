@@ -1,3 +1,19 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/database/connection.php';
+require_once __DIR__ . '/includes/public_feedback.php';
+
+$publicFeedbackRating = normalizePublicFeedbackRating($_GET['rating'] ?? null);
+
+try {
+    $publicReviews = fetchPublicFeedback($conn, $publicFeedbackRating);
+} catch (Throwable $exception) {
+    error_log('MindCheck public feedback lookup failed.');
+    http_response_code(503);
+    exit('MindCheck is temporarily unavailable.');
+}
+?>
 <!doctype html>
 <html lang="en">
   <head>
@@ -243,82 +259,57 @@
         <div class="section-header">
           <span class="section-tag">💬 Student Feedback</span>
 
-          <h2>What Students Can Expect</h2>
+          <h2>What Students Say About MindCheck</h2>
 
           <p>
-            The following sample feedback demonstrates the supportive journaling
-            experience MindCheck is designed to provide for first-year college
-            students.
+            Read anonymous feedback shared with permission by MindCheck students.
           </p>
         </div>
 
-        <div class="testimonial-grid">
-          <!-- Card 1 -->
+        <nav class="feedback-filters" aria-label="Filter public student feedback by rating">
+          <?php foreach ([null, 5, 4, 3, 2, 1] as $ratingFilter): ?>
+            <?php
+            $isActiveFilter = $publicFeedbackRating === $ratingFilter;
+            $filterLabel = $ratingFilter === null ? 'All' : $ratingFilter . ' stars';
+            $filterHref = $ratingFilter === null ? 'index.php#feedback' : '?rating=' . $ratingFilter . '#feedback';
+            ?>
+            <a class="feedback-filter<?= $isActiveFilter ? ' is-active' : '' ?>" href="<?= htmlspecialchars($filterHref, ENT_QUOTES, 'UTF-8') ?>"<?= $isActiveFilter ? ' aria-current="page"' : '' ?>><?= htmlspecialchars($filterLabel, ENT_QUOTES, 'UTF-8') ?></a>
+          <?php endforeach; ?>
+        </nav>
 
-          <div class="testimonial-card">
-            <div class="stars">⭐⭐⭐⭐⭐</div>
-
-            <p>
-              "The guided prompts make it much easier to express my thoughts and
-              reflect on my emotions."
-            </p>
-
-            <div class="user">
-              <div class="avatar">👤</div>
-
-              <div>
-                <h4>Sample Student</h4>
-                <span>First-Year Student</span>
-              </div>
-            </div>
+        <?php if ($publicReviews === []): ?>
+          <div class="feedback-empty" role="status">
+            <p><?= $publicFeedbackRating === null
+              ? 'No public student reviews are available yet.'
+              : 'No ' . $publicFeedbackRating . '-star public reviews are available yet.' ?></p>
+            <?php if ($publicFeedbackRating !== null): ?><a href="index.php#feedback">View all reviews</a><?php endif; ?>
           </div>
+        <?php else: ?>
+          <div class="testimonial-grid">
+            <?php foreach ($publicReviews as $review): ?>
+              <article class="testimonial-card">
+                <div class="stars" aria-label="Rated <?= $review['rating'] ?> out of 5">
+                  <span aria-hidden="true">
+                    <?php for ($star = 1; $star <= 5; $star++): ?>
+                      <?php if ($star <= $review['rating']): ?>
+                        <svg class="review-star review-star--filled" viewBox="0 0 16 16" focusable="false"><path d="M3.612 15.443c-.396.228-.873-.118-.768-.562l.83-3.73-2.852-2.54c-.329-.293-.158-.835.283-.884l3.898-.431 1.552-3.506c.197-.445.829-.445 1.026 0l1.552 3.506 3.898.431c.441.049.612.591.283.884l-2.852 2.54.83 3.73c.105.444-.372.79-.768.562L8 13.187l-3.388 2.256z"/></svg>
+                      <?php else: ?>
+                        <svg class="review-star review-star--outline" viewBox="0 0 16 16" focusable="false"><path d="M2.866 14.85c-.078.444.389.791.784.593L8 13.187l4.35 2.256c.395.198.862-.149.784-.592l-.83-4.73 3.523-3.356c.329-.314.158-.888-.283-.95l-4.898-.696L8.465.792a.513.513 0 0 0-.93 0L5.354 5.12l-4.898.696c-.441.062-.612.636-.283.95l3.523 3.356-.83 4.73zm4.905-2.767-3.686 1.912.704-4.012L1.8 7.138l4.13-.587L8 2.446l2.07 4.105 4.13.587-2.989 2.845.704 4.012L8.23 12.083a.513.513 0 0 0-.461 0z"/></svg>
+                      <?php endif; ?>
+                    <?php endfor; ?>
+                  </span>
+                </div>
 
-          <!-- Card 2 -->
+                <p><?= nl2br(htmlspecialchars($review['feedback_text'], ENT_QUOTES, 'UTF-8')) ?></p>
 
-          <div class="testimonial-card">
-            <div class="stars">⭐⭐⭐⭐⭐</div>
-
-            <p>
-              "The interface is clean, simple, and makes journaling feel
-              comfortable every day."
-            </p>
-
-            <div class="user">
-              <div class="avatar">👤</div>
-
-              <div>
-                <h4>Sample Student</h4>
-                <span>First-Year Student</span>
-              </div>
-            </div>
+                <div class="user">
+                  <div class="avatar" aria-hidden="true">&#128100;</div>
+                  <div><h4>MindCheck Student</h4><span>Student Feedback</span></div>
+                </div>
+              </article>
+            <?php endforeach; ?>
           </div>
-
-          <!-- Card 3 -->
-
-          <div class="testimonial-card">
-            <div class="stars">⭐⭐⭐⭐⭐</div>
-
-            <p>
-              "Seeing emotional trends encourages healthy habits and regular
-              self-reflection."
-            </p>
-
-            <div class="user">
-              <div class="avatar">👤</div>
-
-              <div>
-                <h4>Sample Student</h4>
-                <span>First-Year Student</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <p class="feedback-note">
-          The student feedback shown above is provided as sample content to
-          demonstrate the First-Year Student experience and does not represent
-          actual student responses.
-        </p>
+        <?php endif; ?>
       </div>
     </section>
     <!-- ==========================

@@ -339,9 +339,21 @@
   .container,
   .section-title,
   .section-header,
+  .feedback-filters,
   .testimonial-grid,
   .faq-container {
     width: calc(100% - 40px);
+  }
+
+  .feedback-filters {
+    margin-right: auto;
+    margin-left: auto;
+  }
+
+  .feedback-filter {
+    flex: 1 1 calc(33.333% - 10px);
+    padding-right: 12px;
+    padding-left: 12px;
   }
 
   .feature-card,
@@ -381,6 +393,11 @@
     font-size: 1.35rem;
   }
 
+  .feedback-empty {
+    width: calc(100% - 40px);
+    padding: 28px 20px;
+  }
+
   .contact {
     padding-right: 20px;
     padding-left: 20px;
@@ -393,6 +410,12 @@
 
   footer {
     padding: 28px 20px;
+  }
+}
+
+@media (max-width: 360px) {
+  .feedback-filter {
+    flex-basis: calc(50% - 10px);
   }
 }
 

@@ -576,7 +576,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                     <!-- Back Home -->
                     <a
-                        href="../index.html"
+                        href="../index.php"
                         class="back-home">
 
                         ← Back to Home

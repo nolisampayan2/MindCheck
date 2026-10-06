@@ -517,6 +517,51 @@
   padding: 110px 0;
 }
 
+.feedback-filters {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 34px;
+}
+
+.feedback-filter {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 18px;
+  color: var(--primary-dark);
+  background: var(--surface);
+  border: 1px solid rgba(76, 117, 91, 0.22);
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    color var(--transition),
+    background-color var(--transition),
+    border-color var(--transition),
+    transform var(--transition);
+}
+
+.feedback-filter:hover {
+  transform: translateY(-2px);
+  border-color: var(--primary);
+}
+
+.feedback-filter.is-active {
+  color: white;
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.feedback-filter:focus-visible,
+.feedback-empty a:focus-visible {
+  outline: 3px solid var(--secondary);
+  outline-offset: 3px;
+}
+
 .testimonial-grid {
   display: flex;
   justify-content: center;
@@ -546,7 +591,26 @@
 .stars {
   font-size: 24px;
   margin-bottom: 26px;
-  letter-spacing: 2px;
+}
+
+.stars > span {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.review-star {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  fill: currentColor;
+}
+
+.review-star--filled {
+  color: #e1a72c;
+}
+
+.review-star--outline {
+  color: #9a7b3c;
 }
 
 .testimonial-card p {
@@ -554,6 +618,7 @@
   line-height: 1.8;
   font-size: 17px;
   margin-bottom: 32px;
+  overflow-wrap: anywhere;
 }
 
 .user {
@@ -592,12 +657,40 @@
   font-size: 14px;
 }
 
-.feedback-note {
-  margin-top: 45px;
+.feedback-empty {
+  width: min(100% - 40px, 760px);
+  min-height: 180px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 14px;
+  margin: 55px auto 0;
+  padding: 32px;
+  background: var(--surface);
+  border: 1px dashed rgba(76, 117, 91, 0.3);
+  border-radius: 25px;
   text-align: center;
-  font-size: 15px;
+  box-shadow: var(--shadow);
+}
+
+.feedback-empty p {
+  margin: 0;
   color: var(--text-light);
-  font-style: italic;
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+.feedback-empty a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 10px 18px;
+  color: white;
+  background: var(--primary);
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
 }
 
 /* ==========================

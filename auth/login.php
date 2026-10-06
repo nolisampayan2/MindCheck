@@ -360,7 +360,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     </p>
 
                     <!-- Back Home -->
-                    <a href="../index.html" class="back-home">
+                    <a href="../index.php" class="back-home">
                         ← Back to Home
                     </a>
 
