@@ -55,6 +55,15 @@ $journalText = '';
 $selectedTheme = 'calm';
 $selectedPromptId = null;
 $formErrors = [];
+$showDeletedNotice = isset($_SESSION['admin_test_journal_deleted'])
+    && $_SESSION['admin_test_journal_deleted'] === true;
+unset($_SESSION['admin_test_journal_deleted']);
+
+try {
+    cleanupExpiredAdminTestJournals($conn, $admin);
+} catch (Throwable) {
+    error_log('MindCheck Admin Testing Mode owner-scoped expiry cleanup failed.');
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     requireValidAdminCsrf($_POST['csrf_token'] ?? null);
@@ -182,6 +191,7 @@ $appBasePath = adminApplicationBasePath();
         <span class="testing-mode-badge">TEST DATA</span>
     </section>
     <aside class="testing-isolation-notice"><span aria-hidden="true">&#128274;</span><p><strong>Separate from student records.</strong> Test journals created here are admin-owned, isolated from real student journals, and excluded from student analytics and reports.</p></aside>
+    <?php if ($showDeletedNotice): ?><div class="testing-success" role="status">Test journal deleted successfully.</div><?php endif; ?>
 
     <div class="testing-grid">
         <section class="testing-panel testing-compose" aria-labelledby="compose-heading">

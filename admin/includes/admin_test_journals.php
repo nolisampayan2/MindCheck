@@ -315,9 +315,7 @@ function countOwnedAdminTestJournals(mysqli $conn, array $admin): int
 }
 
 /**
- * Editing journal content invalidates any future stored analysis so stale AI
- * output can never be presented with changed text.
- *
+ * @return array{success:bool,changed:bool,analysis_required:bool,code:string}
  * @throws InvalidArgumentException when journal input or prompt selection is invalid.
  */
 function updateOwnedAdminTestJournal(
@@ -327,9 +325,9 @@ function updateOwnedAdminTestJournal(
     mixed $journalTextInput,
     mixed $themeInput,
     mixed $promptIdInput
-): bool {
+): array {
     if ($journalId < 1) {
-        return false;
+        return ['success' => false, 'changed' => false, 'analysis_required' => false, 'code' => 'NOT_FOUND'];
     }
 
     $adminId = authenticatedAdminTestJournalOwnerId($admin);
@@ -348,46 +346,79 @@ function updateOwnedAdminTestJournal(
         throw new InvalidArgumentException('That reflection prompt is no longer available.');
     }
 
+    $current = fetchOwnedAdminTestJournal($conn, $admin, $journalId);
+    if ($current === null) {
+        return ['success' => false, 'changed' => false, 'analysis_required' => false, 'code' => 'NOT_FOUND'];
+    }
+
     $journalText = $validation['journal_text'];
     $theme = $validation['theme'];
     $promptId = $prompt['prompt_id'];
     $promptText = $prompt['prompt_text'];
-    $statement = $conn->prepare(
-        "UPDATE admin_test_journal_entries
-         SET prompt_id = ?, prompt_text = ?, journal_text = ?, theme = ?,
-             local_mood = NULL,
-             ai_emotion = NULL, ai_summary = NULL, ai_reflection = NULL,
-             ai_analysis_status = 'not_analyzed', ai_error_code = NULL,
-             ai_analyzed_at = NULL, ai_model = NULL, ai_prompt_version = NULL,
-             updated_at = NOW()
-         WHERE id = ? AND admin_id = ? AND expires_at > NOW()"
-    );
+    $textChanged = $journalText !== (string)$current['journal_text'];
+    $metadataChanged = $promptId !== (int)$current['prompt_id']
+        || $promptText !== (string)$current['prompt_text']
+        || $theme !== (string)$current['theme'];
+
+    if (!$textChanged && !$metadataChanged) {
+        return ['success' => true, 'changed' => false, 'analysis_required' => false, 'code' => 'UNCHANGED'];
+    }
+
+    $oldJournalText = (string)$current['journal_text'];
+    $oldTheme = (string)$current['theme'];
+    $oldPromptId = $current['prompt_id'] === null ? null : (int)$current['prompt_id'];
+    $sql = $textChanged
+        ? "UPDATE admin_test_journal_entries
+           SET prompt_id = ?, prompt_text = ?, journal_text = ?, theme = ?,
+               local_mood = NULL,
+               ai_emotion = NULL, ai_summary = NULL, ai_reflection = NULL,
+               ai_analysis_status = 'not_analyzed', ai_error_code = NULL,
+               ai_analyzed_at = NULL, ai_model = NULL, ai_prompt_version = NULL,
+               updated_at = NOW()
+           WHERE id = ? AND admin_id = ? AND expires_at > NOW()
+           AND journal_text = ? AND theme = ? AND prompt_id <=> ?"
+        : "UPDATE admin_test_journal_entries
+           SET prompt_id = ?, prompt_text = ?, journal_text = ?, theme = ?,
+               updated_at = NOW()
+           WHERE id = ? AND admin_id = ? AND expires_at > NOW()
+           AND journal_text = ? AND theme = ? AND prompt_id <=> ?";
+    $statement = $conn->prepare($sql);
     if ($statement === false) {
         throw new RuntimeException('The test journal could not be updated.');
     }
 
     try {
         $statement->bind_param(
-            'isssii',
+            'isssiissi',
             $promptId,
             $promptText,
             $journalText,
             $theme,
             $journalId,
-            $adminId
+            $adminId,
+            $oldJournalText,
+            $oldTheme,
+            $oldPromptId
         );
         if (!$statement->execute()) {
             throw new RuntimeException('The test journal could not be updated.');
         }
 
         if ($statement->affected_rows === 1) {
-            return true;
+            return [
+                'success' => true,
+                'changed' => true,
+                'analysis_required' => $textChanged,
+                'code' => $textChanged ? 'TEXT_CHANGED' : 'METADATA_CHANGED',
+            ];
         }
     } finally {
         $statement->close();
     }
 
-    return fetchOwnedAdminTestJournal($conn, $admin, $journalId) !== null;
+    return fetchOwnedAdminTestJournal($conn, $admin, $journalId) === null
+        ? ['success' => false, 'changed' => false, 'analysis_required' => false, 'code' => 'NOT_FOUND']
+        : ['success' => false, 'changed' => false, 'analysis_required' => false, 'code' => 'CONFLICT'];
 }
 
 function deleteOwnedAdminTestJournal(mysqli $conn, array $admin, int $journalId): bool
@@ -398,7 +429,8 @@ function deleteOwnedAdminTestJournal(mysqli $conn, array $admin, int $journalId)
 
     $adminId = authenticatedAdminTestJournalOwnerId($admin);
     $statement = $conn->prepare(
-        'DELETE FROM admin_test_journal_entries WHERE id = ? AND admin_id = ?'
+        'DELETE FROM admin_test_journal_entries
+         WHERE id = ? AND admin_id = ? AND expires_at > NOW()'
     );
     if ($statement === false) {
         throw new RuntimeException('The test journal could not be deleted.');

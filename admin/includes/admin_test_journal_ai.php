@@ -149,19 +149,20 @@ function analyzeOwnedAdminTestJournal(mysqli $conn, array $admin, int $journalId
                  ai_analyzed_at = NOW(), ai_model = ?, ai_prompt_version = ?,
                  updated_at = NOW()
              WHERE id = ? AND admin_id = ? AND expires_at > NOW()
-             AND ai_analysis_status = 'pending'"
+             AND ai_analysis_status = 'pending' AND journal_text = ?"
         );
         if ($completeStatement !== false) {
             try {
                 $completeStatement->bind_param(
-                    'sssssii',
+                    'sssssiis',
                     $emotion,
                     $summary,
                     $reflection,
                     $model,
                     $promptVersion,
                     $journalId,
-                    $adminId
+                    $adminId,
+                    $journalText
                 );
                 if ($completeStatement->execute() && $completeStatement->affected_rows === 1) {
                     return ['status' => 'complete', 'analysis_attempted' => true];
@@ -182,17 +183,18 @@ function analyzeOwnedAdminTestJournal(mysqli $conn, array $admin, int $journalId
              ai_analyzed_at = NOW(), ai_model = ?, ai_prompt_version = ?,
              updated_at = NOW()
          WHERE id = ? AND admin_id = ? AND expires_at > NOW()
-         AND ai_analysis_status = 'pending'"
+         AND ai_analysis_status = 'pending' AND journal_text = ?"
     );
     if ($failedStatement !== false) {
         try {
             $failedStatement->bind_param(
-                'sssii',
+                'sssiis',
                 $errorCode,
                 $model,
                 $promptVersion,
                 $journalId,
-                $adminId
+                $adminId,
+                $journalText
             );
             if ($failedStatement->execute() && $failedStatement->affected_rows === 1) {
                 return ['status' => 'failed', 'analysis_attempted' => true];
