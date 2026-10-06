@@ -68,6 +68,8 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST" && isset($_SESSION["journal_edit_succe
 }
 
 require_once __DIR__ . "/../includes/journal_ai_service.php";
+require_once __DIR__ . "/../includes/journal_safety_service.php";
+require_once __DIR__ . "/../includes/journal_safety_lifecycle.php";
 /*MOOD DETECTION*/
 function detectMood($text)
 {
@@ -172,9 +174,18 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $mood = detectMood($submittedText);
         $aiEnabled = isJournalAiEnabled();
         $analysisStatus = $aiEnabled ? "pending" : "disabled";
+        $safetyEnabled = isJournalSafetyEnabled();
+        $safetyTextHash = journalSafetyTextHash($submittedText);
+        $safetyPendingEstablished = false;
         $editSaved = false;
+        $transactionStarted = false;
 
         try {
+            if (!$conn->begin_transaction()) {
+                throw new RuntimeException("Journal edit transaction could not be started.");
+            }
+            $transactionStarted = true;
+
             $update = $conn->prepare(
                 "UPDATE journal_entries
                  SET journal_text = ?,
@@ -187,33 +198,67 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                      ai_model = NULL,
                      ai_prompt_version = NULL,
                      updated_at = NOW()
-                 WHERE id = ?
-                 AND user_id = ?
-                 AND journal_text = ?"
+                  WHERE id = ?
+                  AND user_id = ?
+                  AND BINARY entry_type = 'text'
+                  AND BINARY journal_text = BINARY ?"
             );
 
-            if ($update !== false) {
-                $update->bind_param(
-                    "sssiis",
-                    $submittedText,
-                    $mood,
-                    $analysisStatus,
-                    $journal_id,
-                    $user_id,
-                    $previousText
-                );
-                $editSaved = $update->execute() && $update->affected_rows === 1;
-                $update->close();
+            if ($update === false) {
+                throw new RuntimeException("Journal edit could not be prepared.");
             }
+
+            $update->bind_param(
+                "sssiis",
+                $submittedText,
+                $mood,
+                $analysisStatus,
+                $journal_id,
+                $user_id,
+                $previousText
+            );
+            $updateExecuted = $update->execute();
+            $journalUpdated = $updateExecuted && $update->affected_rows === 1;
+            $update->close();
+
+            if (!$journalUpdated) {
+                throw new RuntimeException("Journal edit was stale or could not be saved.");
+            }
+
+            $safetyInitialization = establishJournalSafetyState(
+                $conn,
+                $journal_id,
+                $user_id,
+                $submittedText,
+                $safetyEnabled
+            );
+            if ($safetyInitialization["ok"] !== true) {
+                throw new RuntimeException("Safety state could not be reset.");
+            }
+
+            if (!$conn->commit()) {
+                throw new RuntimeException("Journal edit transaction could not be committed.");
+            }
+            $transactionStarted = false;
+            $editSaved = true;
+            $safetyPendingEstablished = $safetyEnabled;
         } catch (Throwable $exception) {
+            if ($transactionStarted) {
+                $conn->rollback();
+            }
             $editSaved = false;
+            $safetyPendingEstablished = false;
         }
 
         if (!$editSaved) {
             $formError = "Your journal changes could not be saved. Please try again.";
         } else {
             if ($aiEnabled) {
-                $analysis = analyzeJournalText($submittedText);
+                try {
+                    $analysis = analyzeJournalText($submittedText);
+                } catch (Throwable $exception) {
+                    $analysis = journalAiFailure("PROVIDER_ERROR");
+                }
                 $analysisStored = false;
 
                 if ($analysis["ok"] === true) {
@@ -284,6 +329,51 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     } catch (Throwable $exception) {
                         // The edited journal is already safe; preserve its non-complete state.
                     }
+                }
+            }
+
+            if ($safetyPendingEstablished) {
+                try {
+                    $safetyAnalysis = screenJournalSafety($submittedText);
+                } catch (Throwable $exception) {
+                    $safetyAnalysis = journalSafetyFailure(
+                        "PROVIDER_ERROR",
+                        journalSafetyModel()
+                    );
+                }
+
+                if ($safetyAnalysis["ok"] === true) {
+                    persistJournalSafetySuccess(
+                        $conn,
+                        $journal_id,
+                        $user_id,
+                        $submittedText,
+                        $safetyTextHash,
+                        $safetyAnalysis["data"]["classification"],
+                        $safetyAnalysis["model"],
+                        $safetyAnalysis["prompt_version"]
+                    );
+                } else {
+                    $safetyErrorCode = is_string($safetyAnalysis["error_code"] ?? null)
+                        ? $safetyAnalysis["error_code"]
+                        : "PROVIDER_ERROR";
+                    $safetyModel = is_string($safetyAnalysis["model"] ?? null)
+                        ? $safetyAnalysis["model"]
+                        : null;
+                    $safetyPromptVersion = is_string($safetyAnalysis["prompt_version"] ?? null)
+                        ? $safetyAnalysis["prompt_version"]
+                        : null;
+
+                    persistJournalSafetyFailure(
+                        $conn,
+                        $journal_id,
+                        $user_id,
+                        $submittedText,
+                        $safetyTextHash,
+                        $safetyErrorCode,
+                        $safetyModel,
+                        $safetyPromptVersion
+                    );
                 }
             }
 
