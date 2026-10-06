@@ -226,7 +226,7 @@ $appBasePath = adminApplicationBasePath();
                         <div class="testing-writing-canvas">
                             <textarea id="testing-journal-text" name="journal_text" rows="9" maxlength="<?= ADMIN_TEST_JOURNAL_MAX_CHARACTERS ?>" required aria-describedby="testing-writing-note testing-character-count" placeholder="Write your test reflection here..."><?= htmlspecialchars($journalText, ENT_QUOTES, 'UTF-8') ?></textarea>
                         </div>
-                        <div class="testing-writing-meta"><small id="testing-writing-note">Use non-sensitive test content only. AI analysis is not run in this batch.</small><output id="testing-character-count" for="testing-journal-text"><?= mb_strlen($journalText, 'UTF-8') ?> / <?= ADMIN_TEST_JOURNAL_MAX_CHARACTERS ?></output></div>
+                        <div class="testing-writing-meta"><small id="testing-writing-note">Use non-sensitive test content only. Saving sends this text for AI analysis.</small><output id="testing-character-count" for="testing-journal-text"><?= mb_strlen($journalText, 'UTF-8') ?> / <?= ADMIN_TEST_JOURNAL_MAX_CHARACTERS ?></output></div>
                     </div>
                     <button class="testing-submit" type="submit" data-testing-submit data-busy-label="Saving test journal..."><span>Save test journal</span><span aria-hidden="true">&#8594;</span></button>
                 </form>

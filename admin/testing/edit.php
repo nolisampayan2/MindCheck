@@ -150,7 +150,10 @@ $appBasePath = adminApplicationBasePath();
     <section class="testing-panel testing-compose" aria-labelledby="edit-heading">
         <header class="testing-panel-heading"><p class="testing-eyebrow">Private test journal</p><h1 id="edit-heading">Edit test reflection</h1><p>Update this isolated entry without affecting production student journals.</p></header>
         <?php if ($formErrors !== []): ?><div class="testing-alert" role="alert" id="testing-form-error"><?php foreach ($formErrors as $error): ?><p><?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?></p><?php endforeach; ?></div><?php endif; ?>
-        <form method="post" action="<?= htmlspecialchars(adminUrl('testing/edit.php?id=' . $journalId), ENT_QUOTES, 'UTF-8') ?>" class="testing-journal-form" data-testing-journal-form novalidate>
+        <?php if ($activePrompts === []): ?>
+            <div class="testing-empty" role="status"><strong>No active reflection prompts are available.</strong><p>This test journal has not been changed. Return to its saved view or Testing Mode until a prompt is available.</p><a href="<?= htmlspecialchars(adminUrl('testing/view.php?id=' . $journalId), ENT_QUOTES, 'UTF-8') ?>">Return to saved test journal</a></div>
+        <?php else: ?>
+            <form method="post" action="<?= htmlspecialchars(adminUrl('testing/edit.php?id=' . $journalId), ENT_QUOTES, 'UTF-8') ?>" class="testing-journal-form" data-testing-journal-form novalidate>
             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
             <input type="hidden" name="submission_nonce" value="<?= htmlspecialchars($submissionNonce, ENT_QUOTES, 'UTF-8') ?>">
             <fieldset class="testing-prompt-options"><legend>Choose a reflection prompt</legend>
@@ -159,7 +162,8 @@ $appBasePath = adminApplicationBasePath();
             <div class="testing-theme-field"><span class="testing-field-label">Choose a theme</span><div class="testing-theme-options" role="group" aria-label="Journal theme"><?php foreach ($themeLabels as $theme => $label): ?><label class="testing-theme"><input type="radio" name="theme" value="<?= htmlspecialchars($theme, ENT_QUOTES, 'UTF-8') ?>" <?= $selectedTheme === $theme ? 'checked' : '' ?> required><span><?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?></span></label><?php endforeach; ?></div></div>
             <div class="testing-writing-field" data-testing-theme-canvas data-theme="<?= htmlspecialchars($selectedTheme, ENT_QUOTES, 'UTF-8') ?>"><label for="testing-journal-text">Synthetic journal reflection</label><div class="testing-writing-canvas"><textarea id="testing-journal-text" name="journal_text" rows="9" maxlength="<?= ADMIN_TEST_JOURNAL_MAX_CHARACTERS ?>" required aria-describedby="testing-writing-note testing-character-count"><?= htmlspecialchars($journalText, ENT_QUOTES, 'UTF-8') ?></textarea></div><div class="testing-writing-meta"><small id="testing-writing-note">Use non-sensitive test content only.</small><output id="testing-character-count" for="testing-journal-text"><?= mb_strlen($journalText, 'UTF-8') ?> / <?= ADMIN_TEST_JOURNAL_MAX_CHARACTERS ?></output></div></div>
             <button class="testing-submit" type="submit" data-testing-submit data-busy-label="Saving changes..."><span>Save changes</span><span aria-hidden="true">&#8594;</span></button>
-        </form>
+            </form>
+        <?php endif; ?>
     </section>
 </main>
 <script src="<?= htmlspecialchars($appBasePath . '/assets/js/admin/testing.js', ENT_QUOTES, 'UTF-8') ?>" defer></script>

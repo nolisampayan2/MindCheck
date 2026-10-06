@@ -169,7 +169,9 @@
 @media (max-width: 680px) {
     .testing-main { width: min(100% - 24px, 1380px); padding-top: 25px; }
     .testing-admin-bar { gap: 12px; padding: 10px 14px; }
-    .testing-admin-identity > span:not(.admin-avatar), .testing-admin-identity form { display: none; }
+    .testing-admin-identity > span { display: none; }
+    .testing-admin-identity form { display: block; margin-left: 0; }
+    .testing-admin-identity button { min-height: 44px; padding: 9px 12px; white-space: nowrap; }
     .testing-hero, .testing-ai-heading { align-items: flex-start; flex-direction: column; }
     .testing-prompt-options { grid-template-columns: 1fr; }
     .testing-writing-meta, .testing-history-meta { align-items: flex-start; flex-direction: column; }
