@@ -256,6 +256,45 @@ body.student-feedback-page {
   font-weight: 600;
 }
 
+.feedback-consent {
+  margin-top: 24px;
+  padding: 17px 18px;
+  border: 1px solid #d5dfd7;
+  border-radius: 14px;
+  background: rgba(229, 240, 232, 0.62);
+}
+
+.feedback-consent__control {
+  display: flex;
+  min-height: 44px;
+  gap: 12px;
+  align-items: center;
+  color: #263f37;
+  font-weight: 700;
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.feedback-consent__control input {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  margin: 0;
+  accent-color: #397062;
+}
+
+.feedback-consent__control input:focus-visible {
+  outline: 3px solid rgba(79, 133, 119, 0.4);
+  outline-offset: 3px;
+}
+
+.feedback-consent p {
+  margin: 7px 0 0 34px;
+  color: #647068;
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+
 .feedback-form__actions {
   display: flex;
   gap: 18px;
@@ -344,6 +383,10 @@ body.student-feedback-page {
       rgba(86, 113, 81, 0.24) 1.78em
     );
   }
+
+  .feedback-consent {
+    padding: 15px 16px;
+  }
 }
 
 @media (max-width: 360px) {
@@ -363,6 +406,10 @@ body.student-feedback-page {
 
   .feedback-rating__option {
     flex-basis: calc(50% - 5px);
+  }
+
+  .feedback-consent p {
+    margin-left: 0;
   }
 }
 

@@ -22,7 +22,9 @@ function studentFeedbackSessionToken(string $key): string
 function studentFeedbackRecord(mysqli $conn, int $userId): ?array
 {
     $statement = $conn->prepare(
-        'SELECT feedback_id, rating, feedback_text, created_at, updated_at
+        'SELECT feedback_id, rating, feedback_text, allow_public_display,
+                moderation_status, moderated_at, moderated_by_admin_id,
+                created_at, updated_at
          FROM student_feedback
          WHERE user_id = ?
          LIMIT 1'
@@ -52,6 +54,7 @@ $successMessage = null;
 $currentFeedback = null;
 $presentedRating = null;
 $presentedFeedbackText = '';
+$presentedAllowPublicDisplay = false;
 
 try {
     $currentFeedback = studentFeedbackRecord($conn, $userId);
@@ -74,6 +77,7 @@ if (isset($_SESSION[STUDENT_FEEDBACK_SUCCESS_SESSION_KEY])) {
 if ($currentFeedback !== null) {
     $presentedRating = (int) $currentFeedback['rating'];
     $presentedFeedbackText = (string) $currentFeedback['feedback_text'];
+    $presentedAllowPublicDisplay = (int) $currentFeedback['allow_public_display'] === 1;
 }
 
 $csrfToken = studentFeedbackSessionToken(STUDENT_FEEDBACK_CSRF_SESSION_KEY);
@@ -84,6 +88,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $submittedNonce = $_POST['submission_nonce'] ?? null;
     $submittedRating = $_POST['rating'] ?? null;
     $submittedFeedbackText = $_POST['feedback_text'] ?? null;
+    $presentedAllowPublicDisplay = isset($_POST['allow_public_display'])
+        && is_string($_POST['allow_public_display'])
+        && $_POST['allow_public_display'] === '1';
 
     $csrfIsValid = is_string($submittedCsrf)
         && hash_equals($csrfToken, $submittedCsrf);
@@ -124,21 +131,54 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION[STUDENT_FEEDBACK_NONCE_SESSION_KEY] = bin2hex(random_bytes(32));
             $submissionNonce = $_SESSION[STUDENT_FEEDBACK_NONCE_SESSION_KEY];
             $resultKind = $currentFeedback === null ? 'created' : 'updated';
+            $allowPublicDisplay = $presentedAllowPublicDisplay ? 1 : 0;
+            $studentModerationStatus = $allowPublicDisplay === 1 ? 'pending' : 'private';
 
             try {
                 $statement = $conn->prepare(
-                    'INSERT INTO student_feedback (user_id, rating, feedback_text)
-                     VALUES (?, ?, ?)
+                    'INSERT INTO student_feedback
+                        (user_id, rating, feedback_text, allow_public_display,
+                         moderation_status, moderated_at, moderated_by_admin_id)
+                     VALUES (?, ?, ?, ?, ?, NULL, NULL)
                      ON DUPLICATE KEY UPDATE
+                         moderation_status = IF(
+                             allow_public_display <> VALUES(allow_public_display)
+                             OR rating <> VALUES(rating)
+                             OR BINARY feedback_text <> BINARY VALUES(feedback_text),
+                             VALUES(moderation_status),
+                             moderation_status
+                         ),
+                         moderated_at = IF(
+                             allow_public_display <> VALUES(allow_public_display)
+                             OR rating <> VALUES(rating)
+                             OR BINARY feedback_text <> BINARY VALUES(feedback_text),
+                             NULL,
+                             moderated_at
+                         ),
+                         moderated_by_admin_id = IF(
+                             allow_public_display <> VALUES(allow_public_display)
+                             OR rating <> VALUES(rating)
+                             OR BINARY feedback_text <> BINARY VALUES(feedback_text),
+                             NULL,
+                             moderated_by_admin_id
+                         ),
                          rating = VALUES(rating),
                          feedback_text = VALUES(feedback_text),
+                         allow_public_display = VALUES(allow_public_display),
                          updated_at = CURRENT_TIMESTAMP'
                 );
                 if ($statement === false) {
                     throw new RuntimeException('Unable to prepare feedback save.');
                 }
 
-                $statement->bind_param('iis', $userId, $presentedRating, $presentedFeedbackText);
+                $statement->bind_param(
+                    'iisis',
+                    $userId,
+                    $presentedRating,
+                    $presentedFeedbackText,
+                    $allowPublicDisplay,
+                    $studentModerationStatus
+                );
                 if (!$statement->execute()) {
                     $statement->close();
                     throw new RuntimeException('Unable to save feedback.');
@@ -258,6 +298,22 @@ require __DIR__ . '/includes/student_navbar.php';
                 <?php if ($feedbackTextError !== null): ?>
                     <p class="feedback-field-error" id="feedback-text-error" role="alert"><?= htmlspecialchars($feedbackTextError, ENT_QUOTES, 'UTF-8') ?></p>
                 <?php endif; ?>
+            </div>
+
+            <div class="feedback-consent">
+                <label class="feedback-consent__control" for="allow-public-display">
+                    <input
+                        id="allow-public-display"
+                        name="allow_public_display"
+                        type="checkbox"
+                        value="1"
+                        aria-describedby="public-display-help"
+                        <?= $presentedAllowPublicDisplay ? 'checked' : '' ?>>
+                    <span>Allow my feedback to appear publicly on MindCheck.</span>
+                </label>
+                <p id="public-display-help">
+                    Public display is optional. Reviews appear anonymously as &ldquo;MindCheck Student&rdquo; and require administrator approval. Your journals and account information are never included.
+                </p>
             </div>
 
             <div class="feedback-form__actions">

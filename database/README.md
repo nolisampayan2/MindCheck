@@ -40,6 +40,7 @@ in shell history, scripts, or repository files.
    15. `20260831_add_student_auth_version.up.sql`
    16. `20261006_create_admin_test_journal_entries.up.sql`
    17. `20261006_create_student_feedback.up.sql`
+   18. `20261006_add_student_feedback_publication.up.sql`
 
    Example using the MySQL/MariaDB command-line client from the repository
    root, with an interactive password prompt:
