@@ -1,6 +1,8 @@
 <?php
 
 require_once __DIR__ . "/includes/auth_bootstrap.php";
+require_once __DIR__ . "/includes/journal_safety_lifecycle.php";
+require_once __DIR__ . "/includes/journal_safety_support.php";
 
 $user_id = $_SESSION["user_id"];
 
@@ -76,10 +78,16 @@ $stmt = $conn->prepare("
         journal_entries.ai_analyzed_at,
         journal_entries.ai_model,
         journal_entries.ai_prompt_version,
+        journal_safety_screenings.screening_status AS safety_screening_status,
+        journal_safety_screenings.classification AS safety_classification,
+        journal_safety_screenings.text_hash AS safety_text_hash,
         journal_drawings.journal_id AS drawing_journal_id
     FROM journal_entries
     LEFT JOIN journal_drawings
         ON journal_drawings.journal_id = journal_entries.id
+    LEFT JOIN journal_safety_screenings
+        ON journal_safety_screenings.journal_id = journal_entries.id
+        AND BINARY journal_entries.entry_type = 'text'
     WHERE journal_entries.id = ?
     AND journal_entries.user_id = ?
     LIMIT 1
@@ -113,10 +121,32 @@ $journal = $result->fetch_assoc();
 
 $stmt->close();
 
+$isText = ($journal["entry_type"] ?? null) === "text";
 $isDrawing = ($journal["entry_type"] ?? "text") === "drawing";
 if ($isDrawing && $journal["drawing_journal_id"] === null) {
     header("Location: history.php");
     exit;
+}
+
+$supportPresentation = null;
+$safetyStatus = $journal["safety_screening_status"] ?? null;
+$safetyClassification = $journal["safety_classification"] ?? null;
+$safetyTextHash = $journal["safety_text_hash"] ?? null;
+$currentJournalText = is_string($journal["journal_text"] ?? null)
+    ? $journal["journal_text"]
+    : "";
+$targetedSafetyClassifications = ["potential_distress", "potential_self_harm"];
+
+if (
+    $isText
+    && $safetyStatus === "complete"
+    && is_string($safetyClassification)
+    && in_array($safetyClassification, $targetedSafetyClassifications, true)
+    && is_string($safetyTextHash)
+    && preg_match('/\A[a-f0-9]{64}\z/D', $safetyTextHash) === 1
+    && hash_equals($safetyTextHash, journalSafetyTextHash($currentJournalText))
+) {
+    $supportPresentation = journalSafetySupportPresentation($safetyClassification);
 }
 
 
@@ -330,6 +360,37 @@ require __DIR__ . "/includes/student_navbar.php";
             ) ?>
 
         </div>
+
+        <?php if ($supportPresentation !== null): ?>
+            <section class="support-guidance" aria-labelledby="support-guidance-title">
+                <p class="support-guidance-label">Support is available</p>
+                <h2 id="support-guidance-title">
+                    <?= htmlspecialchars($supportPresentation["heading"], ENT_QUOTES, "UTF-8") ?>
+                </h2>
+                <p class="support-guidance-message">
+                    <?= htmlspecialchars($supportPresentation["message"], ENT_QUOTES, "UTF-8") ?>
+                </p>
+
+                <?php if ($supportPresentation["show_resources"] && $supportPresentation["resources"] !== []): ?>
+                    <div class="support-resources" aria-label="Support services">
+                        <?php foreach ($supportPresentation["resources"] as $resource): ?>
+                            <article class="support-resource">
+                                <h3><?= htmlspecialchars($resource["display_name"], ENT_QUOTES, "UTF-8") ?></h3>
+                                <p><?= htmlspecialchars($resource["purpose"], ENT_QUOTES, "UTF-8") ?></p>
+                                <ul>
+                                    <?php foreach ($resource["contacts"] as $contact): ?>
+                                        <li>
+                                            <span><?= htmlspecialchars($contact["label"], ENT_QUOTES, "UTF-8") ?>:</span>
+                                            <strong><?= htmlspecialchars($contact["value"], ENT_QUOTES, "UTF-8") ?></strong>
+                                        </li>
+                                    <?php endforeach; ?>
+                                </ul>
+                            </article>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+            </section>
+        <?php endif; ?>
 
         <?php endif; ?>
 

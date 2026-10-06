@@ -895,6 +895,96 @@ html {
   white-space: normal;
 }
 
+.view-journal-container .support-guidance {
+  width: min(100%, 72ch);
+  margin: 28px auto 0;
+  padding: 24px;
+  border: 1px solid color-mix(in srgb, var(--view-accent) 34%, var(--view-border));
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--view-soft) 72%, var(--view-paper));
+  color: var(--view-text);
+}
+
+.view-journal-container .support-guidance-label {
+  margin: 0 0 7px;
+  color: var(--view-accent-deep);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.view-journal-container .support-guidance h2 {
+  margin: 0;
+  color: var(--view-text);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.35rem, 3vw, 1.7rem);
+  font-weight: 500;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.view-journal-container .support-guidance-message {
+  margin: 12px 0 0;
+  color: var(--view-text);
+  font-size: 0.98rem;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.view-journal-container .support-resources {
+  margin-top: 20px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.view-journal-container .support-resource {
+  min-width: 0;
+  padding: 17px;
+  border: 1px solid color-mix(in srgb, var(--view-border) 76%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--view-paper) 88%, transparent);
+}
+
+.view-journal-container .support-resource h3 {
+  margin: 0;
+  color: var(--view-accent-deep);
+  font-size: 0.95rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.view-journal-container .support-resource p {
+  margin: 6px 0 0;
+  color: var(--view-muted);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.view-journal-container .support-resource ul {
+  margin: 13px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  list-style: none;
+}
+
+.view-journal-container .support-resource li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 7px;
+  color: var(--view-text);
+  font-size: 0.9rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.view-journal-container .support-resource strong {
+  overflow-wrap: anywhere;
+}
+
 .view-journal-container .journal-actions {
   width: min(100%, 72ch);
   margin: 28px auto 0;
@@ -1165,6 +1255,16 @@ html {
       var(--view-rule) calc(1.8em - 1px),
       var(--view-rule) 1.8em
     );
+  }
+
+  .view-journal-container .support-guidance {
+    margin-top: 22px;
+    padding: 20px 17px;
+    border-radius: 16px;
+  }
+
+  .view-journal-container .support-resources {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .view-journal-container .journal-actions {
