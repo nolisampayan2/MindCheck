@@ -3,6 +3,8 @@
 require_once __DIR__ . "/../includes/auth_bootstrap.php";
 require_once __DIR__ . "/../includes/journal_ai_service.php";
 require_once __DIR__ . "/../includes/journal_prompts.php";
+require_once __DIR__ . "/../includes/journal_safety_service.php";
+require_once __DIR__ . "/../includes/journal_safety_lifecycle.php";
 
 $user_id = $_SESSION["user_id"];
 
@@ -141,11 +143,20 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $mood = detectMood($journal_text);
         $aiEnabled = isJournalAiEnabled();
         $analysisStatus = $aiEnabled ? "pending" : "disabled";
+        $safetyEnabled = isJournalSafetyEnabled();
+        $safetyTextHash = journalSafetyTextHash($journal_text);
+        $safetyPendingEstablished = false;
         $journalId = 0;
         $journalSaved = false;
         $promptUnavailableAtInsert = false;
+        $transactionStarted = false;
 
         try {
+            if (!$conn->begin_transaction()) {
+                throw new RuntimeException("Journal transaction could not be started.");
+            }
+            $transactionStarted = true;
+
             $stmt = $conn->prepare(
                 "INSERT INTO journal_entries
                     (user_id, prompt_id, prompt, journal_text, mood, theme, ai_analysis_status)
@@ -163,8 +174,45 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 }
                 $stmt->close();
             }
+
+            if (!$journalSaved || $journalId <= 0) {
+                if (!$conn->rollback()) {
+                    throw new RuntimeException("Journal transaction could not be rolled back.");
+                }
+                $transactionStarted = false;
+            } else {
+                if (!$conn->query("SAVEPOINT journal_inserted")) {
+                    throw new RuntimeException("Journal savepoint could not be created.");
+                }
+
+                $safetyInitialization = establishJournalSafetyState(
+                    $conn,
+                    $journalId,
+                    $user_id,
+                    $journal_text,
+                    $safetyEnabled
+                );
+
+                if ($safetyInitialization["ok"] === true) {
+                    $safetyPendingEstablished = $safetyEnabled;
+                } else {
+                    if (!$conn->query("ROLLBACK TO SAVEPOINT journal_inserted")) {
+                        throw new RuntimeException("Safety initialization could not be isolated.");
+                    }
+                    $safetyPendingEstablished = false;
+                }
+
+                if (!$conn->commit()) {
+                    throw new RuntimeException("Journal transaction could not be committed.");
+                }
+                $transactionStarted = false;
+            }
         } catch (Throwable $exception) {
+            if ($transactionStarted) {
+                $conn->rollback();
+            }
             $journalSaved = false;
+            $safetyPendingEstablished = false;
         }
 
         if (!$journalSaved || $journalId <= 0) {
@@ -233,6 +281,51 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     } catch (Throwable $exception) {
                         // The journal is already saved; leave its non-complete state intact.
                     }
+                }
+            }
+
+            if ($safetyPendingEstablished) {
+                try {
+                    $safetyAnalysis = screenJournalSafety($journal_text);
+                } catch (Throwable $exception) {
+                    $safetyAnalysis = journalSafetyFailure(
+                        "PROVIDER_ERROR",
+                        journalSafetyModel()
+                    );
+                }
+
+                if ($safetyAnalysis["ok"] === true) {
+                    persistJournalSafetySuccess(
+                        $conn,
+                        $journalId,
+                        $user_id,
+                        $journal_text,
+                        $safetyTextHash,
+                        $safetyAnalysis["data"]["classification"],
+                        $safetyAnalysis["model"],
+                        $safetyAnalysis["prompt_version"]
+                    );
+                } else {
+                    $safetyErrorCode = is_string($safetyAnalysis["error_code"] ?? null)
+                        ? $safetyAnalysis["error_code"]
+                        : "PROVIDER_ERROR";
+                    $safetyModel = is_string($safetyAnalysis["model"] ?? null)
+                        ? $safetyAnalysis["model"]
+                        : null;
+                    $safetyPromptVersion = is_string($safetyAnalysis["prompt_version"] ?? null)
+                        ? $safetyAnalysis["prompt_version"]
+                        : null;
+
+                    persistJournalSafetyFailure(
+                        $conn,
+                        $journalId,
+                        $user_id,
+                        $journal_text,
+                        $safetyTextHash,
+                        $safetyErrorCode,
+                        $safetyModel,
+                        $safetyPromptVersion
+                    );
                 }
             }
 
