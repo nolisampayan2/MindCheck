@@ -105,6 +105,111 @@ function adminJournalPromptPreview(?string $prompt): string
         : $normalized;
 }
 
+function parseAdminJournalId(mixed $value): ?int
+{
+    if (!is_string($value) || preg_match('/^[1-9][0-9]*$/D', $value) !== 1) {
+        return null;
+    }
+
+    $journalId = filter_var($value, FILTER_VALIDATE_INT, [
+        'options' => ['min_range' => 1],
+    ]);
+
+    return $journalId === false ? null : $journalId;
+}
+
+function adminJournalAnalysisIsAvailable(array $journal): bool
+{
+    return ($journal['ai_analysis_status'] ?? null) === 'complete'
+        && adminJournalDetectedEmotion('complete', $journal['ai_emotion'] ?? null) !== null
+        && is_string($journal['ai_summary'] ?? null)
+        && trim($journal['ai_summary']) !== ''
+        && is_string($journal['ai_reflection'] ?? null)
+        && trim($journal['ai_reflection']) !== '';
+}
+
+function adminJournalDetailStatusLabel(array $journal): string
+{
+    $status = is_string($journal['ai_analysis_status'] ?? null)
+        ? $journal['ai_analysis_status']
+        : '';
+
+    if ($status === 'complete') {
+        return adminJournalAnalysisIsAvailable($journal)
+            ? 'Analysis available'
+            : 'Analysis unavailable';
+    }
+
+    return adminJournalStatusLabel($status, null);
+}
+
+/**
+ * Returns one production text journal with only the fields required for Admin review.
+ *
+ * @return array{
+ *   id:int,prompt:?string,journal_text:?string,mood:?string,ai_emotion:?string,
+ *   ai_summary:?string,ai_reflection:?string,ai_analysis_status:string,
+ *   ai_analyzed_at:?string,ai_model:?string,ai_prompt_version:?string,
+ *   created_at:string,updated_at:?string,full_name:string,student_id:string
+ * }|null
+ */
+function fetchAdminJournalDetail(mysqli $conn, int $journalId): ?array
+{
+    if ($journalId < 1) {
+        return null;
+    }
+
+    $statement = $conn->prepare(
+        "SELECT
+            journal_entries.id,
+            journal_entries.prompt,
+            journal_entries.journal_text,
+            journal_entries.mood,
+            journal_entries.ai_emotion,
+            journal_entries.ai_summary,
+            journal_entries.ai_reflection,
+            journal_entries.ai_analysis_status,
+            journal_entries.ai_analyzed_at,
+            journal_entries.ai_model,
+            journal_entries.ai_prompt_version,
+            journal_entries.created_at,
+            journal_entries.updated_at,
+            users.full_name,
+            users.student_id
+         FROM journal_entries
+         INNER JOIN users ON users.user_id = journal_entries.user_id
+         WHERE journal_entries.id = ?
+           AND BINARY journal_entries.entry_type = 'text'
+         LIMIT 1"
+    );
+    $statement->bind_param('i', $journalId);
+    $statement->execute();
+    $row = $statement->get_result()->fetch_assoc();
+    $statement->close();
+
+    if (!is_array($row)) {
+        return null;
+    }
+
+    return [
+        'id' => (int)$row['id'],
+        'prompt' => $row['prompt'] === null ? null : (string)$row['prompt'],
+        'journal_text' => $row['journal_text'] === null ? null : (string)$row['journal_text'],
+        'mood' => $row['mood'] === null ? null : (string)$row['mood'],
+        'ai_emotion' => $row['ai_emotion'] === null ? null : (string)$row['ai_emotion'],
+        'ai_summary' => $row['ai_summary'] === null ? null : (string)$row['ai_summary'],
+        'ai_reflection' => $row['ai_reflection'] === null ? null : (string)$row['ai_reflection'],
+        'ai_analysis_status' => (string)$row['ai_analysis_status'],
+        'ai_analyzed_at' => $row['ai_analyzed_at'] === null ? null : (string)$row['ai_analyzed_at'],
+        'ai_model' => $row['ai_model'] === null ? null : (string)$row['ai_model'],
+        'ai_prompt_version' => $row['ai_prompt_version'] === null ? null : (string)$row['ai_prompt_version'],
+        'created_at' => (string)$row['created_at'],
+        'updated_at' => $row['updated_at'] === null ? null : (string)$row['updated_at'],
+        'full_name' => (string)$row['full_name'],
+        'student_id' => (string)$row['student_id'],
+    ];
+}
+
 /**
  * Returns only production text-journal metadata required by the monitoring list.
  *

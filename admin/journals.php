@@ -36,6 +36,18 @@ function adminJournalListUrl(int $page, array $parameters): string
         'page' => $page,
     ], '', '&', PHP_QUERY_RFC3986);
 }
+
+function adminJournalDetailUrl(int $journalId, array $parameters): string
+{
+    return adminUrl('journal.php') . '?' . http_build_query([
+        'id' => $journalId,
+        'search' => $parameters['search'],
+        'emotion' => $parameters['emotion'],
+        'status' => $parameters['status'],
+        'sort' => $parameters['sort'],
+        'page' => $parameters['page'],
+    ], '', '&', PHP_QUERY_RFC3986);
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -125,7 +137,7 @@ function adminJournalListUrl(int $page, array $parameters): string
                                 <td><?= htmlspecialchars($detectedEmotion ?? '—', ENT_QUOTES, 'UTF-8') ?></td>
                                 <td><span class="journal-status journal-status--<?= htmlspecialchars($journal['ai_analysis_status'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars(adminJournalStatusLabel($journal['ai_analysis_status'], $journal['ai_emotion']), ENT_QUOTES, 'UTF-8') ?></span></td>
                                 <td><time datetime="<?= htmlspecialchars((new DateTimeImmutable($journal['created_at']))->format('c'), ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars((new DateTimeImmutable($journal['created_at']))->format('M j, Y g:i A'), ENT_QUOTES, 'UTF-8') ?></time></td>
-                                <td><span class="journal-view-disabled" aria-label="Journal detail view available in the next batch">Next batch</span></td>
+                                <td><a class="journal-view-link" href="<?= htmlspecialchars(adminJournalDetailUrl($journal['id'], $parameters), ENT_QUOTES, 'UTF-8') ?>">View</a></td>
                             </tr>
                         <?php endforeach; ?>
                         </tbody></table>
