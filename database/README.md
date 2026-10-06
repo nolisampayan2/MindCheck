@@ -39,6 +39,7 @@ in shell history, scripts, or repository files.
    14. `20260828_create_admin_password_recovery_requests.up.sql`
    15. `20260831_add_student_auth_version.up.sql`
    16. `20261006_create_admin_test_journal_entries.up.sql`
+   17. `20261006_create_student_feedback.up.sql`
 
    Example using the MySQL/MariaDB command-line client from the repository
    root, with an interactive password prompt:

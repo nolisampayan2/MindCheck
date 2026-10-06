@@ -31,6 +31,7 @@ $studentNavItems = [
     "journal" => ["label" => "Journal", "href" => $studentNavAuthBase . "journal/journal.php"],
     "history" => ["label" => "History", "href" => $studentNavAuthBase . "history.php"],
     "announcements" => ["label" => "Announcements", "href" => $studentNavAuthBase . "announcements.php"],
+    "feedback" => ["label" => "Feedback", "href" => $studentNavAuthBase . "feedback.php"],
 ];
 $studentNavProfileName = $_SESSION["full_name"] ?? "Student";
 $studentLogoutCsrfToken = studentLogoutCsrfToken();
