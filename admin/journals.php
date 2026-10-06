@@ -76,6 +76,7 @@ function adminJournalDetailUrl(int $journalId, array $parameters): string
             <p class="nav-label">Workspace</p>
             <a class="nav-item" href="<?= htmlspecialchars(adminUrl('dashboard.php'), ENT_QUOTES, 'UTF-8') ?>"><span class="nav-icon" aria-hidden="true">&#8962;</span><span>Dashboard</span></a>
             <a class="nav-item" href="<?= htmlspecialchars(adminUrl('users.php'), ENT_QUOTES, 'UTF-8') ?>"><span class="nav-icon" aria-hidden="true">&#9817;</span><span>Users</span></a>
+            <a class="nav-item is-active" href="<?= htmlspecialchars(adminUrl('journals.php'), ENT_QUOTES, 'UTF-8') ?>" aria-current="page"><span class="nav-icon" aria-hidden="true">&#9636;</span><span>Journal Monitoring</span></a>
             <a class="nav-item" href="<?= htmlspecialchars(adminUrl('analytics.php'), ENT_QUOTES, 'UTF-8') ?>"><span class="nav-icon" aria-hidden="true">&#8961;</span><span>Analytics</span></a>
             <a class="nav-item" href="<?= htmlspecialchars(adminUrl('feedback.php'), ENT_QUOTES, 'UTF-8') ?>"><span class="nav-icon" aria-hidden="true">&#9993;</span><span>Feedback</span></a>
             <a class="nav-item" href="<?= htmlspecialchars(adminUrl('announcements.php'), ENT_QUOTES, 'UTF-8') ?>"><span class="nav-icon" aria-hidden="true">&#9671;</span><span>Announcements</span></a>
@@ -132,12 +133,12 @@ function adminJournalDetailUrl(int $journalId, array $parameters): string
                         <table class="journals-table"><thead><tr><th scope="col">Student</th><th scope="col">Prompt</th><th scope="col">Detected Emotion</th><th scope="col">AI Analysis Status</th><th scope="col">Submitted</th><th scope="col">View</th></tr></thead><tbody>
                         <?php foreach ($journalList['journals'] as $journal): $detectedEmotion = adminJournalDetectedEmotion($journal['ai_analysis_status'], $journal['ai_emotion']); ?>
                             <tr>
-                                <td><strong><?= htmlspecialchars($journal['full_name'], ENT_QUOTES, 'UTF-8') ?></strong><small><?= htmlspecialchars($journal['student_id'], ENT_QUOTES, 'UTF-8') ?></small></td>
-                                <td><?= htmlspecialchars(adminJournalPromptPreview($journal['prompt']), ENT_QUOTES, 'UTF-8') ?></td>
-                                <td><?= htmlspecialchars($detectedEmotion ?? '—', ENT_QUOTES, 'UTF-8') ?></td>
-                                <td><span class="journal-status journal-status--<?= htmlspecialchars($journal['ai_analysis_status'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars(adminJournalStatusLabel($journal['ai_analysis_status'], $journal['ai_emotion']), ENT_QUOTES, 'UTF-8') ?></span></td>
-                                <td><time datetime="<?= htmlspecialchars((new DateTimeImmutable($journal['created_at']))->format('c'), ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars((new DateTimeImmutable($journal['created_at']))->format('M j, Y g:i A'), ENT_QUOTES, 'UTF-8') ?></time></td>
-                                <td><a class="journal-view-link" href="<?= htmlspecialchars(adminJournalDetailUrl($journal['id'], $parameters), ENT_QUOTES, 'UTF-8') ?>">View</a></td>
+                                <td data-label="Student"><strong><?= htmlspecialchars($journal['full_name'], ENT_QUOTES, 'UTF-8') ?></strong><small><?= htmlspecialchars($journal['student_id'], ENT_QUOTES, 'UTF-8') ?></small></td>
+                                <td data-label="Prompt"><?= htmlspecialchars(adminJournalPromptPreview($journal['prompt']), ENT_QUOTES, 'UTF-8') ?></td>
+                                <td data-label="Detected Emotion"><?= htmlspecialchars($detectedEmotion ?? '—', ENT_QUOTES, 'UTF-8') ?></td>
+                                <td data-label="AI Analysis Status"><span class="journal-status journal-status--<?= htmlspecialchars($journal['ai_analysis_status'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars(adminJournalStatusLabel($journal['ai_analysis_status'], $journal['ai_emotion']), ENT_QUOTES, 'UTF-8') ?></span></td>
+                                <td data-label="Submitted"><time datetime="<?= htmlspecialchars((new DateTimeImmutable($journal['created_at']))->format('c'), ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars((new DateTimeImmutable($journal['created_at']))->format('M j, Y g:i A'), ENT_QUOTES, 'UTF-8') ?></time></td>
+                                <td data-label="View"><a class="journal-view-link" href="<?= htmlspecialchars(adminJournalDetailUrl($journal['id'], $parameters), ENT_QUOTES, 'UTF-8') ?>" aria-label="View journal for <?= htmlspecialchars($journal['full_name'], ENT_QUOTES, 'UTF-8') ?>">View</a></td>
                             </tr>
                         <?php endforeach; ?>
                         </tbody></table>

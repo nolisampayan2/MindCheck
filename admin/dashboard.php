@@ -65,6 +65,7 @@ $emotionClassNames = [
             <a class="nav-item" href="<?= htmlspecialchars(adminUrl('users.php'), ENT_QUOTES, 'UTF-8') ?>">
                 <span class="nav-icon" aria-hidden="true">♙</span><span>Users</span>
             </a>
+            <a class="nav-item" href="<?= htmlspecialchars(adminUrl('journals.php'), ENT_QUOTES, 'UTF-8') ?>"><span class="nav-icon" aria-hidden="true">&#9636;</span><span>Journal Monitoring</span></a>
             <a class="nav-item" href="<?= htmlspecialchars(adminUrl('analytics.php'), ENT_QUOTES, 'UTF-8') ?>">
                 <span class="nav-icon" aria-hidden="true">⌁</span><span>Analytics</span>
             </a>
