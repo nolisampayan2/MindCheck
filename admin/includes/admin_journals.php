@@ -177,6 +177,111 @@ function adminJournalSafetyState(array $journal): array
     };
 }
 
+/**
+ * Returns Human Follow-up state only for a valid current actionable screening.
+ * A missing review is the derived needs_follow_up state; malformed persisted
+ * review data fails closed and never exposes mutation controls.
+ */
+function adminJournalHumanFollowUpState(array $journal, array $safety): ?array
+{
+    if (!in_array($safety['state'] ?? null, ['review_recommended', 'priority_review'], true)) {
+        return null;
+    }
+
+    $screeningId = filter_var($journal['safety_screening_id'] ?? null, FILTER_VALIDATE_INT, [
+        'options' => ['min_range' => 1],
+    ]);
+    if ($screeningId === false) {
+        return [
+            'available' => false,
+            'state' => 'unavailable',
+            'label' => 'Follow-up unavailable',
+        ];
+    }
+
+    if (($journal['human_review_id'] ?? null) === null) {
+        $reviewFields = [
+            'human_review_status', 'human_review_version', 'human_review_created_at',
+            'human_review_updated_at', 'human_review_created_by_name',
+            'human_review_updated_by_name',
+        ];
+        foreach ($reviewFields as $field) {
+            if (($journal[$field] ?? null) !== null) {
+                return [
+                    'available' => false,
+                    'state' => 'unavailable',
+                    'label' => 'Follow-up unavailable',
+                ];
+            }
+        }
+
+        return [
+            'available' => true,
+            'state' => 'needs_follow_up',
+            'label' => 'Needs follow-up',
+            'screening_id' => (int)$screeningId,
+            'review_id' => null,
+            'version' => 0,
+            'created_at' => null,
+            'updated_at' => null,
+            'created_by_name' => null,
+            'updated_by_name' => null,
+        ];
+    }
+
+    $reviewId = filter_var($journal['human_review_id'], FILTER_VALIDATE_INT, [
+        'options' => ['min_range' => 1],
+    ]);
+    $version = filter_var($journal['human_review_version'] ?? null, FILTER_VALIDATE_INT, [
+        'options' => ['min_range' => 1],
+    ]);
+    $status = $journal['human_review_status'] ?? null;
+    $createdAt = $journal['human_review_created_at'] ?? null;
+    $updatedAt = $journal['human_review_updated_at'] ?? null;
+    $createdByName = $journal['human_review_created_by_name'] ?? null;
+    $updatedByName = $journal['human_review_updated_by_name'] ?? null;
+    if ($reviewId === false
+        || $version === false
+        || !in_array($status, ['ongoing', 'closed'], true)
+        || !adminJournalTimestampIsValid($createdAt)
+        || !adminJournalTimestampIsValid($updatedAt)
+        || !is_string($createdByName)
+        || trim($createdByName) === ''
+        || !is_string($updatedByName)
+        || trim($updatedByName) === '') {
+        return [
+            'available' => false,
+            'state' => 'unavailable',
+            'label' => 'Follow-up unavailable',
+        ];
+    }
+
+    return [
+        'available' => true,
+        'state' => $status,
+        'label' => $status === 'ongoing' ? 'Ongoing' : 'Closed',
+        'screening_id' => (int)$screeningId,
+        'review_id' => (int)$reviewId,
+        'version' => (int)$version,
+        'created_at' => $createdAt,
+        'updated_at' => $updatedAt,
+        'created_by_name' => $createdByName,
+        'updated_by_name' => $updatedByName,
+    ];
+}
+
+function adminJournalTimestampIsValid(mixed $value): bool
+{
+    if (!is_string($value)) {
+        return false;
+    }
+    $timestamp = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $value);
+    $errors = DateTimeImmutable::getLastErrors();
+    return $timestamp !== false
+        && ($errors === false || ($errors['warning_count'] === 0 && $errors['error_count'] === 0))
+        && $timestamp->format('Y-m-d H:i:s') === $value;
+}
+
 function adminJournalSafetyValidCompleteSql(string $classification): string
 {
     if (!in_array($classification, JOURNAL_SAFETY_LIFECYCLE_CLASSIFICATIONS, true)) {
@@ -277,6 +382,35 @@ function parseAdminJournalId(mixed $value): ?int
     return $journalId === false ? null : $journalId;
 }
 
+function parseAdminSafetyScreeningId(mixed $value): ?int
+{
+    if (!is_string($value) || preg_match('/^[1-9][0-9]*$/D', $value) !== 1) {
+        return null;
+    }
+    $parsed = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    return $parsed === false ? null : (int)$parsed;
+}
+
+function parseAdminSafetyReviewExpectedVersion(mixed $value): ?int
+{
+    if (!is_string($value) || preg_match('/^(?:0|[1-9][0-9]*)$/D', $value) !== 1) {
+        return null;
+    }
+    $parsed = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
+    return $parsed === false ? null : (int)$parsed;
+}
+
+function adminJournalCanMutateHumanFollowUp(array $admin, ?array $humanFollowUp): bool
+{
+    return ($admin['role'] ?? null) === 'super_admin'
+        && ($humanFollowUp['available'] ?? false) === true
+        && in_array(
+            $humanFollowUp['state'] ?? null,
+            ['needs_follow_up', 'ongoing'],
+            true
+        );
+}
+
 function adminJournalAnalysisIsAvailable(array $journal): bool
 {
     return ($journal['ai_analysis_status'] ?? null) === 'complete'
@@ -337,6 +471,7 @@ function fetchAdminJournalDetail(mysqli $conn, int $journalId): ?array
             journal_entries.updated_at,
             users.full_name,
             users.student_id,
+            journal_safety_screenings.screening_id AS safety_screening_id,
             journal_safety_screenings.journal_id AS safety_journal_id,
             journal_safety_screenings.screening_status AS safety_screening_status,
             journal_safety_screenings.classification AS safety_classification,
@@ -344,7 +479,14 @@ function fetchAdminJournalDetail(mysqli $conn, int $journalId): ?array
             journal_safety_screenings.screened_at AS safety_screened_at,
             journal_safety_screenings.model AS safety_model,
             journal_safety_screenings.prompt_version AS safety_prompt_version,
-            journal_safety_screenings.error_code AS safety_error_code
+            journal_safety_screenings.error_code AS safety_error_code,
+            journal_safety_human_reviews.review_id AS human_review_id,
+            journal_safety_human_reviews.status AS human_review_status,
+            journal_safety_human_reviews.version AS human_review_version,
+            journal_safety_human_reviews.created_at AS human_review_created_at,
+            journal_safety_human_reviews.updated_at AS human_review_updated_at,
+            review_creator.full_name AS human_review_created_by_name,
+            review_updater.full_name AS human_review_updated_by_name
          FROM journal_entries
          INNER JOIN users ON users.user_id = journal_entries.user_id
          LEFT JOIN journal_safety_current_generations
@@ -352,6 +494,12 @@ function fetchAdminJournalDetail(mysqli $conn, int $journalId): ?array
          LEFT JOIN journal_safety_screenings
             ON journal_safety_screenings.journal_id = journal_safety_current_generations.journal_id
            AND journal_safety_screenings.screening_id = journal_safety_current_generations.screening_id
+         LEFT JOIN journal_safety_human_reviews
+            ON journal_safety_human_reviews.screening_id = journal_safety_screenings.screening_id
+         LEFT JOIN admin_accounts AS review_creator
+            ON review_creator.admin_id = journal_safety_human_reviews.created_by_admin_id
+         LEFT JOIN admin_accounts AS review_updater
+            ON review_updater.admin_id = journal_safety_human_reviews.updated_by_admin_id
          WHERE journal_entries.id = ?
            AND BINARY journal_entries.entry_type = 'text'
          LIMIT 1"
@@ -366,6 +514,7 @@ function fetchAdminJournalDetail(mysqli $conn, int $journalId): ?array
     }
 
     $safety = adminJournalSafetyState($row);
+    $humanFollowUp = adminJournalHumanFollowUpState($row, $safety);
 
     return [
         'id' => (int)$row['id'],
@@ -384,6 +533,7 @@ function fetchAdminJournalDetail(mysqli $conn, int $journalId): ?array
         'full_name' => (string)$row['full_name'],
         'student_id' => (string)$row['student_id'],
         'safety' => $safety,
+        'human_follow_up' => $humanFollowUp,
     ];
 }
 

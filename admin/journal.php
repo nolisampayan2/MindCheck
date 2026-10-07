@@ -12,6 +12,18 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
 require_once __DIR__ . '/includes/admin_csrf.php';
 require_once __DIR__ . '/includes/admin_journals.php';
 
+$followUpFlash = $_SESSION['journal_safety_follow_up_flash'] ?? null;
+unset($_SESSION['journal_safety_follow_up_flash']);
+$followUpNotice = match ($followUpFlash) {
+    'started' => ['tone' => 'success', 'message' => 'Human Follow-up is now ongoing.'],
+    'closed' => ['tone' => 'success', 'message' => 'Human Follow-up was closed.'],
+    'stale' => ['tone' => 'error', 'message' => 'Human Follow-up changed since this page was loaded. Review the current status and try again.'],
+    'unavailable' => ['tone' => 'error', 'message' => 'Human Follow-up is not available for this current Safety screening.'],
+    'forbidden' => ['tone' => 'error', 'message' => 'You are not authorized to update Human Follow-up.'],
+    'failed' => ['tone' => 'error', 'message' => 'Human Follow-up could not be updated. No changes were saved.'],
+    default => null,
+};
+
 $journalId = parseAdminJournalId($_GET['id'] ?? null);
 $journal = $journalId === null ? null : fetchAdminJournalDetail($conn, $journalId);
 if ($journal === null) {
@@ -43,6 +55,15 @@ $safetyScreenedAt = is_string($journal['safety']['screened_at'] ?? null)
     ? $journal['safety']['screened_at']
     : null;
 $safetyReviewRecommended = in_array($safetyState, ['review_recommended', 'priority_review'], true);
+$humanFollowUp = is_array($journal['human_follow_up'] ?? null)
+    ? $journal['human_follow_up']
+    : null;
+$humanFollowUpAvailable = ($humanFollowUp['available'] ?? false) === true;
+$humanFollowUpState = $humanFollowUpAvailable
+    ? (string)($humanFollowUp['state'] ?? '')
+    : 'unavailable';
+$humanFollowUpCanMutate = $journal !== null
+    && adminJournalCanMutateHumanFollowUp($admin, $humanFollowUp);
 
 function adminJournalFormattedTimestamp(?string $value): ?string
 {
@@ -69,6 +90,7 @@ function adminJournalFormattedTimestamp(?string $value): ?string
     <title>Journal Review | MindCheck Admin</title>
     <link rel="stylesheet" href="<?= htmlspecialchars($appBasePath . '/assets/css/admin/dashboard.css', ENT_QUOTES, 'UTF-8') ?>">
     <link rel="stylesheet" href="<?= htmlspecialchars($appBasePath . '/assets/css/admin/journals.css', ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="stylesheet" href="<?= htmlspecialchars($appBasePath . '/assets/css/student-feedback.css', ENT_QUOTES, 'UTF-8') ?>">
 </head>
 <body class="admin-journals-page">
 <a class="skip-link" href="#main-content">Skip to journal review</a>
@@ -116,6 +138,9 @@ function adminJournalFormattedTimestamp(?string $value): ?string
 
         <main class="dashboard-main journal-detail-main" id="main-content">
             <a class="journal-back-link" href="<?= htmlspecialchars($backUrl, ENT_QUOTES, 'UTF-8') ?>">&larr; Back to Journal Monitoring</a>
+            <?php if ($followUpNotice !== null): ?>
+                <div class="journal-follow-up-notice journal-follow-up-notice--<?= htmlspecialchars($followUpNotice['tone'], ENT_QUOTES, 'UTF-8') ?>" role="<?= $followUpNotice['tone'] === 'success' ? 'status' : 'alert' ?>"><?= htmlspecialchars($followUpNotice['message'], ENT_QUOTES, 'UTF-8') ?></div>
+            <?php endif; ?>
             <?php if ($journal === null): ?>
                 <section class="dashboard-card admin-panel journal-unavailable" aria-labelledby="journal-unavailable-heading">
                     <p class="eyebrow">Read-only journal review</p>
@@ -162,6 +187,55 @@ function adminJournalFormattedTimestamp(?string $value): ?string
                     <p class="journal-safety-disclaimer">Safety screening signals support human review and are not a diagnosis.</p>
                 </section>
 
+                <section class="dashboard-card admin-panel journal-detail-section journal-follow-up-panel" aria-labelledby="human-follow-up-heading">
+                    <header class="card-header">
+                        <div><p class="eyebrow">Authorized human workflow</p><h2 id="human-follow-up-heading">Human Follow-up</h2></div>
+                        <span class="journal-follow-up-status journal-follow-up-status--<?= htmlspecialchars($humanFollowUpState, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($humanFollowUp['label'] ?? 'Not available', ENT_QUOTES, 'UTF-8') ?></span>
+                    </header>
+
+                    <?php if ($humanFollowUp === null): ?>
+                        <p class="journal-follow-up-guidance">Human Follow-up is not available because the current Safety screening does not indicate an actionable review signal.</p>
+                    <?php elseif (!$humanFollowUpAvailable): ?>
+                        <p class="journal-follow-up-guidance">Human Follow-up is unavailable for the current stored Safety state. No workflow action can be recorded.</p>
+                    <?php else: ?>
+                        <p class="journal-follow-up-guidance">This status records authorized human follow-up only. It does not change or override the automated Safety screening result.</p>
+
+                        <?php if ($humanFollowUpState !== 'needs_follow_up'): ?>
+                            <dl class="journal-follow-up-meta">
+                                <div><dt>Created by</dt><dd><?= htmlspecialchars((string)$humanFollowUp['created_by_name'], ENT_QUOTES, 'UTF-8') ?></dd></div>
+                                <div><dt>Created</dt><dd><?= htmlspecialchars(adminJournalFormattedTimestamp($humanFollowUp['created_at']) ?? 'Unavailable', ENT_QUOTES, 'UTF-8') ?></dd></div>
+                                <div><dt>Last updated by</dt><dd><?= htmlspecialchars((string)$humanFollowUp['updated_by_name'], ENT_QUOTES, 'UTF-8') ?></dd></div>
+                                <div><dt>Last updated</dt><dd><?= htmlspecialchars(adminJournalFormattedTimestamp($humanFollowUp['updated_at']) ?? 'Unavailable', ENT_QUOTES, 'UTF-8') ?></dd></div>
+                            </dl>
+                        <?php endif; ?>
+
+                        <?php if ($humanFollowUpCanMutate): ?>
+                            <div class="journal-follow-up-actions" aria-label="Human Follow-up actions">
+                                <?php if ($humanFollowUpState === 'needs_follow_up'): ?>
+                                    <form method="POST" action="<?= htmlspecialchars(adminUrl('journal_safety_follow_up_action.php'), ENT_QUOTES, 'UTF-8') ?>">
+                                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                                        <input type="hidden" name="screening_id" value="<?= (int)$humanFollowUp['screening_id'] ?>">
+                                        <input type="hidden" name="expected_version" value="0">
+                                        <input type="hidden" name="target_status" value="ongoing">
+                                        <?php foreach (['search', 'emotion', 'status', 'safety', 'sort', 'page'] as $returnKey): ?><input type="hidden" name="<?= $returnKey ?>" value="<?= htmlspecialchars((string)$returnParameters[$returnKey], ENT_QUOTES, 'UTF-8') ?>"><?php endforeach; ?>
+                                        <button class="journal-follow-up-button journal-follow-up-button--primary" type="submit">Start follow-up</button>
+                                    </form>
+                                <?php endif; ?>
+                                <form method="POST" action="<?= htmlspecialchars(adminUrl('journal_safety_follow_up_action.php'), ENT_QUOTES, 'UTF-8') ?>">
+                                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                                    <input type="hidden" name="screening_id" value="<?= (int)$humanFollowUp['screening_id'] ?>">
+                                    <input type="hidden" name="expected_version" value="<?= (int)$humanFollowUp['version'] ?>">
+                                    <input type="hidden" name="target_status" value="closed">
+                                    <?php foreach (['search', 'emotion', 'status', 'safety', 'sort', 'page'] as $returnKey): ?><input type="hidden" name="<?= $returnKey ?>" value="<?= htmlspecialchars((string)$returnParameters[$returnKey], ENT_QUOTES, 'UTF-8') ?>"><?php endforeach; ?>
+                                    <button class="journal-follow-up-button journal-follow-up-button--close" type="submit" data-admin-confirm data-confirm-title="Close this Human Follow-up?" data-confirm-description="This records the human workflow as closed. It does not change the automated Safety result, and reopening is not currently supported." data-confirm-label="Close follow-up">Close follow-up</button>
+                                </form>
+                            </div>
+                        <?php elseif (!adminIsSuperAdmin($admin) && in_array($humanFollowUpState, ['needs_follow_up', 'ongoing'], true)): ?>
+                            <p class="journal-follow-up-read-only">Human Follow-up is read-only for your Admin role.</p>
+                        <?php endif; ?>
+                    <?php endif; ?>
+                </section>
+
                 <section class="dashboard-card admin-panel journal-detail-section" aria-labelledby="analysis-heading">
                     <header class="card-header"><div><p class="eyebrow">AI analysis</p><h2 id="analysis-heading">Stored analysis</h2></div><span class="journal-status journal-status--<?= htmlspecialchars($journal['ai_analysis_status'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars(adminJournalDetailStatusLabel($journal), ENT_QUOTES, 'UTF-8') ?></span></header>
                     <?php if ($analysisAvailable): ?>
@@ -177,10 +251,14 @@ function adminJournalFormattedTimestamp(?string $value): ?string
                     <p class="journal-ai-disclaimer"><strong>AI-generated analysis may be inaccurate and should be reviewed in context.</strong> It is intended for supportive self-reflection and is not a medical diagnosis or clinical assessment.</p>
                 </section>
             <?php endif; ?>
-            <footer class="dashboard-footer"><p>MindCheck Admin &middot; Sensitive journal access is read-only.</p></footer>
+            <footer class="dashboard-footer"><p>MindCheck Admin &middot; Journal content and automated Safety results remain read-only.</p></footer>
         </main>
     </div>
 </div>
+<?php if ($humanFollowUpCanMutate): ?>
+    <?php require __DIR__ . '/includes/admin_confirmation_dialog.php'; ?>
+<?php endif; ?>
 <script src="<?= htmlspecialchars($appBasePath . '/assets/js/admin/dashboard.js', ENT_QUOTES, 'UTF-8') ?>" defer></script>
+<script src="<?= htmlspecialchars($appBasePath . '/assets/js/admin/admin-confirmation.js', ENT_QUOTES, 'UTF-8') ?>" defer></script>
 </body>
 </html>
