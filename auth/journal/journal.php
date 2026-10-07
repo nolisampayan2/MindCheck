@@ -329,8 +329,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 }
             }
 
-            $_SESSION["journal_save_success_id"] = $journalId;
-            header("Location: journal.php", true, 303);
+            unset($_SESSION["journal_save_success_id"]);
+            header("Location: ../view_journal.php?id=" . $journalId, true, 303);
             exit;
         }
     }
