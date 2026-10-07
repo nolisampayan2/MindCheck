@@ -2,6 +2,7 @@
 
 require_once __DIR__ . "/includes/auth_bootstrap.php";
 require_once __DIR__ . "/includes/mindful_garden.php";
+require_once __DIR__ . "/includes/supportive_quotes.php";
 
 /* ==========================
    GET PROFILE IMAGE
@@ -353,54 +354,13 @@ $stmt->close();
 
 
 /* ==========================
-   MOTIVATIONAL QUOTES
+   MOTIVATIONAL QUOTE
 ========================== */
 
-$quotes = [
-
-[
-    "title" => "Every feeling is worth understanding.",
-    "text" => "Taking a moment to reflect is already a step forward."
-],
-
-[
-    "title" => "Small progress is still progress.",
-    "text" => "Celebrate every step toward becoming healthier."
-],
-
-[
-    "title" => "Healing takes time.",
-    "text" => "Be patient with yourself. Growth doesn't happen overnight."
-],
-
-[
-    "title" => "Your emotions matter.",
-    "text" => "Listening to yourself is an act of self-care."
-],
-
-[
-    "title" => "You are stronger than you think.",
-    "text" => "Even difficult days help you grow."
-],
-
-[
-    "title" => "Take one step at a time.",
-    "text" => "You don't have to solve everything today."
-],
-
-[
-    "title" => "Be kind to yourself.",
-    "text" => "Treat yourself with the same compassion you give others."
-],
-
-[
-    "title" => "Every journal entry matters.",
-    "text" => "Your thoughts today can help your future self."
-]
-
+$randomQuote = fetchRandomActiveSupportiveQuote($conn) ?? [
+    "title" => "A gentle moment for yourself.",
+    "quote_text" => "Pause, breathe, and take today one step at a time."
 ];
-
-$randomQuote = $quotes[array_rand($quotes)];
 
 /* ==========================
    TOTAL JOURNAL ENTRIES
@@ -1087,11 +1047,11 @@ $moodTimeline = array_reverse($moodTimeline);
             </p>
 
             <h2>
-                <?= htmlspecialchars($randomQuote["title"]) ?>
+                <?= htmlspecialchars($randomQuote["title"], ENT_QUOTES, "UTF-8") ?>
             </h2>
 
             <p>
-                <?= htmlspecialchars($randomQuote["text"]) ?>
+                <?= htmlspecialchars($randomQuote["quote_text"], ENT_QUOTES, "UTF-8") ?>
             </p>
 
         </div>
