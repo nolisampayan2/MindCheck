@@ -23,6 +23,7 @@ $backUrl = adminUrl('journals.php') . '?' . http_build_query([
     'search' => $returnParameters['search'],
     'emotion' => $returnParameters['emotion'],
     'status' => $returnParameters['status'],
+    'safety' => $returnParameters['safety'],
     'sort' => $returnParameters['sort'],
     'page' => $returnParameters['page'],
 ], '', '&', PHP_QUERY_RFC3986);
@@ -31,6 +32,17 @@ $adminName = (string)$_SESSION['admin_name'];
 $adminInitial = mb_strtoupper(mb_substr($adminName, 0, 1, 'UTF-8'), 'UTF-8');
 $appBasePath = adminApplicationBasePath();
 $analysisAvailable = $journal !== null && adminJournalAnalysisIsAvailable($journal);
+$safetyState = $journal['safety']['state'] ?? 'unavailable';
+if (!in_array($safetyState, ['no_attention', 'review_recommended', 'priority_review', 'unavailable'], true)) {
+    $safetyState = 'unavailable';
+}
+$safetyLabel = $safetyState === 'no_attention'
+    ? 'No attention indicated'
+    : ($journal['safety']['label'] ?? 'Screening unavailable — invalid stored state');
+$safetyScreenedAt = is_string($journal['safety']['screened_at'] ?? null)
+    ? $journal['safety']['screened_at']
+    : null;
+$safetyReviewRecommended = in_array($safetyState, ['review_recommended', 'priority_review'], true);
 
 function adminJournalFormattedTimestamp(?string $value): ?string
 {
@@ -125,6 +137,29 @@ function adminJournalFormattedTimestamp(?string $value): ?string
                     <div class="journal-prompt"><h3>Stored prompt</h3><p><?= htmlspecialchars(trim((string)$journal['prompt']) !== '' ? (string)$journal['prompt'] : 'Prompt unavailable', ENT_QUOTES, 'UTF-8') ?></p></div>
                     <div class="journal-original"><h3>Original journal text</h3><p><?= nl2br(htmlspecialchars((string)$journal['journal_text'], ENT_QUOTES, 'UTF-8')) ?></p></div>
                     <dl class="journal-detail-grid journal-time-grid"><div><dt>Submitted</dt><dd><?= htmlspecialchars(adminJournalFormattedTimestamp($journal['created_at']) ?? 'Unavailable', ENT_QUOTES, 'UTF-8') ?></dd></div><?php if (adminJournalFormattedTimestamp($journal['updated_at']) !== null): ?><div><dt>Updated</dt><dd><?= htmlspecialchars((string)adminJournalFormattedTimestamp($journal['updated_at']), ENT_QUOTES, 'UTF-8') ?></dd></div><?php endif; ?></dl>
+                </section>
+
+                <section class="dashboard-card admin-panel journal-detail-section journal-safety-panel journal-safety-panel--<?= htmlspecialchars($safetyState, ENT_QUOTES, 'UTF-8') ?>" aria-labelledby="safety-review-heading">
+                    <header class="card-header">
+                        <div><p class="eyebrow">Safety screening</p><h2 id="safety-review-heading">Safety review</h2></div>
+                        <span class="journal-attention journal-attention--<?= htmlspecialchars($safetyState, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($safetyLabel, ENT_QUOTES, 'UTF-8') ?></span>
+                    </header>
+
+                    <?php if ($safetyReviewRecommended): ?>
+                        <p class="journal-safety-guidance">Review the student's journal in context and follow the institution's approved student-support procedures. This screening signal is not a diagnosis.</p>
+                    <?php elseif ($safetyState === 'no_attention'): ?>
+                        <p class="journal-safety-guidance">This refers only to the valid current stored Safety screening result and does not replace review of the journal in context.</p>
+                    <?php else: ?>
+                        <p class="journal-safety-guidance">A current Safety screening result is not available for this journal.</p>
+                    <?php endif; ?>
+
+                    <?php if (adminJournalFormattedTimestamp($safetyScreenedAt) !== null): ?>
+                        <dl class="journal-safety-meta">
+                            <div><dt>Screened at</dt><dd><?= htmlspecialchars((string)adminJournalFormattedTimestamp($safetyScreenedAt), ENT_QUOTES, 'UTF-8') ?></dd></div>
+                        </dl>
+                    <?php endif; ?>
+
+                    <p class="journal-safety-disclaimer">Safety screening signals support human review and are not a diagnosis.</p>
                 </section>
 
                 <section class="dashboard-card admin-panel journal-detail-section" aria-labelledby="analysis-heading">
