@@ -454,14 +454,6 @@ $presentedTheme = isset($theme) && in_array($theme, $allowedThemes, true)
                     <?php endforeach; ?>
                 <?php endif; ?>
 
-                <a class="creative-prompt-card" href="draw_journal.php">
-                    <span class="prompt-card-icon" aria-hidden="true">🎨</span>
-                    <span class="creative-prompt-copy">
-                        <strong>Express Yourself</strong>
-                        <span>Draw, doodle, and express yourself creatively.</span>
-                        <span class="creative-prompt-action">Start Drawing →</span>
-                    </span>
-                </a>
             </div>
 
             <?php if ($activePrompts !== []): ?>

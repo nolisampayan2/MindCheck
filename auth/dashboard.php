@@ -1140,12 +1140,6 @@ $moodTimeline = array_reverse($moodTimeline);
                 </section>
 
                 <section class="student-onboarding-step" data-onboarding-step hidden>
-                    <span class="student-onboarding-icon" aria-hidden="true">🎨</span>
-                    <h2 id="student-onboarding-creative-title" tabindex="-1" data-onboarding-heading>Creative Journal</h2>
-                    <p id="student-onboarding-creative-description">Prefer to draw? Use creative tools to make an artwork and save it alongside your other journal entries.</p>
-                </section>
-
-                <section class="student-onboarding-step" data-onboarding-step hidden>
                     <span class="student-onboarding-icon" aria-hidden="true">🌱</span>
                     <h2 id="student-onboarding-garden-title" tabindex="-1" data-onboarding-heading>Your Mindful Garden</h2>
                     <p id="student-onboarding-garden-description">Your plant grows as you journal on different days. It shows your journaling streak and saved activity—not a score or assessment.</p>
@@ -1154,7 +1148,7 @@ $moodTimeline = array_reverse($moodTimeline);
                 <section class="student-onboarding-step" data-onboarding-step hidden>
                     <span class="student-onboarding-icon" aria-hidden="true">📚</span>
                     <h2 id="student-onboarding-history-title" tabindex="-1" data-onboarding-heading>Review your History</h2>
-                    <p id="student-onboarding-history-description">Return to your written entries and drawings, use filters to find them, and manage them when you are ready.</p>
+                    <p id="student-onboarding-history-description">Return to your saved entries, use filters to find them, and manage them when you are ready.</p>
                 </section>
 
                 <section class="student-onboarding-step" data-onboarding-step hidden>

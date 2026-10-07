@@ -46,6 +46,8 @@ if (
     rejectDrawingSave(403, 'Invalid request token.');
 }
 
+rejectDrawingSave(410, 'Creating new drawing journals is no longer available.');
+
 $submittedNonce = $_POST['submission_nonce'] ?? null;
 $sessionNonce = $_SESSION['creative_journal_submission_nonce'] ?? null;
 if (
