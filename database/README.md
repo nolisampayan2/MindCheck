@@ -41,8 +41,10 @@ in shell history, scripts, or repository files.
    16. `20261006_create_admin_test_journal_entries.up.sql`
    17. `20261006_create_student_feedback.up.sql`
    18. `20261006_add_student_feedback_publication.up.sql`
-   19. `20261007_add_student_account_control_foundation.up.sql`
-   20. `20261007_create_admin_audit_events.up.sql`
+   19. `20261006_create_journal_safety_screenings.up.sql`
+   20. `20261007_add_student_account_control_foundation.up.sql`
+   21. `20261007_create_admin_audit_events.up.sql`
+   22. `20261007_add_immutable_journal_safety_generations.up.sql`
 
    Example using the MySQL/MariaDB command-line client from the repository
    root, with an interactive password prompt:

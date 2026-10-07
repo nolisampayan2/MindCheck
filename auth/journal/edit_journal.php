@@ -177,6 +177,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $safetyEnabled = isJournalSafetyEnabled();
         $safetyTextHash = journalSafetyTextHash($submittedText);
         $safetyPendingEstablished = false;
+        $safetyScreeningId = 0;
         $editSaved = false;
         $transactionStarted = false;
 
@@ -242,6 +243,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $transactionStarted = false;
             $editSaved = true;
             $safetyPendingEstablished = $safetyEnabled;
+            $safetyScreeningId = (int)($safetyInitialization["screening_id"] ?? 0);
         } catch (Throwable $exception) {
             if ($transactionStarted) {
                 $conn->rollback();
@@ -345,6 +347,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 if ($safetyAnalysis["ok"] === true) {
                     persistJournalSafetySuccess(
                         $conn,
+                        $safetyScreeningId,
                         $journal_id,
                         $user_id,
                         $submittedText,
@@ -366,6 +369,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                     persistJournalSafetyFailure(
                         $conn,
+                        $safetyScreeningId,
                         $journal_id,
                         $user_id,
                         $submittedText,

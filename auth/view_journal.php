@@ -85,9 +85,12 @@ $stmt = $conn->prepare("
     FROM journal_entries
     LEFT JOIN journal_drawings
         ON journal_drawings.journal_id = journal_entries.id
-    LEFT JOIN journal_safety_screenings
-        ON journal_safety_screenings.journal_id = journal_entries.id
+    LEFT JOIN journal_safety_current_generations
+        ON journal_safety_current_generations.journal_id = journal_entries.id
         AND BINARY journal_entries.entry_type = 'text'
+    LEFT JOIN journal_safety_screenings
+        ON journal_safety_screenings.journal_id = journal_safety_current_generations.journal_id
+        AND journal_safety_screenings.screening_id = journal_safety_current_generations.screening_id
     WHERE journal_entries.id = ?
     AND journal_entries.user_id = ?
     LIMIT 1

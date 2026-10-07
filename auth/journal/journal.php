@@ -146,6 +146,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $safetyEnabled = isJournalSafetyEnabled();
         $safetyTextHash = journalSafetyTextHash($journal_text);
         $safetyPendingEstablished = false;
+        $safetyScreeningId = 0;
         $journalId = 0;
         $journalSaved = false;
         $promptUnavailableAtInsert = false;
@@ -195,6 +196,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                 if ($safetyInitialization["ok"] === true) {
                     $safetyPendingEstablished = $safetyEnabled;
+                    $safetyScreeningId = (int)($safetyInitialization["screening_id"] ?? 0);
                 } else {
                     if (!$conn->query("ROLLBACK TO SAVEPOINT journal_inserted")) {
                         throw new RuntimeException("Safety initialization could not be isolated.");
@@ -297,6 +299,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 if ($safetyAnalysis["ok"] === true) {
                     persistJournalSafetySuccess(
                         $conn,
+                        $safetyScreeningId,
                         $journalId,
                         $user_id,
                         $journal_text,
@@ -318,6 +321,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                     persistJournalSafetyFailure(
                         $conn,
+                        $safetyScreeningId,
                         $journalId,
                         $user_id,
                         $journal_text,

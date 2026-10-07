@@ -347,8 +347,11 @@ function fetchAdminJournalDetail(mysqli $conn, int $journalId): ?array
             journal_safety_screenings.error_code AS safety_error_code
          FROM journal_entries
          INNER JOIN users ON users.user_id = journal_entries.user_id
+         LEFT JOIN journal_safety_current_generations
+            ON journal_safety_current_generations.journal_id = journal_entries.id
          LEFT JOIN journal_safety_screenings
-            ON journal_safety_screenings.journal_id = journal_entries.id
+            ON journal_safety_screenings.journal_id = journal_safety_current_generations.journal_id
+           AND journal_safety_screenings.screening_id = journal_safety_current_generations.screening_id
          WHERE journal_entries.id = ?
            AND BINARY journal_entries.entry_type = 'text'
          LIMIT 1"
@@ -452,8 +455,11 @@ function fetchAdminJournalList(
     $whereSql = ' WHERE ' . implode(' AND ', $conditions);
     $joinSql = ' FROM journal_entries
         INNER JOIN users ON users.user_id = journal_entries.user_id
+        LEFT JOIN journal_safety_current_generations
+            ON journal_safety_current_generations.journal_id = journal_entries.id
         LEFT JOIN journal_safety_screenings
-            ON journal_safety_screenings.journal_id = journal_entries.id';
+            ON journal_safety_screenings.journal_id = journal_safety_current_generations.journal_id
+           AND journal_safety_screenings.screening_id = journal_safety_current_generations.screening_id';
 
     $countStatement = $conn->prepare('SELECT COUNT(*) AS total' . $joinSql . $whereSql);
     if ($types !== '') {

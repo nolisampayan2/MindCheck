@@ -26,7 +26,14 @@ function journalSafetyTextHash(string $journalText): string
 }
 
 /**
- * Establishes the current state without owning the caller's transaction.
+ * Creates a new immutable screening generation and makes it current without
+ * owning the caller's transaction. Creation/edit callers must first insert or
+ * update the journal row in the same transaction; that journal-row lock
+ * serializes competing edits before this function switches the pointer.
+ *
+ * Provider persistence never switches the pointer. Its guarded UPDATE must
+ * match both this returned screening_id and the current pointer, so a delayed
+ * response for an older generation becomes a no-op.
  */
 function establishJournalSafetyState(
     mysqli $conn,
@@ -52,16 +59,7 @@ function establishJournalSafetyState(
              WHERE id = ?
                AND user_id = ?
                AND BINARY entry_type = 'text'
-               AND BINARY journal_text = BINARY ?
-             ON DUPLICATE KEY UPDATE
-                screening_status = VALUES(screening_status),
-                classification = NULL,
-                text_hash = VALUES(text_hash),
-                error_code = NULL,
-                screened_at = NULL,
-                model = NULL,
-                prompt_version = NULL,
-                updated_at = NOW()"
+               AND BINARY journal_text = BINARY ?"
         );
         if ($stmt === false) {
             return journalSafetyLifecycleResult('database_failure');
@@ -69,14 +67,32 @@ function establishJournalSafetyState(
 
         $stmt->bind_param('ssiis', $status, $textHash, $journalId, $userId, $journalText);
         $executed = $stmt->execute();
+        $inserted = $executed && $stmt->affected_rows === 1;
+        $screeningId = $inserted ? (int)$conn->insert_id : 0;
         $stmt->close();
 
-        if (!$executed) {
+        if (!$inserted || $screeningId <= 0) {
+            return journalSafetyLifecycleResult('database_failure');
+        }
+
+        $current = $conn->prepare(
+            "INSERT INTO journal_safety_current_generations (journal_id, screening_id)
+             VALUES (?, ?)
+             ON DUPLICATE KEY UPDATE screening_id = VALUES(screening_id)"
+        );
+        if ($current === false) {
+            return journalSafetyLifecycleResult('database_failure');
+        }
+        $current->bind_param('ii', $journalId, $screeningId);
+        $currentPersisted = $current->execute() && $current->affected_rows >= 1;
+        $current->close();
+        if (!$currentPersisted) {
             return journalSafetyLifecycleResult('database_failure');
         }
 
         if (!journalSafetyStateMatches(
             $conn,
+            $screeningId,
             $journalId,
             $userId,
             $journalText,
@@ -86,7 +102,7 @@ function establishJournalSafetyState(
             return journalSafetyLifecycleResult('not_persisted');
         }
 
-        return journalSafetyLifecycleResult('persisted');
+        return journalSafetyLifecycleResult('persisted', $screeningId);
     } catch (Throwable) {
         return journalSafetyLifecycleResult('database_failure');
     }
@@ -94,6 +110,7 @@ function establishJournalSafetyState(
 
 function persistJournalSafetySuccess(
     mysqli $conn,
+    int $screeningId,
     int $journalId,
     int $userId,
     string $journalText,
@@ -103,7 +120,8 @@ function persistJournalSafetySuccess(
     string $promptVersion
 ): array {
     if (
-        $journalId <= 0
+        $screeningId <= 0
+        || $journalId <= 0
         || $userId <= 0
         || !hash_equals(journalSafetyTextHash($journalText), $textHash)
         || !in_array($classification, JOURNAL_SAFETY_LIFECYCLE_CLASSIFICATIONS, true)
@@ -116,6 +134,9 @@ function persistJournalSafetySuccess(
     try {
         $stmt = $conn->prepare(
             "UPDATE journal_safety_screenings AS safety
+             INNER JOIN journal_safety_current_generations AS current_generation
+                ON current_generation.journal_id = safety.journal_id
+               AND current_generation.screening_id = safety.screening_id
              INNER JOIN journal_entries AS journal
                 ON journal.id = safety.journal_id
              SET safety.screening_status = 'complete',
@@ -125,7 +146,8 @@ function persistJournalSafetySuccess(
                  safety.model = ?,
                  safety.prompt_version = ?,
                  safety.updated_at = NOW()
-             WHERE safety.journal_id = ?
+             WHERE safety.screening_id = ?
+               AND safety.journal_id = ?
                AND journal.user_id = ?
                AND BINARY journal.entry_type = 'text'
                AND BINARY journal.journal_text = BINARY ?
@@ -137,10 +159,11 @@ function persistJournalSafetySuccess(
         }
 
         $stmt->bind_param(
-            'sssiiss',
+            'sssiiiss',
             $classification,
             $model,
             $promptVersion,
+            $screeningId,
             $journalId,
             $userId,
             $journalText,
@@ -157,6 +180,7 @@ function persistJournalSafetySuccess(
 
 function persistJournalSafetyFailure(
     mysqli $conn,
+    int $screeningId,
     int $journalId,
     int $userId,
     string $journalText,
@@ -166,7 +190,8 @@ function persistJournalSafetyFailure(
     ?string $promptVersion
 ): array {
     if (
-        $journalId <= 0
+        $screeningId <= 0
+        || $journalId <= 0
         || $userId <= 0
         || !hash_equals(journalSafetyTextHash($journalText), $textHash)
     ) {
@@ -184,6 +209,9 @@ function persistJournalSafetyFailure(
     try {
         $stmt = $conn->prepare(
             "UPDATE journal_safety_screenings AS safety
+             INNER JOIN journal_safety_current_generations AS current_generation
+                ON current_generation.journal_id = safety.journal_id
+               AND current_generation.screening_id = safety.screening_id
              INNER JOIN journal_entries AS journal
                 ON journal.id = safety.journal_id
              SET safety.screening_status = 'failed',
@@ -193,7 +221,8 @@ function persistJournalSafetyFailure(
                  safety.model = ?,
                  safety.prompt_version = ?,
                  safety.updated_at = NOW()
-             WHERE safety.journal_id = ?
+             WHERE safety.screening_id = ?
+               AND safety.journal_id = ?
                AND journal.user_id = ?
                AND BINARY journal.entry_type = 'text'
                AND BINARY journal.journal_text = BINARY ?
@@ -205,10 +234,11 @@ function persistJournalSafetyFailure(
         }
 
         $stmt->bind_param(
-            'sssiiss',
+            'sssiiiss',
             $normalizedErrorCode,
             $normalizedModel,
             $normalizedPromptVersion,
+            $screeningId,
             $journalId,
             $userId,
             $journalText,
@@ -225,6 +255,7 @@ function persistJournalSafetyFailure(
 
 function journalSafetyStateMatches(
     mysqli $conn,
+    int $screeningId,
     int $journalId,
     int $userId,
     string $journalText,
@@ -234,9 +265,13 @@ function journalSafetyStateMatches(
     $stmt = $conn->prepare(
         "SELECT 1
          FROM journal_safety_screenings AS safety
+         INNER JOIN journal_safety_current_generations AS current_generation
+            ON current_generation.journal_id = safety.journal_id
+           AND current_generation.screening_id = safety.screening_id
          INNER JOIN journal_entries AS journal
             ON journal.id = safety.journal_id
-         WHERE safety.journal_id = ?
+         WHERE safety.screening_id = ?
+           AND safety.journal_id = ?
            AND journal.user_id = ?
            AND BINARY journal.entry_type = 'text'
            AND BINARY journal.journal_text = BINARY ?
@@ -253,7 +288,7 @@ function journalSafetyStateMatches(
         return false;
     }
 
-    $stmt->bind_param('iisss', $journalId, $userId, $journalText, $status, $textHash);
+    $stmt->bind_param('iiisss', $screeningId, $journalId, $userId, $journalText, $status, $textHash);
     $stmt->execute();
     $result = $stmt->get_result();
     $matches = $result->num_rows === 1;
@@ -279,10 +314,11 @@ function journalSafetyNormalizedProvenance(?string $value, int $maximumLength): 
     return $value;
 }
 
-function journalSafetyLifecycleResult(string $result): array
+function journalSafetyLifecycleResult(string $result, ?int $screeningId = null): array
 {
     return [
         'ok' => $result === 'persisted',
         'result' => $result,
+        'screening_id' => $screeningId,
     ];
 }
