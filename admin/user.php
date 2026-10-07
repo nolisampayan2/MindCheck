@@ -15,6 +15,17 @@ $directoryParameters = normalizeAdminUserListParameters($_GET);
 $directoryUrl = adminUrl('users.php') . '?' . http_build_query($directoryParameters);
 $userId = parseAdminStudentUserId($_GET['id'] ?? null);
 $student = $userId === null ? null : fetchAdminStudentAccountDetail($conn, $userId);
+$controlFlash = $_SESSION['student_account_control_flash'] ?? null;
+unset($_SESSION['student_account_control_flash']);
+$controlNotice = match ($controlFlash) {
+    'disabled' => ['tone' => 'success', 'message' => 'Student account disabled.'],
+    'reactivated' => ['tone' => 'success', 'message' => 'Student account reactivated.'],
+    'revoked' => ['tone' => 'success', 'message' => 'Student sessions revoked.'],
+    'stale' => ['tone' => 'error', 'message' => 'The account changed since this page was loaded. Review the current account state and try again.'],
+    'not_found' => ['tone' => 'error', 'message' => 'The requested student account is unavailable.'],
+    'failed' => ['tone' => 'error', 'message' => 'The account action could not be completed. No changes were saved.'],
+    default => null,
+};
 
 if ($student === null) {
     http_response_code(404);
@@ -48,6 +59,7 @@ $appBasePath = adminApplicationBasePath();
     <link rel="manifest" href="../assets/favicon/site.webmanifest">
     <link rel="stylesheet" href="<?= htmlspecialchars($appBasePath . '/assets/css/admin/dashboard.css', ENT_QUOTES, 'UTF-8') ?>">
     <link rel="stylesheet" href="<?= htmlspecialchars($appBasePath . '/assets/css/admin/user.css', ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="stylesheet" href="<?= htmlspecialchars($appBasePath . '/assets/css/student-feedback.css', ENT_QUOTES, 'UTF-8') ?>">
 </head>
 <body class="admin-user-detail-page">
 <a class="skip-link" href="#main-content">Skip to student account</a>
@@ -107,13 +119,16 @@ $appBasePath = adminApplicationBasePath();
                     <p>The requested student account is unavailable.</p>
                 </section>
             <?php else: ?>
+                <?php if ($controlNotice !== null): ?>
+                    <div class="user-control-notice user-control-notice--<?= htmlspecialchars($controlNotice['tone'], ENT_QUOTES, 'UTF-8') ?>" role="<?= $controlNotice['tone'] === 'success' ? 'status' : 'alert' ?>"><?= htmlspecialchars($controlNotice['message'], ENT_QUOTES, 'UTF-8') ?></div>
+                <?php endif; ?>
                 <section class="admin-page-header user-detail-hero" aria-labelledby="student-heading">
                     <div class="user-detail-heading">
                         <span class="user-detail-avatar" aria-hidden="true"><?= htmlspecialchars(mb_strtoupper(mb_substr($student['full_name'], 0, 1, 'UTF-8'), 'UTF-8'), ENT_QUOTES, 'UTF-8') ?></span>
                         <div>
                             <p class="eyebrow">Student account</p>
                             <h1 id="student-heading"><?= htmlspecialchars($student['full_name'], ENT_QUOTES, 'UTF-8') ?></h1>
-                            <p>Read-only identity and account-security information.</p>
+                            <p>Identity and account-security information.</p>
                         </div>
                     </div>
                 </section>
@@ -150,11 +165,59 @@ $appBasePath = adminApplicationBasePath();
                         <p class="user-detail-privacy-note">Only account-management status is shown here. Credentials and private student content are never displayed.</p>
                     </section>
                 </div>
+
+                <section class="dashboard-card user-control-card" aria-labelledby="account-controls-heading">
+                    <header class="user-detail-card-header">
+                        <span class="user-detail-card-icon user-control-card-icon" aria-hidden="true">&#9881;</span>
+                        <div><p class="eyebrow">Authorized administration</p><h2 id="account-controls-heading">Account controls</h2></div>
+                    </header>
+                    <?php if (adminIsSuperAdmin($admin) && $accountStatus['available']): ?>
+                        <p class="user-control-intro">These actions take effect immediately and are recorded in the administrative audit log.</p>
+                        <div class="user-control-actions">
+                            <?php if ($student['account_status'] === 'active'): ?>
+                                <form method="POST" action="<?= htmlspecialchars(adminUrl('student_account_action.php'), ENT_QUOTES, 'UTF-8') ?>">
+                                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                                    <input type="hidden" name="target_user_id" value="<?= $student['user_id'] ?>">
+                                    <input type="hidden" name="account_control_version" value="<?= $student['account_control_version'] ?>">
+                                    <input type="hidden" name="search" value="<?= htmlspecialchars($directoryParameters['search'], ENT_QUOTES, 'UTF-8') ?>">
+                                    <input type="hidden" name="gender" value="<?= htmlspecialchars($directoryParameters['gender'], ENT_QUOTES, 'UTF-8') ?>">
+                                    <input type="hidden" name="page" value="<?= $directoryParameters['page'] ?>">
+                                    <button class="user-control-button user-control-button--warning" type="submit" name="action" value="disable" data-admin-confirm data-confirm-title="Disable this student account?" data-confirm-description="The student will no longer be able to sign in or complete password recovery until the account is reactivated." data-confirm-label="Disable account">Disable account</button>
+                                </form>
+                                <form method="POST" action="<?= htmlspecialchars(adminUrl('student_account_action.php'), ENT_QUOTES, 'UTF-8') ?>">
+                                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                                    <input type="hidden" name="target_user_id" value="<?= $student['user_id'] ?>">
+                                    <input type="hidden" name="account_control_version" value="<?= $student['account_control_version'] ?>">
+                                    <input type="hidden" name="search" value="<?= htmlspecialchars($directoryParameters['search'], ENT_QUOTES, 'UTF-8') ?>">
+                                    <input type="hidden" name="gender" value="<?= htmlspecialchars($directoryParameters['gender'], ENT_QUOTES, 'UTF-8') ?>">
+                                    <input type="hidden" name="page" value="<?= $directoryParameters['page'] ?>">
+                                    <button class="user-control-button user-control-button--neutral" type="submit" name="action" value="revoke_sessions" data-admin-confirm data-confirm-title="Revoke this student's sessions?" data-confirm-description="The student will need to sign in again. Their account and password-recovery requests will remain available." data-confirm-label="Revoke sessions">Revoke sessions</button>
+                                </form>
+                            <?php else: ?>
+                                <form method="POST" action="<?= htmlspecialchars(adminUrl('student_account_action.php'), ENT_QUOTES, 'UTF-8') ?>">
+                                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                                    <input type="hidden" name="target_user_id" value="<?= $student['user_id'] ?>">
+                                    <input type="hidden" name="account_control_version" value="<?= $student['account_control_version'] ?>">
+                                    <input type="hidden" name="search" value="<?= htmlspecialchars($directoryParameters['search'], ENT_QUOTES, 'UTF-8') ?>">
+                                    <input type="hidden" name="gender" value="<?= htmlspecialchars($directoryParameters['gender'], ENT_QUOTES, 'UTF-8') ?>">
+                                    <input type="hidden" name="page" value="<?= $directoryParameters['page'] ?>">
+                                    <button class="user-control-button user-control-button--positive" type="submit" name="action" value="reactivate" data-admin-confirm data-confirm-title="Reactivate this student account?" data-confirm-description="The student may sign in normally using their existing password. Previous sessions and tokens will not be restored." data-confirm-label="Reactivate account">Reactivate account</button>
+                                </form>
+                            <?php endif; ?>
+                        </div>
+                    <?php else: ?>
+                        <p class="user-control-readonly">Account controls are available to authorized Super Administrators.</p>
+                    <?php endif; ?>
+                </section>
             <?php endif; ?>
         </main>
     </div>
 </div>
 
+<?php if ($student !== null && adminIsSuperAdmin($admin) && $accountStatus['available']): ?>
+    <?php require __DIR__ . '/includes/admin_confirmation_dialog.php'; ?>
+<?php endif; ?>
 <script src="<?= htmlspecialchars($appBasePath . '/assets/js/admin/dashboard.js', ENT_QUOTES, 'UTF-8') ?>" defer></script>
+<script src="<?= htmlspecialchars($appBasePath . '/assets/js/admin/admin-confirmation.js', ENT_QUOTES, 'UTF-8') ?>" defer></script>
 </body>
 </html>

@@ -175,9 +175,10 @@ function parseAdminStudentUserId(mixed $value): ?int
 /**
  * Returns only fields required by the read-only Admin account-detail page.
  * Credential material, versions, recovery secrets, demographics, and Student
- * content are deliberately excluded.
+ * content are deliberately excluded. account_control_version is returned only
+ * for the hidden stale-action token used by authorized controls.
  *
- * @return array{user_id:int,full_name:string,student_id:string,email:string,created_at:string,account_status:string,security_recovery_status:string}|null
+ * @return array{user_id:int,full_name:string,student_id:string,email:string,created_at:string,account_status:string,security_recovery_status:string,account_control_version:int}|null
  */
 function fetchAdminStudentAccountDetail(mysqli $conn, int $userId): ?array
 {
@@ -187,7 +188,7 @@ function fetchAdminStudentAccountDetail(mysqli $conn, int $userId): ?array
 
     $statement = $conn->prepare(
         'SELECT user_id, full_name, student_id, email, created_at,
-                account_status, security_recovery_status
+                account_status, security_recovery_status, account_control_version
          FROM users
          WHERE user_id = ?
          LIMIT 1'
@@ -209,6 +210,7 @@ function fetchAdminStudentAccountDetail(mysqli $conn, int $userId): ?array
         'created_at' => (string)$row['created_at'],
         'account_status' => (string)$row['account_status'],
         'security_recovery_status' => (string)$row['security_recovery_status'],
+        'account_control_version' => (int)$row['account_control_version'],
     ];
 }
 

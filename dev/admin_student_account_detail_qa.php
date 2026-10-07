@@ -48,6 +48,7 @@ try {
             'created_at',
             'account_status',
             'security_recovery_status',
+            'account_control_version',
         ],
         'Student detail returned fields outside the minimal allowlist.'
     );
@@ -110,7 +111,6 @@ try {
         'security_answer',
         'security_question',
         'auth_version',
-        'account_control_version',
         'remember_tokens',
         'password_recovery_requests',
         'journal',
@@ -132,14 +132,10 @@ try {
         'Directory navigation integration is missing the server-loaded Student ID.'
     );
     detailQaAssert(
-        !str_contains($pageSource, '<form method="POST"')
-            || substr_count($pageSource, '<form method="POST"') === 1,
-        'Unexpected mutation form exists on the detail page.'
-    );
-    detailQaAssert(
-        substr_count($pageSource, '<form method="POST"') === 1
+        str_contains($pageSource, 'adminIsSuperAdmin($admin)')
+            && str_contains($pageSource, 'account_control_version')
             && str_contains($pageSource, "adminUrl('logout.php')"),
-        'The only POST form must be the shared Admin logout control.'
+        'Account controls are not correctly gated or stale-action protected.'
     );
     detailQaAssert(
         str_contains($pageSource, "admin_auth_bootstrap.php")
