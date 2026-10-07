@@ -104,6 +104,11 @@
 .user-email-correction-panel input[type="email"] { min-height: 44px; width: 100%; padding: 0.7rem 0.8rem; border: 1px solid var(--detail-border); border-radius: 10px; color: var(--admin-text); background: #fff; font: inherit; }
 .user-email-correction-panel input[type="email"]:focus { border-color: var(--detail-green); outline: 3px solid var(--admin-focus); outline-offset: 1px; }
 .user-email-correction-panel .user-control-button { width: fit-content; margin-top: 0.25rem; }
+.user-security-recovery-control { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--detail-border); }
+.user-security-recovery-control h3 { margin: 0; color: var(--admin-heading-text); font-size: 1rem; }
+.user-security-recovery-control > p { max-width: 720px; margin: 0.5rem 0 0.8rem; color: var(--detail-muted); font-size: 0.8rem; line-height: 1.55; }
+.user-security-recovery-control form { margin: 0; }
+.user-control-unavailable { padding: 0.75rem; background: #f6f3ed; border-radius: 10px; }
 
 @media (max-width: 900px) {
     .user-detail-grid { grid-template-columns: 1fr; }

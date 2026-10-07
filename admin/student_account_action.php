@@ -48,6 +48,12 @@ $result = match ($action) {
         $controlVersion,
         $_POST['replacement_email'] ?? null
     ),
+    STUDENT_ACCOUNT_CONTROL_SECURITY_RECOVERY_RESET => resetStudentSecurityRecovery(
+        $conn,
+        (int)$admin['admin_id'],
+        $targetUserId,
+        $controlVersion
+    ),
     default => performStudentAccountControl(
         $conn,
         (int)$admin['admin_id'],
@@ -64,6 +70,7 @@ if ($result['success']) {
         STUDENT_ACCOUNT_CONTROL_REVOKE => 'revoked',
         STUDENT_ACCOUNT_CONTROL_RECOVERY => 'recovery_initiated',
         STUDENT_ACCOUNT_CONTROL_EMAIL => 'email_corrected',
+        STUDENT_ACCOUNT_CONTROL_SECURITY_RECOVERY_RESET => 'security_recovery_reset',
     };
 } else {
     $_SESSION['student_account_control_flash'] = match ($result['code']) {
@@ -75,6 +82,7 @@ if ($result['success']) {
         STUDENT_ACCOUNT_CONTROL_INVALID_EMAIL => 'invalid_email',
         STUDENT_ACCOUNT_CONTROL_DUPLICATE_EMAIL => 'duplicate_email',
         STUDENT_ACCOUNT_CONTROL_UNCHANGED => 'unchanged_email',
+        STUDENT_ACCOUNT_CONTROL_ALREADY_RESET => 'security_recovery_already_reset',
         default => 'failed',
     };
 }

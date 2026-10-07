@@ -10,6 +10,7 @@ const STUDENT_ACCOUNT_CONTROL_REACTIVATE = 'reactivate';
 const STUDENT_ACCOUNT_CONTROL_REVOKE = 'revoke_sessions';
 const STUDENT_ACCOUNT_CONTROL_RECOVERY = 'initiate_recovery';
 const STUDENT_ACCOUNT_CONTROL_EMAIL = 'correct_email';
+const STUDENT_ACCOUNT_CONTROL_SECURITY_RECOVERY_RESET = 'reset_security_recovery';
 
 const STUDENT_ACCOUNT_CONTROL_OK = 'success';
 const STUDENT_ACCOUNT_CONTROL_INVALID_REQUEST = 'invalid_request';
@@ -23,6 +24,7 @@ const STUDENT_ACCOUNT_CONTROL_DELIVERY_FAILED = 'delivery_failed';
 const STUDENT_ACCOUNT_CONTROL_INVALID_EMAIL = 'invalid_email';
 const STUDENT_ACCOUNT_CONTROL_DUPLICATE_EMAIL = 'duplicate_email';
 const STUDENT_ACCOUNT_CONTROL_UNCHANGED = 'unchanged_email';
+const STUDENT_ACCOUNT_CONTROL_ALREADY_RESET = 'security_recovery_already_reset';
 
 /** @return list<string> */
 function studentAccountControlActions(): array
@@ -33,7 +35,110 @@ function studentAccountControlActions(): array
         STUDENT_ACCOUNT_CONTROL_REVOKE,
         STUDENT_ACCOUNT_CONTROL_RECOVERY,
         STUDENT_ACCOUNT_CONTROL_EMAIL,
+        STUDENT_ACCOUNT_CONTROL_SECURITY_RECOVERY_RESET,
     ];
+}
+
+/**
+ * Marks legacy security-question recovery as requiring Student reconfiguration.
+ * This intentionally does not read or modify the question/answer fields and
+ * does not revoke authentication: existing sessions are unrelated to removing
+ * a fallback recovery factor. Email recovery remains independently available.
+ *
+ * @return array{success:bool,code:string,action?:string}
+ */
+function resetStudentSecurityRecovery(
+    mysqli $conn,
+    int $actorAdminId,
+    int $targetUserId,
+    int $expectedControlVersion,
+    ?callable $auditWriter = null
+): array {
+    if ($actorAdminId < 1
+        || $targetUserId < 1
+        || studentAccountSecurityVersion($expectedControlVersion) === false) {
+        return studentAccountControlFailure(STUDENT_ACCOUNT_CONTROL_INVALID_REQUEST);
+    }
+
+    try {
+        $conn->begin_transaction();
+        if (!lockStudentAccountControlSuperAdmin($conn, $actorAdminId)) {
+            $conn->rollback();
+            return studentAccountControlFailure(STUDENT_ACCOUNT_CONTROL_FORBIDDEN);
+        }
+
+        $locked = lockStudentAccountSecurityState($conn, $targetUserId);
+        if (!$locked['success']) {
+            $conn->rollback();
+            return studentAccountControlFailure(
+                $locked['code'] === STUDENT_ACCOUNT_SECURITY_NOT_FOUND
+                    ? STUDENT_ACCOUNT_CONTROL_NOT_FOUND
+                    : STUDENT_ACCOUNT_CONTROL_FAILED
+            );
+        }
+        $student = $locked['student'];
+        $versionCheck = validateStudentAccountControlVersion($student, $expectedControlVersion);
+        if (!$versionCheck['success']) {
+            $conn->rollback();
+            return studentAccountControlFailure(STUDENT_ACCOUNT_CONTROL_STALE);
+        }
+        if (!isStudentAccountStatus((string)$student['account_status'])) {
+            $conn->rollback();
+            return studentAccountControlFailure(STUDENT_ACCOUNT_CONTROL_INVALID_TRANSITION);
+        }
+        if ($student['security_recovery_status'] === STUDENT_SECURITY_RECOVERY_RESET_REQUIRED) {
+            $conn->rollback();
+            return studentAccountControlFailure(STUDENT_ACCOUNT_CONTROL_ALREADY_RESET);
+        }
+        if ($student['security_recovery_status'] !== STUDENT_SECURITY_RECOVERY_CONFIGURED) {
+            $conn->rollback();
+            return studentAccountControlFailure(STUDENT_ACCOUNT_CONTROL_INVALID_TRANSITION);
+        }
+
+        $reset = updateStudentSecurityRecoveryStatus(
+            $conn,
+            $targetUserId,
+            STUDENT_SECURITY_RECOVERY_CONFIGURED,
+            STUDENT_SECURITY_RECOVERY_RESET_REQUIRED
+        );
+        if (!$reset['success']) {
+            $conn->rollback();
+            return studentAccountControlFailure(STUDENT_ACCOUNT_CONTROL_FAILED);
+        }
+        $controlVersion = incrementStudentAccountControlVersion(
+            $conn,
+            $targetUserId,
+            (int)$student['account_control_version']
+        );
+        if (!$controlVersion['success']) {
+            $conn->rollback();
+            return studentAccountControlFailure(STUDENT_ACCOUNT_CONTROL_FAILED);
+        }
+
+        $writeAudit = $auditWriter ?? 'recordAdminAuditEvent';
+        $audit = $writeAudit(
+            $conn,
+            $actorAdminId,
+            $targetUserId,
+            ADMIN_AUDIT_STUDENT_SECURITY_RECOVERY_RESET
+        );
+        if (!$audit['success']) {
+            $conn->rollback();
+            return studentAccountControlFailure(STUDENT_ACCOUNT_CONTROL_FAILED);
+        }
+        if (!$conn->commit()) {
+            $conn->rollback();
+            return studentAccountControlFailure(STUDENT_ACCOUNT_CONTROL_FAILED);
+        }
+
+        return studentAccountControlSuccess(STUDENT_ACCOUNT_CONTROL_SECURITY_RECOVERY_RESET);
+    } catch (Throwable) {
+        if (studentAccountSecurityHasActiveTransaction($conn)) {
+            $conn->rollback();
+        }
+        error_log('MindCheck Student security-recovery reset failed.');
+        return studentAccountControlFailure(STUDENT_ACCOUNT_CONTROL_FAILED);
+    }
 }
 
 /**

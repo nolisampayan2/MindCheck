@@ -28,6 +28,8 @@ $controlNotice = match ($controlFlash) {
     'invalid_email' => ['tone' => 'error', 'message' => 'Enter a valid email address.'],
     'duplicate_email' => ['tone' => 'error', 'message' => 'This email cannot be used for this Student account.'],
     'unchanged_email' => ['tone' => 'error', 'message' => 'Enter a different registered email address.'],
+    'security_recovery_reset' => ['tone' => 'success', 'message' => 'Student security-question recovery was reset. Secure email recovery remains available.'],
+    'security_recovery_already_reset' => ['tone' => 'error', 'message' => 'Security-question recovery is already marked as reset required.'],
     'stale' => ['tone' => 'error', 'message' => 'The account changed since this page was loaded. Review the current account state and try again.'],
     'not_found' => ['tone' => 'error', 'message' => 'The requested student account is unavailable.'],
     'failed' => ['tone' => 'error', 'message' => 'The account action could not be completed. No changes were saved.'],
@@ -240,6 +242,23 @@ $appBasePath = adminApplicationBasePath();
                                 </form>
                             </div>
                         </details>
+                        <div class="user-security-recovery-control">
+                            <h3>Security-question recovery</h3>
+                            <p>This resets only the student's legacy security-question recovery setup. Administrators cannot view the existing answer. The password, registered email, account status, and secure email recovery remain unchanged.</p>
+                            <?php if ($student['security_recovery_status'] === 'configured'): ?>
+                                <form method="POST" action="<?= htmlspecialchars(adminUrl('student_account_action.php'), ENT_QUOTES, 'UTF-8') ?>">
+                                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                                    <input type="hidden" name="target_user_id" value="<?= $student['user_id'] ?>">
+                                    <input type="hidden" name="account_control_version" value="<?= $student['account_control_version'] ?>">
+                                    <input type="hidden" name="search" value="<?= htmlspecialchars($directoryParameters['search'], ENT_QUOTES, 'UTF-8') ?>">
+                                    <input type="hidden" name="gender" value="<?= htmlspecialchars($directoryParameters['gender'], ENT_QUOTES, 'UTF-8') ?>">
+                                    <input type="hidden" name="page" value="<?= $directoryParameters['page'] ?>">
+                                    <button class="user-control-button user-control-button--neutral" type="submit" name="action" value="reset_security_recovery" data-admin-confirm data-confirm-title="Reset security-question recovery?" data-confirm-description="The existing answer cannot be viewed and will no longer authorize legacy recovery. The student's password, email, sessions, and secure email recovery remain unchanged." data-confirm-label="Reset security recovery">Reset security recovery</button>
+                                </form>
+                            <?php else: ?>
+                                <p class="user-control-unavailable">Security-question recovery is already marked as reset required.</p>
+                            <?php endif; ?>
+                        </div>
                     <?php else: ?>
                         <p class="user-control-readonly">Account controls are available to authorized Super Administrators.</p>
                     <?php endif; ?>
