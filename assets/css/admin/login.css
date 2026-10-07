@@ -162,6 +162,9 @@ p.admin-login-link-row { margin-top: 0.8rem; text-align: center; }
 .admin-input-wrap input::placeholder { color: #a3a59f; }
 .admin-input-wrap input:hover { border-color: #b6c8bd; }
 .admin-input-wrap input:focus { border-color: var(--admin-login-green); box-shadow: 0 0 0 4px rgba(79, 133, 119, 0.14); outline: none; }
+.admin-input-wrap--plain input { padding-left: 0.95rem; }
+.admin-field-error { display: block; margin-top: 0.35rem; color: #ffd6cd; font-size: 0.72rem; line-height: 1.4; }
+.admin-setup-page .admin-login-card { width: min(100%, 520px); }
 
 #verification-code {
     padding-inline: 0.9rem;

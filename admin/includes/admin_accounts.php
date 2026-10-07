@@ -1,12 +1,171 @@
 <?php
 declare(strict_types=1);
 
+require_once dirname(__DIR__, 2) . '/includes/config.php';
+require_once __DIR__ . '/admin_authorization.php';
 require_once dirname(__DIR__, 2) . '/auth/includes/password_policy.php';
 
 const ADMIN_ACCOUNT_NAME_MAX_LENGTH = 100;
 const ADMIN_ACCOUNT_EMAIL_MAX_LENGTH = 100;
 const ADMIN_ACCOUNT_PASSWORD_MIN_LENGTH = 12;
 const ADMIN_ACCOUNT_PASSWORD_MAX_LENGTH = MINDCHECK_PASSWORD_MAX_BYTES;
+const ADMIN_BOOTSTRAP_TOKEN_MIN_LENGTH = 32;
+const ADMIN_BOOTSTRAP_LOCK_TIMEOUT_SECONDS = 5;
+
+function configuredAdminBootstrapToken(): ?string
+{
+    $token = mindcheckConfigValue('MINDCHECK_ADMIN_BOOTSTRAP_TOKEN');
+
+    return is_string($token) && strlen($token) >= ADMIN_BOOTSTRAP_TOKEN_MIN_LENGTH
+        ? $token
+        : null;
+}
+
+function adminBootstrapTokenIsValid(mixed $submittedToken): bool
+{
+    $configuredToken = configuredAdminBootstrapToken();
+
+    return $configuredToken !== null
+        && is_string($submittedToken)
+        && hash_equals($configuredToken, $submittedToken);
+}
+
+function adminAccountExists(mysqli $conn): bool
+{
+    $statement = $conn->prepare('SELECT admin_id FROM admin_accounts LIMIT 1');
+    if (!$statement) {
+        throw new RuntimeException('Administrator availability check could not be prepared.');
+    }
+
+    if (!$statement->execute()) {
+        $statement->close();
+        throw new RuntimeException('Administrator availability check failed.');
+    }
+
+    $exists = $statement->get_result()->fetch_assoc() !== null;
+    $statement->close();
+
+    return $exists;
+}
+
+function adminBootstrapIsAvailable(mysqli $conn): bool
+{
+    if (configuredAdminBootstrapToken() === null) {
+        return false;
+    }
+
+    try {
+        return !adminAccountExists($conn);
+    } catch (Throwable $exception) {
+        error_log('MindCheck Admin bootstrap availability check failed.');
+        return false;
+    }
+}
+
+function adminBootstrapLockName(mysqli $conn): string
+{
+    $result = $conn->query('SELECT DATABASE() AS database_name');
+    if (!$result) {
+        throw new RuntimeException('Administrator bootstrap lock scope is unavailable.');
+    }
+
+    $row = $result->fetch_assoc();
+    $result->free();
+    $databaseName = is_string($row['database_name'] ?? null) ? $row['database_name'] : '';
+    if ($databaseName === '') {
+        throw new RuntimeException('Administrator bootstrap lock scope is unavailable.');
+    }
+
+    return 'mindcheck-admin-bootstrap-' . substr(hash('sha256', $databaseName), 0, 30);
+}
+
+/** @return array{success:bool,code:string,admin_id:?int} */
+function createInitialAdminAccount(
+    mysqli $conn,
+    string $fullName,
+    string $email,
+    string $password,
+    mixed $submittedToken,
+    int $lockTimeoutSeconds = ADMIN_BOOTSTRAP_LOCK_TIMEOUT_SECONDS
+): array {
+    if (!adminBootstrapTokenIsValid($submittedToken)) {
+        return ['success' => false, 'code' => 'UNAUTHORIZED', 'admin_id' => null];
+    }
+
+    $lockName = '';
+    $lockAcquired = false;
+    $transactionActive = false;
+
+    try {
+        $lockName = adminBootstrapLockName($conn);
+        $lockStatement = $conn->prepare('SELECT GET_LOCK(?, ?) AS lock_acquired');
+        if (!$lockStatement) {
+            throw new RuntimeException('Administrator bootstrap lock could not be prepared.');
+        }
+        $lockStatement->bind_param('si', $lockName, $lockTimeoutSeconds);
+        if (!$lockStatement->execute()) {
+            $lockStatement->close();
+            throw new RuntimeException('Administrator bootstrap lock failed.');
+        }
+        $lockRow = $lockStatement->get_result()->fetch_assoc();
+        $lockStatement->close();
+        $lockAcquired = (int)($lockRow['lock_acquired'] ?? 0) === 1;
+
+        if (!$lockAcquired) {
+            return ['success' => false, 'code' => 'LOCK_UNAVAILABLE', 'admin_id' => null];
+        }
+
+        if (!$conn->begin_transaction()) {
+            throw new RuntimeException('Administrator bootstrap transaction could not start.');
+        }
+        $transactionActive = true;
+
+        if (adminAccountExists($conn)) {
+            $conn->rollback();
+            $transactionActive = false;
+            return ['success' => false, 'code' => 'ALREADY_INITIALIZED', 'admin_id' => null];
+        }
+
+        $creation = createAdminAccount(
+            $conn,
+            $fullName,
+            $email,
+            ADMIN_ROLE_SUPER_ADMIN,
+            $password
+        );
+        if (!$creation['success']) {
+            $conn->rollback();
+            $transactionActive = false;
+            return $creation;
+        }
+
+        if (!$conn->commit()) {
+            throw new RuntimeException('Administrator bootstrap transaction could not commit.');
+        }
+        $transactionActive = false;
+
+        return $creation;
+    } catch (Throwable $exception) {
+        if ($transactionActive) {
+            $conn->rollback();
+        }
+        error_log('MindCheck Admin bootstrap failed.');
+        return ['success' => false, 'code' => 'DATABASE_FAILED', 'admin_id' => null];
+    } finally {
+        if ($lockAcquired && $lockName !== '') {
+            try {
+                $releaseStatement = $conn->prepare('SELECT RELEASE_LOCK(?)');
+                if ($releaseStatement) {
+                    $releaseStatement->bind_param('s', $lockName);
+                    $releaseStatement->execute();
+                    $releaseStatement->close();
+                }
+            } catch (Throwable $exception) {
+                error_log('MindCheck Admin bootstrap lock release failed.');
+            }
+        }
+    }
+}
 
 /** @return array{errors:array<string,string>} */
 function validateAdminNewPasswordInput(

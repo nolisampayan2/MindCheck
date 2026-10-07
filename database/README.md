@@ -61,13 +61,24 @@ in shell history, scripts, or repository files.
    already applied migration. These files deliberately fail rather than
    silently accepting duplicate or divergent schema objects.
 
-4. Create the first administrator through a separately reviewed operational
-   process. No administrator is seeded because the repository must not contain
-   credentials or reusable password hashes. After verifying the intended
-   account, assign the initial `super_admin` role through a controlled database
-   operation as described by `20260823_add_admin_roles.up.sql`.
+4. The fresh production database intentionally contains zero administrator
+   accounts. Generate a unique, high-entropy deployment secret and configure it
+   as `MINDCHECK_ADMIN_BOOTSTRAP_TOKEN`. Do not commit the token, place it in a
+   URL, or reuse an application password.
 
-5. Configure the application environment variables described by the deployment
+5. Visit **Initial Administrator Setup** from the Admin Login page and create
+   the first account. The server always creates this account as an active
+   `super_admin`; no default credentials are provided.
+
+6. Confirm that Initial Administrator Setup is no longer available after the
+   account is created. Remove `MINDCHECK_ADMIN_BOOTSTRAP_TOKEN` from the
+   production environment immediately after initialization.
+
+7. Create all future administrator accounts through the authenticated Admin
+   Management interface. The bootstrap route must never be used as permanent
+   administrator registration.
+
+8. Configure the application environment variables described by the deployment
    plan. The runtime database account should have only the data privileges the
    application needs. Use a separate, temporary migration account for schema
    changes when practical.
