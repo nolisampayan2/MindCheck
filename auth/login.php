@@ -6,6 +6,7 @@ startStudentSession();
 require_once "../database/connection.php";
 require_once __DIR__ . "/includes/remember_me.php";
 require_once __DIR__ . "/includes/login_security.php";
+require_once __DIR__ . "/includes/student_account_status.php";
 
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
     if (isset($_SESSION["user_id"]) || isset($_COOKIE[REMEMBER_TOKEN_COOKIE])) {
@@ -51,7 +52,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 $message = $invalidCredentialsMessage;
             } else {
                 $stmt = $conn->prepare(
-                    "SELECT user_id, full_name, email, password, auth_version
+                    "SELECT user_id, full_name, email, password, auth_version, account_status
                      FROM users
                      WHERE email = ?
                      LIMIT 1"
@@ -77,7 +78,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     performStudentLoginDummyPasswordCheck($password);
                 }
 
-                if ($passwordMatches && $authVersion !== false) {
+                if ($passwordMatches
+                    && $authVersion !== false
+                    && studentAccountRecordIsActive($user)) {
                     clearStudentLoginPairFailures(
                         $conn,
                         $fingerprints["email"],

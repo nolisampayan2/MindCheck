@@ -2,6 +2,7 @@
 
 require_once __DIR__ . "/includes/recovery_features.php";
 require_once __DIR__ . "/includes/password_policy.php";
+require_once __DIR__ . "/includes/student_account_status.php";
 
 if (!legacySecurityRecoveryEnabled()) {
     header("Location: recovery/request.php", true, 303);
@@ -106,7 +107,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         $sql = "SELECT security_question
                 FROM users
-                WHERE email = ?";
+                WHERE email = ?
+                  AND BINARY account_status = 'active'
+                  AND BINARY security_recovery_status = 'configured'";
 
         $stmt = $conn->prepare($sql);
 
@@ -144,7 +147,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         $sql = "SELECT user_id, email, security_question, security_answer
                 FROM users
-                WHERE email = ?";
+                WHERE email = ?
+                  AND BINARY account_status = 'active'
+                  AND BINARY security_recovery_status = 'configured'";
 
         $stmt = $conn->prepare($sql);
 
@@ -253,9 +258,37 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 $passwordUpdated = false;
                 $tokensRevoked = false;
 
+                // Lock and recheck eligibility immediately before the legacy
+                // credential change. This feature remains fail-closed unless
+                // the exact active/configured states are present.
+                $eligibilityStmt = $conn->prepare(
+                    "SELECT account_status, security_recovery_status, auth_version
+                     FROM users
+                     WHERE user_id = ?
+                     LIMIT 1
+                     FOR UPDATE"
+                );
+                $eligibilityStmt->bind_param("i", $authorization["user_id"]);
+                $eligibilityStmt->execute();
+                $eligibility = $eligibilityStmt->get_result()->fetch_assoc();
+                $eligibilityStmt->close();
+
+                $authVersion = is_array($eligibility)
+                    ? filter_var($eligibility["auth_version"] ?? null, FILTER_VALIDATE_INT, [
+                        "options" => ["min_range" => 1],
+                    ])
+                    : false;
+                $eligible = studentAccountRecordIsActive($eligibility)
+                    && studentSecurityRecoveryRecordIsConfigured($eligibility)
+                    && $authVersion !== false
+                    && $authVersion < 4294967295;
+
                 $sql = "UPDATE users
                         SET password = ?, auth_version = auth_version + 1
-                        WHERE user_id = ?";
+                        WHERE user_id = ?
+                          AND BINARY account_status = 'active'
+                          AND BINARY security_recovery_status = 'configured'
+                          AND auth_version < 4294967295";
 
                 $stmt = $conn->prepare($sql);
 
@@ -265,7 +298,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     $authorization["user_id"]
                 );
 
-                $passwordUpdated = $stmt->execute() && $stmt->affected_rows === 1;
+                $passwordUpdated = $eligible
+                    && $stmt->execute()
+                    && $stmt->affected_rows === 1;
                 $stmt->close();
 
                 if ($passwordUpdated) {

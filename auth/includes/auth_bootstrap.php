@@ -5,6 +5,7 @@ startStudentSession();
 
 require_once dirname(__DIR__, 2) . "/database/connection.php";
 require_once __DIR__ . "/remember_me.php";
+require_once __DIR__ . "/student_account_status.php";
 
 if (!isset($_SESSION["user_id"]) && isset($_COOKIE[REMEMBER_TOKEN_COOKIE])) {
     $token = $_COOKIE[REMEMBER_TOKEN_COOKIE];
@@ -15,102 +16,131 @@ if (!isset($_SESSION["user_id"]) && isset($_COOKIE[REMEMBER_TOKEN_COOKIE])) {
         $tokenHash = hashRememberToken($token);
 
         try {
-            $conn->begin_transaction();
+            $lookup = $conn->prepare(
+                "SELECT token_id, user_id
+                 FROM remember_tokens
+                 WHERE token_hash = ?
+                 LIMIT 1"
+            );
+            $lookup->bind_param("s", $tokenHash);
+            $lookup->execute();
+            $tokenReference = $lookup->get_result()->fetch_assoc();
+            $lookup->close();
 
-            $sql = "
-                SELECT
-                    remember_tokens.token_id,
-                    remember_tokens.user_id,
-                    remember_tokens.expires_at,
-                    users.full_name,
-                    users.email,
-                    users.auth_version
-
-                FROM remember_tokens
-
-                INNER JOIN users
-                    ON remember_tokens.user_id = users.user_id
-
-                WHERE remember_tokens.token_hash = ?
-                LIMIT 1
-                FOR UPDATE
-            ";
-
-            $stmt = $conn->prepare($sql);
-            $stmt->bind_param("s", $tokenHash);
-            $stmt->execute();
-            $result = $stmt->get_result();
-
-            if ($result->num_rows !== 1) {
-                $stmt->close();
-                $conn->rollback();
+            if (!is_array($tokenReference)) {
                 clearRememberTokenCookie();
             } else {
-                $user = $result->fetch_assoc();
-                $stmt->close();
+                $conn->begin_transaction();
 
-                $expiresTimestamp = strtotime($user["expires_at"]);
-                $authVersion = filter_var($user["auth_version"] ?? null, FILTER_VALIDATE_INT, [
-                    "options" => ["min_range" => 1],
-                ]);
+                // Account-security lock order: users, then remember_tokens.
+                $userStmt = $conn->prepare(
+                    "SELECT user_id, full_name, email, auth_version, account_status
+                     FROM users
+                     WHERE user_id = ?
+                     LIMIT 1
+                     FOR UPDATE"
+                );
+                $userStmt->bind_param("i", $tokenReference["user_id"]);
+                $userStmt->execute();
+                $user = $userStmt->get_result()->fetch_assoc();
+                $userStmt->close();
 
-                if (
-                    $expiresTimestamp === false
-                    || $expiresTimestamp <= time()
-                    || $authVersion === false
-                ) {
-                    $deleteStmt = $conn->prepare(
-                        "DELETE FROM remember_tokens
-                         WHERE token_id = ?"
-                    );
+                $stmt = $conn->prepare(
+                    "SELECT token_id, user_id, expires_at
+                     FROM remember_tokens
+                     WHERE token_id = ?
+                       AND user_id = ?
+                       AND token_hash = ?
+                     LIMIT 1
+                     FOR UPDATE"
+                );
+                $stmt->bind_param(
+                    "iis",
+                    $tokenReference["token_id"],
+                    $tokenReference["user_id"],
+                    $tokenHash
+                );
+                $stmt->execute();
+                $result = $stmt->get_result();
 
-                    $deleteStmt->bind_param("i", $user["token_id"]);
-                    $deleteStmt->execute();
-                    $deleteStmt->close();
-                    $conn->commit();
+                if ($result->num_rows !== 1) {
+                    $stmt->close();
+                    $conn->rollback();
                     clearRememberTokenCookie();
                 } else {
-                    $replacementToken = generateRememberToken();
-                    $replacementHash = hashRememberToken($replacementToken);
+                    $tokenRow = $result->fetch_assoc();
+                    $stmt->close();
 
-                    $rotateStmt = $conn->prepare(
-                        "UPDATE remember_tokens
-                         SET token_hash = ?
-                         WHERE token_id = ?
-                         AND token_hash = ?"
-                    );
+                    $expiresTimestamp = strtotime($tokenRow["expires_at"]);
+                    $authVersion = is_array($user)
+                        ? filter_var($user["auth_version"] ?? null, FILTER_VALIDATE_INT, [
+                            "options" => ["min_range" => 1],
+                        ])
+                        : false;
 
-                    $rotateStmt->bind_param(
-                        "sis",
-                        $replacementHash,
-                        $user["token_id"],
-                        $tokenHash
-                    );
+                    if (
+                        !is_array($user)
+                        || !studentAccountRecordIsActive($user)
+                        || $expiresTimestamp === false
+                        || $expiresTimestamp <= time()
+                        || $authVersion === false
+                    ) {
+                        $deleteStmt = $conn->prepare(
+                            "DELETE FROM remember_tokens
+                             WHERE token_id = ?"
+                        );
 
-                    $rotationSucceeded =
-                        $rotateStmt->execute() &&
-                        $rotateStmt->affected_rows === 1;
-
-                    $rotateStmt->close();
-
-                    if (!$rotationSucceeded) {
-                        $conn->rollback();
+                        $deleteStmt->bind_param("i", $tokenRow["token_id"]);
+                        $deleteStmt->execute();
+                        $deleteStmt->close();
+                        $conn->commit();
                         clearRememberTokenCookie();
                     } else {
-                        $conn->commit();
-                        setRememberTokenCookie($replacementToken, $expiresTimestamp);
+                        $replacementToken = generateRememberToken();
+                        $replacementHash = hashRememberToken($replacementToken);
 
-                        session_regenerate_id(true);
+                        $rotateStmt = $conn->prepare(
+                            "UPDATE remember_tokens
+                             SET token_hash = ?
+                             WHERE token_id = ?
+                             AND token_hash = ?"
+                        );
 
-                        $_SESSION["user_id"] = $user["user_id"];
-                        $_SESSION["full_name"] = $user["full_name"];
-                        $_SESSION["email"] = $user["email"];
-                        $_SESSION["auth_version"] = (int)$authVersion;
+                        $rotateStmt->bind_param(
+                            "sis",
+                            $replacementHash,
+                            $tokenRow["token_id"],
+                            $tokenHash
+                        );
+
+                        $rotationSucceeded =
+                            $rotateStmt->execute() &&
+                            $rotateStmt->affected_rows === 1;
+
+                        $rotateStmt->close();
+
+                        if (!$rotationSucceeded) {
+                            $conn->rollback();
+                            clearRememberTokenCookie();
+                        } else {
+                            $conn->commit();
+                            setRememberTokenCookie($replacementToken, $expiresTimestamp);
+
+                            session_regenerate_id(true);
+
+                            $_SESSION["user_id"] = $user["user_id"];
+                            $_SESSION["full_name"] = $user["full_name"];
+                            $_SESSION["email"] = $user["email"];
+                            $_SESSION["auth_version"] = (int)$authVersion;
+                        }
                     }
                 }
             }
         } catch (Throwable $exception) {
-            $conn->rollback();
+            try {
+                $conn->rollback();
+            } catch (Throwable) {
+            }
             clearRememberTokenCookie();
         }
     }
@@ -165,7 +195,7 @@ if (
 
 try {
     $statement = $conn->prepare(
-        "SELECT user_id, full_name, email, auth_version
+        "SELECT user_id, full_name, email, auth_version, account_status
          FROM users
          WHERE user_id = ?
          LIMIT 1"
@@ -186,6 +216,7 @@ $databaseAuthVersion = is_array($user ?? null)
 
 if (
     !is_array($user ?? null)
+    || !studentAccountRecordIsActive($user)
     || $databaseAuthVersion === false
     || (int)$databaseAuthVersion !== (int)$sessionAuthVersion
 ) {
