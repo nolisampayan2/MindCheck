@@ -14,6 +14,18 @@ $questions = [
     "childhood_nickname" => "What is your favorite childhood nickname?"
 ];
 
+$statusStmt = $conn->prepare(
+    "SELECT security_recovery_status FROM users WHERE user_id = ? LIMIT 1"
+);
+$statusStmt->bind_param("i", $user_id);
+$statusStmt->execute();
+$statusRow = $statusStmt->get_result()->fetch_assoc();
+$statusStmt->close();
+$security_recovery_status = is_array($statusRow)
+    ? (string)($statusRow["security_recovery_status"] ?? "")
+    : "";
+$is_replacement_setup = $security_recovery_status === "reset_required";
+
 if (
     !isset($_SESSION["security_question_csrf_token"]) ||
     !is_string($_SESSION["security_question_csrf_token"]) ||
@@ -67,12 +79,22 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $message_type = "error";
         $csrf_validation_failed = true;
     } else {
-        $current_password = $_POST["current_password"] ?? "";
-        $current_answer = trim($_POST["current_answer"] ?? "");
+        $current_password = is_string($_POST["current_password"] ?? null)
+            ? $_POST["current_password"]
+            : "";
+        $current_answer = is_string($_POST["current_answer"] ?? null)
+            ? trim($_POST["current_answer"])
+            : "";
 
-        $new_question = $_POST["new_question"] ?? "";
-        $new_answer = trim($_POST["new_answer"] ?? "");
-        $confirm_answer = trim($_POST["confirm_answer"] ?? "");
+        $new_question = is_string($_POST["new_question"] ?? null)
+            ? $_POST["new_question"]
+            : "";
+        $new_answer = is_string($_POST["new_answer"] ?? null)
+            ? trim($_POST["new_answer"])
+            : "";
+        $confirm_answer = is_string($_POST["confirm_answer"] ?? null)
+            ? trim($_POST["confirm_answer"])
+            : "";
 
 
     // ==========================
@@ -84,7 +106,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $message = "Please enter your current password.";
         $message_type = "error";
 
-    } elseif ($current_answer === "") {
+    } elseif (!$is_replacement_setup && $current_answer === "") {
 
         $message = "Please enter your current security answer.";
         $message_type = "error";
@@ -110,11 +132,15 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         // GET CURRENT ACCOUNT DATA
         // ==========================
 
+        $conn->begin_transaction();
+
         $stmt = $conn->prepare(
-            "SELECT password, security_question, security_answer
+            "SELECT password, security_question, security_answer,
+                    account_status, security_recovery_status
              FROM users
              WHERE user_id = ?
-             LIMIT 1"
+             LIMIT 1
+             FOR UPDATE"
         );
 
         $stmt->bind_param(
@@ -132,6 +158,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $message_type = "error";
 
             $stmt->close();
+            $conn->rollback();
 
         } else {
 
@@ -151,6 +178,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                 $message = "Your current password is incorrect.";
                 $message_type = "error";
+                $conn->rollback();
 
             }
 
@@ -158,16 +186,29 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             // VERIFY CURRENT ANSWER
             // ==========================
 
+            elseif ($user["account_status"] !== "active" || !in_array(
+                $user["security_recovery_status"],
+                ["configured", "reset_required"],
+                true
+            )) {
+
+                $message = "Your security recovery setup changed. Refresh the page and try again.";
+                $message_type = "error";
+                $conn->rollback();
+
+            }
+
             elseif (
-                empty($user["security_answer"]) ||
-                !password_verify(
-                    $current_answer,
-                    $user["security_answer"]
+                $user["security_recovery_status"] === "configured"
+                && (
+                    empty($user["security_answer"])
+                    || !password_verify($current_answer, $user["security_answer"])
                 )
             ) {
 
                 $message = "Your current security answer is incorrect.";
                 $message_type = "error";
+                $conn->rollback();
 
             }
 
@@ -187,22 +228,28 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 // UPDATE SECURITY QUESTION
                 // ==========================
 
+                $expectedRecoveryStatus = (string)$user["security_recovery_status"];
                 $stmt = $conn->prepare(
                     "UPDATE users
                      SET security_question = ?,
-                         security_answer = ?
-                     WHERE user_id = ?"
+                         security_answer = ?,
+                         security_recovery_status = 'configured'
+                     WHERE user_id = ?
+                       AND BINARY security_recovery_status = ?"
                 );
 
                 $stmt->bind_param(
-                    "ssi",
+                    "ssis",
                     $new_question,
                     $new_answer_hash,
-                    $user_id
+                    $user_id,
+                    $expectedRecoveryStatus
                 );
 
 
-                if ($stmt->execute()) {
+                if ($stmt->execute() && $stmt->affected_rows === 1) {
+
+                    $conn->commit();
 
                     $_SESSION["security_question_csrf_token"] =
                         bin2hex(random_bytes(32));
@@ -217,6 +264,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     exit;
 
                 } else {
+
+                    $conn->rollback();
 
                     $message =
                         "Something went wrong. Please try again.";
@@ -240,7 +289,7 @@ $current_question = "";
 
 if (!$csrf_validation_failed) {
     $stmt = $conn->prepare(
-        "SELECT security_question
+        "SELECT security_question, security_recovery_status
          FROM users
          WHERE user_id = ?
          LIMIT 1"
@@ -261,6 +310,8 @@ if (!$csrf_validation_failed) {
 
     $current_question =
         $user["security_question"] ?? "";
+    $security_recovery_status = (string)($user["security_recovery_status"] ?? "");
+    $is_replacement_setup = $security_recovery_status === "reset_required";
 }
 
 ?>
@@ -319,13 +370,14 @@ require __DIR__ . "/../includes/student_navbar.php";
 
 
     <h1>
-        Change Security Question
+        <?= $is_replacement_setup ? 'Set Up Security Question' : 'Change Security Question' ?>
     </h1>
 
 
     <p class="security-subtitle">
-        Update your recovery question and answer
-        to help keep your MindCheck account secure.
+        <?= $is_replacement_setup
+            ? 'Create a new recovery question and answer for your account.'
+            : 'Update your recovery question and answer to help keep your MindCheck account secure.' ?>
     </p>
 
 
@@ -361,9 +413,9 @@ require __DIR__ . "/../includes/student_navbar.php";
                 </h2>
 
                 <p>
-                    Before changing your security question,
-                    confirm your current password and
-                    security answer.
+                    <?= $is_replacement_setup
+                        ? 'Confirm your current password before creating new recovery details. Your previous answer is not required.'
+                        : 'Before changing your security question, confirm your current password and security answer.' ?>
                 </p>
 
             </div>
@@ -416,6 +468,7 @@ require __DIR__ . "/../includes/student_navbar.php";
             </div>
 
 
+            <?php if (!$is_replacement_setup): ?>
             <!-- CURRENT QUESTION -->
 
             <div class="security-form-group">
@@ -466,6 +519,8 @@ require __DIR__ . "/../includes/student_navbar.php";
 
             </div>
 
+
+            <?php endif; ?>
 
             <div class="security-divider"></div>
 
@@ -609,7 +664,7 @@ require __DIR__ . "/../includes/student_navbar.php";
                     type="submit"
                     class="security-save-btn">
 
-                    🛡️ Change Security Question
+                    🛡️ <?= $is_replacement_setup ? 'Set Up Security Question' : 'Change Security Question' ?>
 
                 </button>
 

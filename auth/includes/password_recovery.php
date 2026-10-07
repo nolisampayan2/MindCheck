@@ -624,17 +624,42 @@ function verifyPasswordRecoveryAttemptByEmail(
     $statement->close();
 
     if (!is_array($row) || !is_string($row['session_selector_hash'] ?? null)) {
+        // Match the expensive code-check behavior of a real pending request so
+        // response timing does not reveal whether the email matched a Student.
+        verifyPasswordRecoveryCodeHash(
+            is_string($submittedCode) ? $submittedCode : '',
+            '$2y$10$jEcPgMAoNPLmBr0KKBtCS.lEWIfVczPJoFBioFhTDsSlLXnapznSm'
+        );
         return ['verified' => false, 'reset_authorized' => false, 'attempts_remaining' => 0];
     }
 
     passwordRecoveryEnsureSession();
+    // This selector reference is temporary. A failed code must not leave any
+    // session state that changes the next unauthenticated page render.
     $_SESSION[PASSWORD_RECOVERY_SESSION_ATTEMPT_KEY] = [
         'selector_hash' => $row['session_selector_hash'],
         'expires_at' => time() + PASSWORD_RECOVERY_CODE_LIFETIME_SECONDS,
     ];
     unset($_SESSION[PASSWORD_RECOVERY_SESSION_AUTH_KEY]);
 
-    return verifyPasswordRecoveryAttempt($conn, $submittedCode);
+    try {
+        $result = verifyPasswordRecoveryAttempt($conn, $submittedCode);
+    } catch (Throwable $exception) {
+        unset(
+            $_SESSION[PASSWORD_RECOVERY_SESSION_ATTEMPT_KEY],
+            $_SESSION[PASSWORD_RECOVERY_SESSION_AUTH_KEY]
+        );
+        throw $exception;
+    }
+
+    if (!$result['verified']) {
+        unset(
+            $_SESSION[PASSWORD_RECOVERY_SESSION_ATTEMPT_KEY],
+            $_SESSION[PASSWORD_RECOVERY_SESSION_AUTH_KEY]
+        );
+    }
+
+    return $result;
 }
 
 /** @return array{recovery_id:int,expires_at:int,csrf_token:string}|null */
