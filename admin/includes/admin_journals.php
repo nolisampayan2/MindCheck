@@ -137,6 +137,8 @@ function adminJournalSafetyState(array $journal): array
     $screenedAt = $journal['safety_screened_at'] ?? null;
     $model = $journal['safety_model'] ?? null;
     $promptVersion = $journal['safety_prompt_version'] ?? null;
+    $errorCodeIsNull = array_key_exists('safety_error_code', $journal)
+        && $journal['safety_error_code'] === null;
     $timestamp = is_string($screenedAt)
         ? DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $screenedAt)
         : false;
@@ -146,7 +148,8 @@ function adminJournalSafetyState(array $journal): array
             || ($timestampErrors['warning_count'] === 0 && $timestampErrors['error_count'] === 0))
         && $timestamp->format('Y-m-d H:i:s') === $screenedAt;
 
-    if (!$timestampIsValid
+    if (!$errorCodeIsNull
+        || !$timestampIsValid
         || !is_string($model)
         || !journalSafetyValidProvenance($model, 64)
         || !is_string($promptVersion)
@@ -340,7 +343,8 @@ function fetchAdminJournalDetail(mysqli $conn, int $journalId): ?array
             journal_safety_screenings.text_hash AS safety_text_hash,
             journal_safety_screenings.screened_at AS safety_screened_at,
             journal_safety_screenings.model AS safety_model,
-            journal_safety_screenings.prompt_version AS safety_prompt_version
+            journal_safety_screenings.prompt_version AS safety_prompt_version,
+            journal_safety_screenings.error_code AS safety_error_code
          FROM journal_entries
          INNER JOIN users ON users.user_id = journal_entries.user_id
          LEFT JOIN journal_safety_screenings
@@ -483,7 +487,8 @@ function fetchAdminJournalList(
             journal_safety_screenings.text_hash AS safety_text_hash,
             journal_safety_screenings.screened_at AS safety_screened_at,
             journal_safety_screenings.model AS safety_model,
-            journal_safety_screenings.prompt_version AS safety_prompt_version'
+            journal_safety_screenings.prompt_version AS safety_prompt_version,
+            journal_safety_screenings.error_code AS safety_error_code'
         . $joinSql . $whereSql . $orderSql . ' LIMIT ? OFFSET ?';
     $listTypes = $types . 'ii';
     $listParameters = [...$parameters, $perPage, $offset];
