@@ -1111,6 +1111,42 @@ html {
   border-top-color: color-mix(in srgb, var(--view-border) 70%, transparent);
 }
 
+.view-journal-container .ai-reflection-context {
+  width: min(100%, 72ch);
+  margin: 26px auto 0;
+  padding-top: 22px;
+  border-top: 1px solid color-mix(in srgb, var(--view-border) 70%, transparent);
+}
+
+.view-journal-container .ai-reflection-disclaimer {
+  margin: 0;
+  color: var(--view-muted);
+  font-size: 0.88rem;
+  line-height: 1.65;
+}
+
+.view-journal-container .ai-general-support {
+  margin-top: 18px;
+  padding: 18px 20px;
+  border: 1px solid color-mix(in srgb, var(--view-accent) 24%, var(--view-border));
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--view-soft) 58%, var(--view-paper));
+}
+
+.view-journal-container .ai-general-support h3 {
+  margin: 0;
+  color: var(--view-accent-deep);
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
+
+.view-journal-container .ai-general-support p {
+  margin: 7px 0 0;
+  color: var(--view-text);
+  font-size: 0.94rem;
+  line-height: 1.65;
+}
+
 .view-journal-container .creative-entry-header {
   text-align: center;
 }
@@ -1296,6 +1332,10 @@ html {
     padding: 26px 20px;
     border-radius: 19px;
     scroll-margin-top: 105px;
+  }
+
+  .view-journal-container .ai-general-support {
+    padding: 16px;
   }
 
   .view-journal-container .reflection-card > h2 {

@@ -1,6 +1,33 @@
 <?php
 declare(strict_types=1);
 
+const JOURNAL_AI_APPROVED_DISCLAIMER = 'AI-generated analysis may be inaccurate and should be reviewed in context. It is intended for supportive self-reflection and is not a medical diagnosis or clinical assessment.';
+
+function journalAiDisclaimerText(): string
+{
+    return JOURNAL_AI_APPROVED_DISCLAIMER;
+}
+
+function journalAiGeneralSupportMessage(): string
+{
+    return 'If this reflection brings up difficult feelings, consider speaking with someone you trust, an adviser, a counselor, or another qualified support person.';
+}
+
+function journalAiReflectionIsDisplayable(array $journal): bool
+{
+    return ($journal['entry_type'] ?? null) === 'text'
+        && ($journal['ai_analysis_status'] ?? null) === 'complete'
+        && in_array(
+            $journal['ai_emotion'] ?? null,
+            ['Happy', 'Sad', 'Anxious', 'Angry', 'Calm', 'Neutral'],
+            true
+        )
+        && is_string($journal['ai_summary'] ?? null)
+        && trim($journal['ai_summary']) !== ''
+        && is_string($journal['ai_reflection'] ?? null)
+        && trim($journal['ai_reflection']) !== '';
+}
+
 /**
  * These contact details MUST be re-verified against authoritative Philippine
  * sources immediately before production deployment.

@@ -1,10 +1,8 @@
 <?php
 declare(strict_types=1);
 
-require_once dirname(__DIR__) . '/database/connection.php';
 require_once dirname(__DIR__) . '/auth/includes/journal_safety_lifecycle.php';
 require_once dirname(__DIR__) . '/auth/includes/journal_safety_support.php';
-require_once dirname(__DIR__) . '/admin/includes/admin_journals.php';
 
 function safetyGenerationQaAssert(bool $condition, string $message): void
 {
@@ -38,6 +36,119 @@ function safetyGenerationQaRow(mysqli $conn, int $screeningId): array
     safetyGenerationQaAssert(is_array($row), 'Expected Safety generation was not found.');
     return $row;
 }
+
+function safetyGenerationQaCompletedAi(string $emotion = 'Neutral'): array
+{
+    return [
+        'entry_type' => 'text',
+        'ai_analysis_status' => 'complete',
+        'ai_emotion' => $emotion,
+        'ai_summary' => 'A valid stored summary.',
+        'ai_reflection' => 'A valid stored supportive reflection.',
+    ];
+}
+
+$approvedDisclaimer = 'AI-generated analysis may be inaccurate and should be reviewed in context. It is intended for supportive self-reflection and is not a medical diagnosis or clinical assessment.';
+safetyGenerationQaAssert(
+    journalAiDisclaimerText() === $approvedDisclaimer,
+    'The Student AI disclaimer does not match the approved wording.'
+);
+safetyGenerationQaAssert(
+    journalAiReflectionIsDisplayable(safetyGenerationQaCompletedAi()),
+    'A valid completed AI reflection is not displayable.'
+);
+safetyGenerationQaAssert(
+    trim(journalAiGeneralSupportMessage()) !== '',
+    'The general Student support message is unavailable.'
+);
+
+foreach (['Sad', 'Anxious', 'Angry'] as $ordinaryEmotion) {
+    safetyGenerationQaAssert(
+        journalAiReflectionIsDisplayable(safetyGenerationQaCompletedAi($ordinaryEmotion)),
+        $ordinaryEmotion . ' was not accepted as an ordinary completed AI emotion.'
+    );
+    safetyGenerationQaAssert(
+        journalSafetySupportPresentation($ordinaryEmotion) === null,
+        $ordinaryEmotion . ' incorrectly triggered targeted Safety support.'
+    );
+}
+
+foreach (['1553', '0917-899-8727', '911'] as $crisisContact) {
+    safetyGenerationQaAssert(
+        !str_contains(journalAiGeneralSupportMessage(), $crisisContact),
+        'General AI support copy contains a crisis contact.'
+    );
+}
+
+$distressSupport = journalSafetySupportPresentation('potential_distress');
+safetyGenerationQaAssert(
+    is_array($distressSupport)
+        && $distressSupport['show_resources'] === false
+        && $distressSupport['resources'] === [],
+    'Potential-distress support behavior changed unexpectedly.'
+);
+$selfHarmSupport = journalSafetySupportPresentation('potential_self_harm');
+safetyGenerationQaAssert(
+    is_array($selfHarmSupport)
+        && $selfHarmSupport['show_resources'] === true
+        && $selfHarmSupport['resources'] === journalSafetyPhilippineSupportResources(),
+    'Potential-self-harm support resources changed unexpectedly.'
+);
+foreach (['no_concern', 'missing', 'failed', 'pending', 'stale'] as $nonTargetedSafetyState) {
+    safetyGenerationQaAssert(
+        journalSafetySupportPresentation($nonTargetedSafetyState) === null,
+        $nonTargetedSafetyState . ' incorrectly triggered targeted Safety support.'
+    );
+}
+
+$invalidAiCases = [
+    array_merge(safetyGenerationQaCompletedAi(), ['entry_type' => 'drawing']),
+    array_merge(safetyGenerationQaCompletedAi(), ['ai_analysis_status' => 'pending']),
+    array_merge(safetyGenerationQaCompletedAi(), ['ai_analysis_status' => 'failed']),
+    array_merge(safetyGenerationQaCompletedAi(), ['ai_emotion' => '']),
+    array_merge(safetyGenerationQaCompletedAi(), ['ai_summary' => '']),
+    array_merge(safetyGenerationQaCompletedAi(), ['ai_reflection' => '   ']),
+];
+foreach ($invalidAiCases as $invalidAiCase) {
+    safetyGenerationQaAssert(
+        !journalAiReflectionIsDisplayable($invalidAiCase),
+        'An invalid or incomplete AI state was treated as displayable.'
+    );
+}
+
+$studentDisplaySource = file_get_contents(dirname(__DIR__) . '/auth/view_journal.php');
+safetyGenerationQaAssert(
+    is_string($studentDisplaySource)
+        && !str_contains($studentDisplaySource, 'screenJournalSafety(')
+        && !str_contains($studentDisplaySource, 'analyzeJournalText('),
+    'Student journal display invokes an AI provider service.'
+);
+safetyGenerationQaAssert(
+    str_contains($studentDisplaySource, 'journalAiReflectionIsDisplayable($journal)')
+        && str_contains($studentDisplaySource, 'journalAiDisclaimerText()')
+        && str_contains($studentDisplaySource, 'journalAiGeneralSupportMessage()'),
+    'Student completed-analysis messaging is not using the centralized presentation helpers.'
+);
+foreach (['safety_screening_status', 'safety_classification', 'safety_text_hash'] as $internalField) {
+    safetyGenerationQaAssert(
+        !preg_match('/<\?=\s*[^?]*' . preg_quote($internalField, '/') . '/s', $studentDisplaySource),
+        'Student display renders internal Safety field ' . $internalField . '.'
+    );
+}
+safetyGenerationQaAssert(
+    !str_contains($studentDisplaySource, 'human_follow_up')
+        && !str_contains($studentDisplaySource, 'safety_model')
+        && !str_contains($studentDisplaySource, 'safety_prompt_version'),
+    'Student display references internal Safety or Human Follow-up metadata.'
+);
+
+if (in_array('--presentation-only', $argv ?? [], true)) {
+    echo "Journal AI disclaimer and support presentation QA passed.\n";
+    exit(0);
+}
+
+require_once dirname(__DIR__) . '/database/connection.php';
+require_once dirname(__DIR__) . '/admin/includes/admin_journals.php';
 
 $suffix = bin2hex(random_bytes(8));
 $studentId = 'safety-qa-' . $suffix;

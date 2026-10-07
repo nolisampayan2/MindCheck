@@ -158,9 +158,7 @@ if (
 ========================== */
 
 $allowedEmotions = ["Happy", "Sad", "Anxious", "Angry", "Calm", "Neutral"];
-$hasCompleteAiAnalysis = !$isDrawing
-    && ($journal["ai_analysis_status"] ?? "not_analyzed") === "complete"
-    && in_array($journal["ai_emotion"] ?? "", $allowedEmotions, true);
+$hasCompleteAiAnalysis = journalAiReflectionIsDisplayable($journal);
 $effectiveEmotion = $hasCompleteAiAnalysis
     ? $journal["ai_emotion"]
     : ($journal["mood"] ?? "Neutral");
@@ -472,6 +470,16 @@ require __DIR__ . "/includes/student_navbar.php";
             <div class="analysis-block">
                 <h3>Supportive reflection</h3>
                 <p><?= htmlspecialchars($journal["ai_reflection"] ?? "", ENT_QUOTES, "UTF-8") ?></p>
+            </div>
+
+            <div class="ai-reflection-context" aria-label="About this AI-generated reflection">
+                <p class="ai-reflection-disclaimer">
+                    <?= htmlspecialchars(journalAiDisclaimerText(), ENT_QUOTES, "UTF-8") ?>
+                </p>
+                <div class="ai-general-support">
+                    <h3>Support for difficult feelings</h3>
+                    <p><?= htmlspecialchars(journalAiGeneralSupportMessage(), ENT_QUOTES, "UTF-8") ?></p>
+                </div>
             </div>
 
         <?php else: ?>
