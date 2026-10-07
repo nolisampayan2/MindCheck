@@ -118,7 +118,7 @@ function buildResendRecoveryPayload(
         $replyTo,
         'MindCheck Password Reset',
         'MindCheck Password Reset',
-        'Use this verification code to continue resetting your MindCheck password:'
+        'Use this verification code to continue resetting your MindCheck password. If an administrator initiated recovery for you, open Forgot Password and choose "Already have a verification code?":'
     );
 }
 

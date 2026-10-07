@@ -21,6 +21,9 @@ $controlNotice = match ($controlFlash) {
     'disabled' => ['tone' => 'success', 'message' => 'Student account disabled.'],
     'reactivated' => ['tone' => 'success', 'message' => 'Student account reactivated.'],
     'revoked' => ['tone' => 'success', 'message' => 'Student sessions revoked.'],
+    'recovery_initiated' => ['tone' => 'success', 'message' => "Password recovery was initiated for the student's registered email."],
+    'recovery_limited' => ['tone' => 'error', 'message' => 'Password recovery was requested too recently. Wait before trying again.'],
+    'recovery_failed' => ['tone' => 'error', 'message' => 'Password recovery could not be initiated. No usable recovery request was left active.'],
     'stale' => ['tone' => 'error', 'message' => 'The account changed since this page was loaded. Review the current account state and try again.'],
     'not_found' => ['tone' => 'error', 'message' => 'The requested student account is unavailable.'],
     'failed' => ['tone' => 'error', 'message' => 'The account action could not be completed. No changes were saved.'],
@@ -192,6 +195,15 @@ $appBasePath = adminApplicationBasePath();
                                     <input type="hidden" name="gender" value="<?= htmlspecialchars($directoryParameters['gender'], ENT_QUOTES, 'UTF-8') ?>">
                                     <input type="hidden" name="page" value="<?= $directoryParameters['page'] ?>">
                                     <button class="user-control-button user-control-button--neutral" type="submit" name="action" value="revoke_sessions" data-admin-confirm data-confirm-title="Revoke this student's sessions?" data-confirm-description="The student will need to sign in again. Their account and password-recovery requests will remain available." data-confirm-label="Revoke sessions">Revoke sessions</button>
+                                </form>
+                                <form method="POST" action="<?= htmlspecialchars(adminUrl('student_account_action.php'), ENT_QUOTES, 'UTF-8') ?>">
+                                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                                    <input type="hidden" name="target_user_id" value="<?= $student['user_id'] ?>">
+                                    <input type="hidden" name="account_control_version" value="<?= $student['account_control_version'] ?>">
+                                    <input type="hidden" name="search" value="<?= htmlspecialchars($directoryParameters['search'], ENT_QUOTES, 'UTF-8') ?>">
+                                    <input type="hidden" name="gender" value="<?= htmlspecialchars($directoryParameters['gender'], ENT_QUOTES, 'UTF-8') ?>">
+                                    <input type="hidden" name="page" value="<?= $directoryParameters['page'] ?>">
+                                    <button class="user-control-button user-control-button--positive" type="submit" name="action" value="initiate_recovery" data-admin-confirm data-confirm-title="Send password recovery?" data-confirm-description="A code will be sent to the student's registered email. The student will verify it and choose their own new password; administrators cannot view or set it." data-confirm-label="Send recovery code">Send password recovery</button>
                                 </form>
                             <?php else: ?>
                                 <form method="POST" action="<?= htmlspecialchars(adminUrl('student_account_action.php'), ENT_QUOTES, 'UTF-8') ?>">

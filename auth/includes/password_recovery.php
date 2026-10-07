@@ -207,7 +207,13 @@ function rotatePasswordRecoveryCsrf(string $scope): string
  *   expires_at:string
  * }
  */
-function createPasswordRecoveryAttempt(mysqli $conn, mixed $emailInput, array $server): array
+function createPasswordRecoveryAttempt(
+    mysqli $conn,
+    mixed $emailInput,
+    array $server,
+    bool $establishBrowserSession = true,
+    bool $usableImmediately = true
+): array
 {
     $normalizedEmail = normalizePasswordRecoveryEmail($emailInput);
     $fingerprint = passwordRecoveryEmailFingerprint($normalizedEmail);
@@ -326,7 +332,9 @@ function createPasswordRecoveryAttempt(mysqli $conn, mixed $emailInput, array $s
                 expires_at
              ) VALUES (?, ?, ?, ?, ?, DATE_ADD(NOW(), INTERVAL ? SECOND))'
         );
-        $codeLifetime = PASSWORD_RECOVERY_CODE_LIFETIME_SECONDS;
+        // Admin-assisted delivery creates an expired/pending row first. It is
+        // activated only after provider acceptance and the required audit write.
+        $codeLifetime = $usableImmediately ? PASSWORD_RECOVERY_CODE_LIFETIME_SECONDS : 0;
         $insert->bind_param(
             'issssi',
             $userId,
@@ -354,13 +362,15 @@ function createPasswordRecoveryAttempt(mysqli $conn, mixed $emailInput, array $s
         $conn->commit();
         $transactionStarted = false;
 
-        passwordRecoveryEnsureSession();
-        $_SESSION[PASSWORD_RECOVERY_SESSION_ATTEMPT_KEY] = [
-            'selector' => $selector,
-            'expires_at' => time() + PASSWORD_RECOVERY_CODE_LIFETIME_SECONDS,
-        ];
-        unset($_SESSION[PASSWORD_RECOVERY_SESSION_AUTH_KEY]);
-        rotatePasswordRecoveryCsrf('verify');
+        if ($establishBrowserSession) {
+            passwordRecoveryEnsureSession();
+            $_SESSION[PASSWORD_RECOVERY_SESSION_ATTEMPT_KEY] = [
+                'selector' => $selector,
+                'expires_at' => time() + PASSWORD_RECOVERY_CODE_LIFETIME_SECONDS,
+            ];
+            unset($_SESSION[PASSWORD_RECOVERY_SESSION_AUTH_KEY]);
+            rotatePasswordRecoveryCsrf('verify');
+        }
 
         return [
             'recovery_id' => $recoveryId,
@@ -383,10 +393,13 @@ function verifyPasswordRecoveryAttempt(mysqli $conn, mixed $submittedCode): arra
     passwordRecoveryEnsureSession();
     $attemptState = $_SESSION[PASSWORD_RECOVERY_SESSION_ATTEMPT_KEY] ?? null;
     $selector = is_array($attemptState) ? ($attemptState['selector'] ?? null) : null;
+    $storedSelectorHash = is_array($attemptState)
+        ? ($attemptState['selector_hash'] ?? null)
+        : null;
     $sessionExpiresAt = is_array($attemptState) ? ($attemptState['expires_at'] ?? null) : null;
 
     if (
-        !is_string($selector)
+        (!is_string($selector) && !is_string($storedSelectorHash))
         || !is_string($submittedCode)
         || !is_int($sessionExpiresAt)
         || $sessionExpiresAt <= time()
@@ -396,7 +409,12 @@ function verifyPasswordRecoveryAttempt(mysqli $conn, mixed $submittedCode): arra
     }
 
     try {
-        $selectorHash = hashPasswordRecoverySelector($selector);
+        $selectorHash = is_string($selector)
+            ? hashPasswordRecoverySelector($selector)
+            : (string)$storedSelectorHash;
+        if (preg_match('/\A[a-f0-9]{64}\z/D', $selectorHash) !== 1) {
+            throw new InvalidArgumentException('Invalid recovery selector hash.');
+        }
     } catch (InvalidArgumentException) {
         clearPasswordRecoverySessionState();
         return ['verified' => false, 'reset_authorized' => false, 'attempts_remaining' => 0];
@@ -569,6 +587,54 @@ function verifyPasswordRecoveryAttempt(mysqli $conn, mixed $submittedCode): arra
         }
         throw $exception;
     }
+}
+
+/**
+ * Attaches an emailed Admin-assisted code to the existing Student verification
+ * flow. The lookup remains server-side; neither selector nor database ID is
+ * returned to the browser.
+ *
+ * @return array{verified:bool,reset_authorized:bool,attempts_remaining:int}
+ */
+function verifyPasswordRecoveryAttemptByEmail(
+    mysqli $conn,
+    mixed $emailInput,
+    mixed $submittedCode
+): array {
+    try {
+        $email = normalizePasswordRecoveryEmail($emailInput);
+        $fingerprint = passwordRecoveryEmailFingerprint($email);
+    } catch (Throwable) {
+        return ['verified' => false, 'reset_authorized' => false, 'attempts_remaining' => 0];
+    }
+
+    $statement = $conn->prepare(
+        'SELECT session_selector_hash
+         FROM password_recovery_requests
+         WHERE email_fingerprint = ?
+           AND user_id IS NOT NULL
+           AND verified_at IS NULL
+           AND consumed_at IS NULL
+         ORDER BY recovery_id DESC
+         LIMIT 1'
+    );
+    $statement->bind_param('s', $fingerprint);
+    $statement->execute();
+    $row = $statement->get_result()->fetch_assoc();
+    $statement->close();
+
+    if (!is_array($row) || !is_string($row['session_selector_hash'] ?? null)) {
+        return ['verified' => false, 'reset_authorized' => false, 'attempts_remaining' => 0];
+    }
+
+    passwordRecoveryEnsureSession();
+    $_SESSION[PASSWORD_RECOVERY_SESSION_ATTEMPT_KEY] = [
+        'selector_hash' => $row['session_selector_hash'],
+        'expires_at' => time() + PASSWORD_RECOVERY_CODE_LIFETIME_SECONDS,
+    ];
+    unset($_SESSION[PASSWORD_RECOVERY_SESSION_AUTH_KEY]);
+
+    return verifyPasswordRecoveryAttempt($conn, $submittedCode);
 }
 
 /** @return array{recovery_id:int,expires_at:int,csrf_token:string}|null */

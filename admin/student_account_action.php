@@ -33,25 +33,36 @@ $detailUrl = adminUrl('user.php') . '?' . http_build_query([
     'id' => $targetUserId,
 ] + $returnParameters);
 
-$result = performStudentAccountControl(
-    $conn,
-    (int)$admin['admin_id'],
-    $targetUserId,
-    $controlVersion,
-    (string)$action
-);
+$result = $action === STUDENT_ACCOUNT_CONTROL_RECOVERY
+    ? initiateAdminStudentPasswordRecovery(
+        $conn,
+        (int)$admin['admin_id'],
+        $targetUserId,
+        $controlVersion,
+        $_SERVER
+    )
+    : performStudentAccountControl(
+        $conn,
+        (int)$admin['admin_id'],
+        $targetUserId,
+        $controlVersion,
+        (string)$action
+    );
 
 if ($result['success']) {
     $_SESSION['student_account_control_flash'] = match ($action) {
         STUDENT_ACCOUNT_CONTROL_DISABLE => 'disabled',
         STUDENT_ACCOUNT_CONTROL_REACTIVATE => 'reactivated',
         STUDENT_ACCOUNT_CONTROL_REVOKE => 'revoked',
+        STUDENT_ACCOUNT_CONTROL_RECOVERY => 'recovery_initiated',
     };
 } else {
     $_SESSION['student_account_control_flash'] = match ($result['code']) {
         STUDENT_ACCOUNT_CONTROL_STALE,
         STUDENT_ACCOUNT_CONTROL_INVALID_TRANSITION => 'stale',
         STUDENT_ACCOUNT_CONTROL_NOT_FOUND => 'not_found',
+        STUDENT_ACCOUNT_CONTROL_RATE_LIMITED => 'recovery_limited',
+        STUDENT_ACCOUNT_CONTROL_DELIVERY_FAILED => 'recovery_failed',
         default => 'failed',
     };
 }

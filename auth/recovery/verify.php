@@ -13,10 +13,7 @@ if (!resendRecoveryEmailEnabled()) {
 }
 
 $attemptState = $_SESSION[PASSWORD_RECOVERY_SESSION_ATTEMPT_KEY] ?? null;
-if (!is_array($attemptState)) {
-    header('Location: request.php', true, 303);
-    exit;
-}
+$requiresEmail = !is_array($attemptState);
 
 $error = '';
 $notice = $_SESSION['email_recovery_notice'] ?? EMAIL_RECOVERY_GENERIC_NOTICE;
@@ -33,18 +30,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     } else {
         $code = $_POST['verification_code'] ?? null;
-        if (!is_string($code) || preg_match('/\A[0-9]{8}\z/D', $code) !== 1) {
+        $email = $_POST['email'] ?? null;
+        if ($requiresEmail
+            && (!is_string($email)
+                || filter_var(strtolower(trim($email)), FILTER_VALIDATE_EMAIL) === false)) {
+            $error = 'Enter the registered email address and complete eight-digit verification code.';
+        } elseif (!is_string($code) || preg_match('/\A[0-9]{8}\z/D', $code) !== 1) {
             $error = 'Enter the complete eight-digit verification code.';
         } else {
             try {
-                $result = verifyPasswordRecoveryAttempt($conn, $code);
+                $result = $requiresEmail
+                    ? verifyPasswordRecoveryAttemptByEmail($conn, $email, $code)
+                    : verifyPasswordRecoveryAttempt($conn, $code);
                 if ($result['verified'] && $result['reset_authorized']) {
                     header('Location: reset.php', true, 303);
                     exit;
                 }
-                $error = $result['attempts_remaining'] > 0
+                $error = $requiresEmail
                     ? 'That verification code is invalid or has expired. Please try again.'
-                    : 'This verification attempt is no longer available. Start a new recovery request.';
+                    : ($result['attempts_remaining'] > 0
+                        ? 'That verification code is invalid or has expired. Please try again.'
+                        : 'This verification attempt is no longer available. Start a new recovery request.');
             } catch (Throwable) {
                 $error = 'We could not verify the code right now. Please try again later.';
             }
@@ -89,6 +95,12 @@ $csrfToken = passwordRecoveryCsrfToken('verify');
         <?php endif; ?>
         <form method="post" class="recovery-form" novalidate>
             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+            <?php if ($requiresEmail): ?>
+                <div class="recovery-field">
+                    <label for="recovery-email">Registered email address</label>
+                    <input id="recovery-email" name="email" type="email" maxlength="100" autocomplete="email" inputmode="email" required <?= $error !== '' ? 'aria-describedby="verification-error" aria-invalid="true"' : '' ?>>
+                </div>
+            <?php endif; ?>
             <div class="recovery-field">
                 <label for="verification-code">Verification code</label>
                 <input class="recovery-code" id="verification-code" name="verification_code" type="text"

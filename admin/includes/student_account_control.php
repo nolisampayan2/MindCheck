@@ -3,10 +3,12 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/student_account_security.php';
 require_once __DIR__ . '/admin_audit.php';
+require_once dirname(__DIR__, 2) . '/auth/includes/email_recovery_flow.php';
 
 const STUDENT_ACCOUNT_CONTROL_DISABLE = 'disable';
 const STUDENT_ACCOUNT_CONTROL_REACTIVATE = 'reactivate';
 const STUDENT_ACCOUNT_CONTROL_REVOKE = 'revoke_sessions';
+const STUDENT_ACCOUNT_CONTROL_RECOVERY = 'initiate_recovery';
 
 const STUDENT_ACCOUNT_CONTROL_OK = 'success';
 const STUDENT_ACCOUNT_CONTROL_INVALID_REQUEST = 'invalid_request';
@@ -15,6 +17,8 @@ const STUDENT_ACCOUNT_CONTROL_NOT_FOUND = 'student_not_found';
 const STUDENT_ACCOUNT_CONTROL_STALE = 'stale';
 const STUDENT_ACCOUNT_CONTROL_INVALID_TRANSITION = 'invalid_transition';
 const STUDENT_ACCOUNT_CONTROL_FAILED = 'operation_failed';
+const STUDENT_ACCOUNT_CONTROL_RATE_LIMITED = 'rate_limited';
+const STUDENT_ACCOUNT_CONTROL_DELIVERY_FAILED = 'delivery_failed';
 
 /** @return list<string> */
 function studentAccountControlActions(): array
@@ -23,7 +27,17 @@ function studentAccountControlActions(): array
         STUDENT_ACCOUNT_CONTROL_DISABLE,
         STUDENT_ACCOUNT_CONTROL_REACTIVATE,
         STUDENT_ACCOUNT_CONTROL_REVOKE,
+        STUDENT_ACCOUNT_CONTROL_RECOVERY,
     ];
+}
+
+function isStudentAccountStateAction(mixed $action): bool
+{
+    return is_string($action) && in_array($action, [
+        STUDENT_ACCOUNT_CONTROL_DISABLE,
+        STUDENT_ACCOUNT_CONTROL_REACTIVATE,
+        STUDENT_ACCOUNT_CONTROL_REVOKE,
+    ], true);
 }
 
 function isStudentAccountControlAction(mixed $action): bool
@@ -99,7 +113,7 @@ function performStudentAccountControl(
     if ($actorAdminId < 1
         || $targetUserId < 1
         || studentAccountSecurityVersion($expectedControlVersion) === false
-        || !isStudentAccountControlAction($action)) {
+        || !isStudentAccountStateAction($action)) {
         return studentAccountControlFailure(STUDENT_ACCOUNT_CONTROL_INVALID_REQUEST);
     }
 
@@ -239,6 +253,188 @@ function performStudentAccountControl(
             $conn->rollback();
         }
         error_log('MindCheck Student account-control operation failed.');
+        return studentAccountControlFailure(STUDENT_ACCOUNT_CONTROL_FAILED);
+    }
+}
+
+/**
+ * Creates a pending existing-format recovery request, sends its code, then
+ * atomically activates it with the stale-version increment and audit event.
+ * The external delivery occurs without database locks. Until finalization the
+ * request is expired and cannot authorize a reset. A failed finalization leaves
+ * the delivered code unusable and records no success audit.
+ *
+ * @param callable(string,list<string>,string,int,int):array{status:int,body:string,error_no:int}|null $httpTransport
+ * @return array{success:bool,code:string,action?:string}
+ */
+function initiateAdminStudentPasswordRecovery(
+    mysqli $conn,
+    int $actorAdminId,
+    int $targetUserId,
+    int $expectedControlVersion,
+    array $server,
+    ?callable $httpTransport = null,
+    ?callable $auditWriter = null
+): array {
+    if ($actorAdminId < 1
+        || $targetUserId < 1
+        || studentAccountSecurityVersion($expectedControlVersion) === false
+        || !resendRecoveryEmailEnabled()) {
+        return studentAccountControlFailure(STUDENT_ACCOUNT_CONTROL_INVALID_REQUEST);
+    }
+
+    $recoveryId = 0;
+    try {
+        // Fast eligibility/stale preflight. Do not retain locks for delivery.
+        $conn->begin_transaction();
+        if (!lockStudentAccountControlSuperAdmin($conn, $actorAdminId)) {
+            $conn->rollback();
+            return studentAccountControlFailure(STUDENT_ACCOUNT_CONTROL_FORBIDDEN);
+        }
+        $locked = lockStudentAccountSecurityState($conn, $targetUserId);
+        if (!$locked['success']) {
+            $conn->rollback();
+            return studentAccountControlFailure(
+                $locked['code'] === STUDENT_ACCOUNT_SECURITY_NOT_FOUND
+                    ? STUDENT_ACCOUNT_CONTROL_NOT_FOUND
+                    : STUDENT_ACCOUNT_CONTROL_FAILED
+            );
+        }
+        $student = $locked['student'];
+        $versionCheck = validateStudentAccountControlVersion($student, $expectedControlVersion);
+        if (!$versionCheck['success']) {
+            $conn->rollback();
+            return studentAccountControlFailure(STUDENT_ACCOUNT_CONTROL_STALE);
+        }
+        if ($student['account_status'] !== STUDENT_ACCOUNT_STATUS_ACTIVE) {
+            $conn->rollback();
+            return studentAccountControlFailure(STUDENT_ACCOUNT_CONTROL_INVALID_TRANSITION);
+        }
+        $emailStatement = $conn->prepare('SELECT email FROM users WHERE user_id = ? LIMIT 1');
+        $emailStatement->bind_param('i', $targetUserId);
+        $emailStatement->execute();
+        $emailRow = $emailStatement->get_result()->fetch_assoc();
+        $emailStatement->close();
+        $email = normalizePasswordRecoveryEmail($emailRow['email'] ?? null);
+        $conn->rollback();
+
+        try {
+            $attempt = createPasswordRecoveryAttempt(
+                $conn,
+                $email,
+                $server,
+                false,
+                false
+            );
+        } catch (PasswordRecoveryThrottledException) {
+            return studentAccountControlFailure(STUDENT_ACCOUNT_CONTROL_RATE_LIMITED);
+        }
+
+        $recoveryId = (int)$attempt['recovery_id'];
+        $recipient = $attempt['recipient'];
+        if (!is_string($recipient) || !hash_equals($email, $recipient)) {
+            unset($attempt['code']);
+            expirePasswordRecoveryAttemptAfterDeliveryFailure($conn, $recoveryId);
+            return studentAccountControlFailure(STUDENT_ACCOUNT_CONTROL_FAILED);
+        }
+
+        $code = $attempt['code'];
+        $delivery = sendPasswordRecoveryCodeWithResend(
+            $recipient,
+            $code,
+            MINDCHECK_RECOVERY_CODE_EXPIRATION_MINUTES,
+            generateResendRecoveryIdempotencyIdentifier(),
+            $httpTransport
+        );
+        if (function_exists('sodium_memzero')) {
+            sodium_memzero($code);
+        }
+        unset($attempt['code'], $code, $recipient);
+
+        if (!$delivery['delivered']) {
+            expirePasswordRecoveryAttemptAfterDeliveryFailure($conn, $recoveryId);
+            return studentAccountControlFailure(STUDENT_ACCOUNT_CONTROL_DELIVERY_FAILED);
+        }
+        unset($delivery);
+
+        $conn->begin_transaction();
+        if (!lockStudentAccountControlSuperAdmin($conn, $actorAdminId)) {
+            $conn->rollback();
+            expirePasswordRecoveryAttemptAfterDeliveryFailure($conn, $recoveryId);
+            return studentAccountControlFailure(STUDENT_ACCOUNT_CONTROL_FORBIDDEN);
+        }
+        $locked = lockStudentAccountSecurityState($conn, $targetUserId);
+        $student = $locked['student'] ?? null;
+        $versionCheck = is_array($student)
+            ? validateStudentAccountControlVersion($student, $expectedControlVersion)
+            : studentAccountSecurityFailure(STUDENT_ACCOUNT_SECURITY_STALE);
+        if (!$locked['success']
+            || !$versionCheck['success']
+            || $student['account_status'] !== STUDENT_ACCOUNT_STATUS_ACTIVE) {
+            $conn->rollback();
+            expirePasswordRecoveryAttemptAfterDeliveryFailure($conn, $recoveryId);
+            return studentAccountControlFailure(STUDENT_ACCOUNT_CONTROL_STALE);
+        }
+
+        $activate = $conn->prepare(
+            'UPDATE password_recovery_requests
+             SET expires_at = DATE_ADD(NOW(), INTERVAL ? SECOND)
+             WHERE recovery_id = ?
+               AND user_id = ?
+               AND verified_at IS NULL
+               AND consumed_at IS NULL
+               AND expires_at <= NOW()'
+        );
+        $lifetime = PASSWORD_RECOVERY_CODE_LIFETIME_SECONDS;
+        $activate->bind_param('iii', $lifetime, $recoveryId, $targetUserId);
+        $activate->execute();
+        $activated = $activate->affected_rows === 1;
+        $activate->close();
+        if (!$activated) {
+            $conn->rollback();
+            expirePasswordRecoveryAttemptAfterDeliveryFailure($conn, $recoveryId);
+            return studentAccountControlFailure(STUDENT_ACCOUNT_CONTROL_FAILED);
+        }
+
+        $controlVersion = incrementStudentAccountControlVersion(
+            $conn,
+            $targetUserId,
+            (int)$student['account_control_version']
+        );
+        $writeAudit = $auditWriter ?? 'recordAdminAuditEvent';
+        $audit = $controlVersion['success']
+            ? $writeAudit(
+                $conn,
+                $actorAdminId,
+                $targetUserId,
+                ADMIN_AUDIT_STUDENT_RECOVERY_INITIATED
+            )
+            : adminAuditFailure(ADMIN_AUDIT_DATABASE_FAILURE);
+        if (!$controlVersion['success'] || !$audit['success']) {
+            $conn->rollback();
+            expirePasswordRecoveryAttemptAfterDeliveryFailure($conn, $recoveryId);
+            return studentAccountControlFailure(STUDENT_ACCOUNT_CONTROL_FAILED);
+        }
+
+        if (!$conn->commit()) {
+            $conn->rollback();
+            expirePasswordRecoveryAttemptAfterDeliveryFailure($conn, $recoveryId);
+            return studentAccountControlFailure(STUDENT_ACCOUNT_CONTROL_FAILED);
+        }
+
+        return studentAccountControlSuccess(STUDENT_ACCOUNT_CONTROL_RECOVERY);
+    } catch (Throwable) {
+        if (studentAccountSecurityHasActiveTransaction($conn)) {
+            $conn->rollback();
+        }
+        if ($recoveryId > 0) {
+            try {
+                expirePasswordRecoveryAttemptAfterDeliveryFailure($conn, $recoveryId);
+            } catch (Throwable) {
+                // The operation remains failed; never log secret/provider details.
+            }
+        }
+        error_log('MindCheck Admin-assisted Student recovery failed.');
         return studentAccountControlFailure(STUDENT_ACCOUNT_CONTROL_FAILED);
     }
 }

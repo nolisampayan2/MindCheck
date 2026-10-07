@@ -115,6 +115,7 @@ $csrfToken = $enabled ? passwordRecoveryCsrfToken('request') : '';
         <?php endif; ?>
 
         <div class="recovery-links">
+            <a href="verify.php">Already have a verification code?</a>
             <?php if ($legacyEnabled): ?>
                 <a href="../forgot-password.php">Use security-question recovery</a>
             <?php endif; ?>
