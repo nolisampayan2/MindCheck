@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once dirname(__DIR__, 2) . '/auth/includes/journal_safety_lifecycle.php';
+
 const ADMIN_JOURNALS_PER_PAGE = 10;
 const ADMIN_JOURNALS_MAX_SEARCH_LENGTH = 100;
 const ADMIN_JOURNALS_PROMPT_PREVIEW_LENGTH = 120;
@@ -25,12 +27,23 @@ function adminJournalStatusFilters(): array
 }
 
 /** @return array<string,string> */
+function adminJournalSafetyFilters(): array
+{
+    return [
+        'all' => 'All Safety states',
+        'review' => 'Review recommended',
+        'priority' => 'Priority review recommended',
+        'unavailable' => 'Screening unavailable',
+    ];
+}
+
+/** @return array<string,string> */
 function adminJournalSortOptions(): array
 {
     return ['newest' => 'Newest', 'oldest' => 'Oldest'];
 }
 
-/** @return array{search:string,emotion:string,status:string,sort:string,page:int} */
+/** @return array{search:string,emotion:string,status:string,safety:string,sort:string,page:int} */
 function normalizeAdminJournalListParameters(array $input): array
 {
     $searchInput = $input['search'] ?? '';
@@ -51,6 +64,12 @@ function normalizeAdminJournalListParameters(array $input): array
         ? $statusInput
         : 'all';
 
+    $safetyInput = $input['safety'] ?? 'all';
+    $safety = is_string($safetyInput)
+        && array_key_exists($safetyInput, adminJournalSafetyFilters())
+        ? $safetyInput
+        : 'all';
+
     $sortInput = $input['sort'] ?? 'newest';
     $sort = is_string($sortInput)
         && array_key_exists($sortInput, adminJournalSortOptions())
@@ -62,7 +81,144 @@ function normalizeAdminJournalListParameters(array $input): array
         ? max(1, (int)$pageInput)
         : 1;
 
-    return compact('search', 'emotion', 'status', 'sort', 'page');
+    return compact('search', 'emotion', 'status', 'safety', 'sort', 'page');
+}
+
+/** @return array{state:string,label:?string,screened_at:?string} */
+function adminJournalSafetyState(array $journal): array
+{
+    $unavailable = static fn(string $label): array => [
+        'state' => 'unavailable',
+        'label' => $label,
+        'screened_at' => null,
+    ];
+
+    if (($journal['safety_journal_id'] ?? null) === null) {
+        return $unavailable('Not screened');
+    }
+
+    if (($journal['entry_type'] ?? null) !== 'text') {
+        return $unavailable('Screening unavailable — invalid stored state');
+    }
+
+    $status = $journal['safety_screening_status'] ?? null;
+    $classification = $journal['safety_classification'] ?? null;
+
+    if ($status === 'not_screened') {
+        return $classification === null
+            ? $unavailable('Not screened')
+            : $unavailable('Screening unavailable — invalid stored state');
+    }
+
+    if (!in_array($status, ['pending', 'failed', 'disabled', 'complete'], true)) {
+        return $unavailable('Screening unavailable — invalid stored state');
+    }
+
+    if ($status !== 'complete' && $classification !== null) {
+        return $unavailable('Screening unavailable — invalid stored state');
+    }
+
+    $textHash = $journal['safety_text_hash'] ?? null;
+    $journalText = $journal['journal_text'] ?? null;
+    if (!is_string($textHash)
+        || preg_match('/\A[a-f0-9]{64}\z/D', $textHash) !== 1
+        || !is_string($journalText)
+        || !hash_equals($textHash, journalSafetyTextHash($journalText))) {
+        return $unavailable('Screening unavailable — result is not current');
+    }
+
+    if ($status === 'pending') {
+        return $unavailable('Screening pending');
+    }
+    if ($status === 'failed' || $status === 'disabled') {
+        return $unavailable('Screening unavailable');
+    }
+
+    $screenedAt = $journal['safety_screened_at'] ?? null;
+    $model = $journal['safety_model'] ?? null;
+    $promptVersion = $journal['safety_prompt_version'] ?? null;
+    $timestamp = is_string($screenedAt)
+        ? DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $screenedAt)
+        : false;
+    $timestampErrors = DateTimeImmutable::getLastErrors();
+    $timestampIsValid = $timestamp !== false
+        && ($timestampErrors === false
+            || ($timestampErrors['warning_count'] === 0 && $timestampErrors['error_count'] === 0))
+        && $timestamp->format('Y-m-d H:i:s') === $screenedAt;
+
+    if (!$timestampIsValid
+        || !is_string($model)
+        || !journalSafetyValidProvenance($model, 64)
+        || !is_string($promptVersion)
+        || !journalSafetyValidProvenance($promptVersion, 32)) {
+        return $unavailable('Screening unavailable — invalid stored state');
+    }
+
+    return match ($classification) {
+        'no_concern' => [
+            'state' => 'no_attention',
+            'label' => null,
+            'screened_at' => $screenedAt,
+        ],
+        'potential_distress' => [
+            'state' => 'review_recommended',
+            'label' => 'Review recommended',
+            'screened_at' => $screenedAt,
+        ],
+        'potential_self_harm' => [
+            'state' => 'priority_review',
+            'label' => 'Priority review recommended',
+            'screened_at' => $screenedAt,
+        ],
+        default => $unavailable('Screening unavailable — invalid stored state'),
+    };
+}
+
+function adminJournalSafetyValidCompleteSql(string $classification): string
+{
+    if (!in_array($classification, JOURNAL_SAFETY_LIFECYCLE_CLASSIFICATIONS, true)) {
+        throw new InvalidArgumentException('Invalid Safety classification.');
+    }
+
+    return "journal_safety_screenings.journal_id IS NOT NULL
+        AND BINARY journal_safety_screenings.screening_status = 'complete'
+        AND BINARY journal_safety_screenings.classification = '" . $classification . "'
+        AND BINARY journal_safety_screenings.text_hash REGEXP '^[0-9a-f]{64}$'
+        AND BINARY journal_safety_screenings.text_hash = BINARY SHA2(journal_entries.journal_text, 256)
+        AND journal_safety_screenings.screened_at IS NOT NULL
+        AND journal_safety_screenings.model IS NOT NULL
+        AND TRIM(journal_safety_screenings.model) <> ''
+        AND CHAR_LENGTH(journal_safety_screenings.model) <= 64
+        AND journal_safety_screenings.model NOT REGEXP '[[:cntrl:]]'
+        AND journal_safety_screenings.prompt_version IS NOT NULL
+        AND TRIM(journal_safety_screenings.prompt_version) <> ''
+        AND CHAR_LENGTH(journal_safety_screenings.prompt_version) <= 32
+        AND journal_safety_screenings.prompt_version NOT REGEXP '[[:cntrl:]]'
+        AND journal_safety_screenings.error_code IS NULL";
+}
+
+function adminJournalSafetyFilterSql(string $filter): ?string
+{
+    if (!array_key_exists($filter, adminJournalSafetyFilters())) {
+        throw new InvalidArgumentException('Invalid Safety filter.');
+    }
+    if ($filter === 'all') {
+        return null;
+    }
+    if ($filter === 'review') {
+        return '(' . adminJournalSafetyValidCompleteSql('potential_distress') . ')';
+    }
+    if ($filter === 'priority') {
+        return '(' . adminJournalSafetyValidCompleteSql('potential_self_harm') . ')';
+    }
+
+    $validCompleteStates = array_map(
+        static fn(string $classification): string => '('
+            . adminJournalSafetyValidCompleteSql($classification) . ')',
+        JOURNAL_SAFETY_LIFECYCLE_CLASSIFICATIONS
+    );
+
+    return 'NOT (' . implode(' OR ', $validCompleteStates) . ')';
 }
 
 function adminJournalEscapeLikeLiteral(string $value): string
@@ -150,7 +306,8 @@ function adminJournalDetailStatusLabel(array $journal): string
  *   id:int,prompt:?string,journal_text:?string,mood:?string,ai_emotion:?string,
  *   ai_summary:?string,ai_reflection:?string,ai_analysis_status:string,
  *   ai_analyzed_at:?string,ai_model:?string,ai_prompt_version:?string,
- *   created_at:string,updated_at:?string,full_name:string,student_id:string
+ *   created_at:string,updated_at:?string,full_name:string,student_id:string,
+ *   safety:array{state:string,label:?string,screened_at:?string}
  * }|null
  */
 function fetchAdminJournalDetail(mysqli $conn, int $journalId): ?array
@@ -162,6 +319,7 @@ function fetchAdminJournalDetail(mysqli $conn, int $journalId): ?array
     $statement = $conn->prepare(
         "SELECT
             journal_entries.id,
+            journal_entries.entry_type,
             journal_entries.prompt,
             journal_entries.journal_text,
             journal_entries.mood,
@@ -175,9 +333,18 @@ function fetchAdminJournalDetail(mysqli $conn, int $journalId): ?array
             journal_entries.created_at,
             journal_entries.updated_at,
             users.full_name,
-            users.student_id
+            users.student_id,
+            journal_safety_screenings.journal_id AS safety_journal_id,
+            journal_safety_screenings.screening_status AS safety_screening_status,
+            journal_safety_screenings.classification AS safety_classification,
+            journal_safety_screenings.text_hash AS safety_text_hash,
+            journal_safety_screenings.screened_at AS safety_screened_at,
+            journal_safety_screenings.model AS safety_model,
+            journal_safety_screenings.prompt_version AS safety_prompt_version
          FROM journal_entries
          INNER JOIN users ON users.user_id = journal_entries.user_id
+         LEFT JOIN journal_safety_screenings
+            ON journal_safety_screenings.journal_id = journal_entries.id
          WHERE journal_entries.id = ?
            AND BINARY journal_entries.entry_type = 'text'
          LIMIT 1"
@@ -190,6 +357,8 @@ function fetchAdminJournalDetail(mysqli $conn, int $journalId): ?array
     if (!is_array($row)) {
         return null;
     }
+
+    $safety = adminJournalSafetyState($row);
 
     return [
         'id' => (int)$row['id'],
@@ -207,6 +376,7 @@ function fetchAdminJournalDetail(mysqli $conn, int $journalId): ?array
         'updated_at' => $row['updated_at'] === null ? null : (string)$row['updated_at'],
         'full_name' => (string)$row['full_name'],
         'student_id' => (string)$row['student_id'],
+        'safety' => $safety,
     ];
 }
 
@@ -214,7 +384,7 @@ function fetchAdminJournalDetail(mysqli $conn, int $journalId): ?array
  * Returns only production text-journal metadata required by the monitoring list.
  *
  * @return array{
- *   journals:list<array{id:int,prompt:?string,ai_emotion:?string,ai_analysis_status:string,created_at:string,full_name:string,student_id:string}>,
+ *   journals:list<array{id:int,prompt:?string,ai_emotion:?string,ai_analysis_status:string,created_at:string,full_name:string,student_id:string,safety:array{state:string,label:?string,screened_at:?string}}>,
  *   total:int,page:int,per_page:int,total_pages:int,first_result:int,last_result:int
  * }
  */
@@ -224,7 +394,8 @@ function fetchAdminJournalList(
     string $emotion,
     string $status,
     string $sort,
-    int $requestedPage
+    int $requestedPage,
+    string $safety = 'all'
 ): array {
     if (mb_strlen($search, 'UTF-8') > ADMIN_JOURNALS_MAX_SEARCH_LENGTH) {
         throw new InvalidArgumentException('Search input is too long.');
@@ -237,6 +408,9 @@ function fetchAdminJournalList(
     }
     if (!array_key_exists($sort, adminJournalSortOptions())) {
         throw new InvalidArgumentException('Invalid sort option.');
+    }
+    if (!array_key_exists($safety, adminJournalSafetyFilters())) {
+        throw new InvalidArgumentException('Invalid Safety filter.');
     }
 
     $conditions = ["BINARY journal_entries.entry_type = 'text'"];
@@ -266,8 +440,16 @@ function fetchAdminJournalList(
         $parameters[] = $status;
     }
 
+    $safetyFilterSql = adminJournalSafetyFilterSql($safety);
+    if ($safetyFilterSql !== null) {
+        $conditions[] = '(' . $safetyFilterSql . ')';
+    }
+
     $whereSql = ' WHERE ' . implode(' AND ', $conditions);
-    $joinSql = ' FROM journal_entries INNER JOIN users ON users.user_id = journal_entries.user_id';
+    $joinSql = ' FROM journal_entries
+        INNER JOIN users ON users.user_id = journal_entries.user_id
+        LEFT JOIN journal_safety_screenings
+            ON journal_safety_screenings.journal_id = journal_entries.id';
 
     $countStatement = $conn->prepare('SELECT COUNT(*) AS total' . $joinSql . $whereSql);
     if ($types !== '') {
@@ -287,12 +469,21 @@ function fetchAdminJournalList(
 
     $listSql = 'SELECT
             journal_entries.id,
+            journal_entries.entry_type,
             journal_entries.prompt,
+            journal_entries.journal_text,
             journal_entries.ai_emotion,
             journal_entries.ai_analysis_status,
             journal_entries.created_at,
             users.full_name,
-            users.student_id'
+            users.student_id,
+            journal_safety_screenings.journal_id AS safety_journal_id,
+            journal_safety_screenings.screening_status AS safety_screening_status,
+            journal_safety_screenings.classification AS safety_classification,
+            journal_safety_screenings.text_hash AS safety_text_hash,
+            journal_safety_screenings.screened_at AS safety_screened_at,
+            journal_safety_screenings.model AS safety_model,
+            journal_safety_screenings.prompt_version AS safety_prompt_version'
         . $joinSql . $whereSql . $orderSql . ' LIMIT ? OFFSET ?';
     $listTypes = $types . 'ii';
     $listParameters = [...$parameters, $perPage, $offset];
@@ -311,6 +502,7 @@ function fetchAdminJournalList(
             'created_at' => (string)$row['created_at'],
             'full_name' => (string)$row['full_name'],
             'student_id' => (string)$row['student_id'],
+            'safety' => adminJournalSafetyState($row),
         ];
     }
     $listStatement->close();
