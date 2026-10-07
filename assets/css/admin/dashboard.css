@@ -139,8 +139,9 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
     cursor: pointer;
 }
 
-.sidebar-nav { padding: 1.35rem 0.95rem; }
-.nav-label { margin: 0 0 0.7rem 0.85rem; color: #c6d8ca; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+.sidebar-nav { padding: 1.1rem 0.95rem 1.35rem; }
+.nav-group + .nav-group { margin-top: 1rem; }
+.nav-label { margin: 0 0 0.38rem 0.85rem; color: #c6d8ca; font-size: 0.62rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
 
 .nav-item {
     display: flex;
