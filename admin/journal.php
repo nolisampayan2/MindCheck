@@ -36,6 +36,7 @@ $backUrl = adminUrl('journals.php') . '?' . http_build_query([
     'emotion' => $returnParameters['emotion'],
     'status' => $returnParameters['status'],
     'safety' => $returnParameters['safety'],
+    'follow_up' => $returnParameters['follow_up'],
     'sort' => $returnParameters['sort'],
     'page' => $returnParameters['page'],
 ], '', '&', PHP_QUERY_RFC3986);
@@ -217,7 +218,7 @@ function adminJournalFormattedTimestamp(?string $value): ?string
                                         <input type="hidden" name="screening_id" value="<?= (int)$humanFollowUp['screening_id'] ?>">
                                         <input type="hidden" name="expected_version" value="0">
                                         <input type="hidden" name="target_status" value="ongoing">
-                                        <?php foreach (['search', 'emotion', 'status', 'safety', 'sort', 'page'] as $returnKey): ?><input type="hidden" name="<?= $returnKey ?>" value="<?= htmlspecialchars((string)$returnParameters[$returnKey], ENT_QUOTES, 'UTF-8') ?>"><?php endforeach; ?>
+                                        <?php foreach (['search', 'emotion', 'status', 'safety', 'follow_up', 'sort', 'page'] as $returnKey): ?><input type="hidden" name="<?= $returnKey ?>" value="<?= htmlspecialchars((string)$returnParameters[$returnKey], ENT_QUOTES, 'UTF-8') ?>"><?php endforeach; ?>
                                         <button class="journal-follow-up-button journal-follow-up-button--primary" type="submit">Start follow-up</button>
                                     </form>
                                 <?php endif; ?>
@@ -226,7 +227,7 @@ function adminJournalFormattedTimestamp(?string $value): ?string
                                     <input type="hidden" name="screening_id" value="<?= (int)$humanFollowUp['screening_id'] ?>">
                                     <input type="hidden" name="expected_version" value="<?= (int)$humanFollowUp['version'] ?>">
                                     <input type="hidden" name="target_status" value="closed">
-                                    <?php foreach (['search', 'emotion', 'status', 'safety', 'sort', 'page'] as $returnKey): ?><input type="hidden" name="<?= $returnKey ?>" value="<?= htmlspecialchars((string)$returnParameters[$returnKey], ENT_QUOTES, 'UTF-8') ?>"><?php endforeach; ?>
+                                    <?php foreach (['search', 'emotion', 'status', 'safety', 'follow_up', 'sort', 'page'] as $returnKey): ?><input type="hidden" name="<?= $returnKey ?>" value="<?= htmlspecialchars((string)$returnParameters[$returnKey], ENT_QUOTES, 'UTF-8') ?>"><?php endforeach; ?>
                                     <button class="journal-follow-up-button journal-follow-up-button--close" type="submit" data-admin-confirm data-confirm-title="Close this Human Follow-up?" data-confirm-description="This records the human workflow as closed. It does not change the automated Safety result, and reopening is not currently supported." data-confirm-label="Close follow-up">Close follow-up</button>
                                 </form>
                             </div>

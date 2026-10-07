@@ -71,6 +71,7 @@ $location = adminUrl('journal.php') . '?' . http_build_query([
     'emotion' => $returnParameters['emotion'],
     'status' => $returnParameters['status'],
     'safety' => $returnParameters['safety'],
+    'follow_up' => $returnParameters['follow_up'],
     'sort' => $returnParameters['sort'],
     'page' => $returnParameters['page'],
 ], '', '&', PHP_QUERY_RFC3986);

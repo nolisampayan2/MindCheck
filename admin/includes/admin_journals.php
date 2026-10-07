@@ -38,12 +38,23 @@ function adminJournalSafetyFilters(): array
 }
 
 /** @return array<string,string> */
+function adminJournalHumanFollowUpFilters(): array
+{
+    return [
+        'all' => 'All follow-up states',
+        'needs_follow_up' => 'Needs follow-up',
+        'ongoing' => 'Ongoing',
+        'closed' => 'Closed',
+    ];
+}
+
+/** @return array<string,string> */
 function adminJournalSortOptions(): array
 {
     return ['newest' => 'Newest', 'oldest' => 'Oldest'];
 }
 
-/** @return array{search:string,emotion:string,status:string,safety:string,sort:string,page:int} */
+/** @return array{search:string,emotion:string,status:string,safety:string,follow_up:string,sort:string,page:int} */
 function normalizeAdminJournalListParameters(array $input): array
 {
     $searchInput = $input['search'] ?? '';
@@ -70,6 +81,12 @@ function normalizeAdminJournalListParameters(array $input): array
         ? $safetyInput
         : 'all';
 
+    $followUpInput = $input['follow_up'] ?? 'all';
+    $follow_up = is_string($followUpInput)
+        && array_key_exists($followUpInput, adminJournalHumanFollowUpFilters())
+        ? $followUpInput
+        : 'all';
+
     $sortInput = $input['sort'] ?? 'newest';
     $sort = is_string($sortInput)
         && array_key_exists($sortInput, adminJournalSortOptions())
@@ -81,7 +98,7 @@ function normalizeAdminJournalListParameters(array $input): array
         ? max(1, (int)$pageInput)
         : 1;
 
-    return compact('search', 'emotion', 'status', 'safety', 'sort', 'page');
+    return compact('search', 'emotion', 'status', 'safety', 'follow_up', 'sort', 'page');
 }
 
 /** @return array{state:string,label:?string,screened_at:?string} */
@@ -270,6 +287,37 @@ function adminJournalHumanFollowUpState(array $journal, array $safety): ?array
     ];
 }
 
+/** Returns the compact list state without exposing reviewer provenance. */
+function adminJournalListHumanFollowUpState(array $journal, array $safety): ?array
+{
+    if (!in_array($safety['state'] ?? null, ['review_recommended', 'priority_review'], true)) {
+        return null;
+    }
+
+    if (($journal['human_review_id'] ?? null) === null) {
+        return ($journal['human_review_status'] ?? null) === null
+            && ($journal['human_review_version'] ?? null) === null
+            ? ['state' => 'needs_follow_up', 'label' => 'Needs follow-up']
+            : null;
+    }
+
+    $reviewId = filter_var($journal['human_review_id'], FILTER_VALIDATE_INT, [
+        'options' => ['min_range' => 1],
+    ]);
+    $version = filter_var($journal['human_review_version'] ?? null, FILTER_VALIDATE_INT, [
+        'options' => ['min_range' => 1],
+    ]);
+    $status = $journal['human_review_status'] ?? null;
+    if ($reviewId === false || $version === false || !in_array($status, ['ongoing', 'closed'], true)) {
+        return null;
+    }
+
+    return [
+        'state' => $status,
+        'label' => $status === 'ongoing' ? 'Ongoing' : 'Closed',
+    ];
+}
+
 function adminJournalTimestampIsValid(mixed $value): bool
 {
     if (!is_string($value)) {
@@ -327,6 +375,32 @@ function adminJournalSafetyFilterSql(string $filter): ?string
     );
 
     return 'NOT (' . implode(' OR ', $validCompleteStates) . ')';
+}
+
+function adminJournalActionableSafetySql(): string
+{
+    return '((' . adminJournalSafetyValidCompleteSql('potential_distress') . ') OR ('
+        . adminJournalSafetyValidCompleteSql('potential_self_harm') . '))';
+}
+
+function adminJournalHumanFollowUpFilterSql(string $filter): ?string
+{
+    if (!array_key_exists($filter, adminJournalHumanFollowUpFilters())) {
+        throw new InvalidArgumentException('Invalid Human Follow-up filter.');
+    }
+    if ($filter === 'all') {
+        return null;
+    }
+
+    $actionable = adminJournalActionableSafetySql();
+    if ($filter === 'needs_follow_up') {
+        return $actionable . ' AND journal_safety_human_reviews.review_id IS NULL';
+    }
+
+    return $actionable
+        . " AND journal_safety_human_reviews.review_id IS NOT NULL"
+        . " AND BINARY journal_safety_human_reviews.status = '" . $filter . "'"
+        . ' AND journal_safety_human_reviews.version >= 1';
 }
 
 function adminJournalEscapeLikeLiteral(string $value): string
@@ -552,7 +626,8 @@ function fetchAdminJournalList(
     string $status,
     string $sort,
     int $requestedPage,
-    string $safety = 'all'
+    string $safety = 'all',
+    string $followUp = 'all'
 ): array {
     if (mb_strlen($search, 'UTF-8') > ADMIN_JOURNALS_MAX_SEARCH_LENGTH) {
         throw new InvalidArgumentException('Search input is too long.');
@@ -568,6 +643,9 @@ function fetchAdminJournalList(
     }
     if (!array_key_exists($safety, adminJournalSafetyFilters())) {
         throw new InvalidArgumentException('Invalid Safety filter.');
+    }
+    if (!array_key_exists($followUp, adminJournalHumanFollowUpFilters())) {
+        throw new InvalidArgumentException('Invalid Human Follow-up filter.');
     }
 
     $conditions = ["BINARY journal_entries.entry_type = 'text'"];
@@ -601,6 +679,10 @@ function fetchAdminJournalList(
     if ($safetyFilterSql !== null) {
         $conditions[] = '(' . $safetyFilterSql . ')';
     }
+    $followUpFilterSql = adminJournalHumanFollowUpFilterSql($followUp);
+    if ($followUpFilterSql !== null) {
+        $conditions[] = '(' . $followUpFilterSql . ')';
+    }
 
     $whereSql = ' WHERE ' . implode(' AND ', $conditions);
     $joinSql = ' FROM journal_entries
@@ -609,7 +691,9 @@ function fetchAdminJournalList(
             ON journal_safety_current_generations.journal_id = journal_entries.id
         LEFT JOIN journal_safety_screenings
             ON journal_safety_screenings.journal_id = journal_safety_current_generations.journal_id
-           AND journal_safety_screenings.screening_id = journal_safety_current_generations.screening_id';
+           AND journal_safety_screenings.screening_id = journal_safety_current_generations.screening_id
+        LEFT JOIN journal_safety_human_reviews
+            ON journal_safety_human_reviews.screening_id = journal_safety_screenings.screening_id';
 
     $countStatement = $conn->prepare('SELECT COUNT(*) AS total' . $joinSql . $whereSql);
     if ($types !== '') {
@@ -644,7 +728,10 @@ function fetchAdminJournalList(
             journal_safety_screenings.screened_at AS safety_screened_at,
             journal_safety_screenings.model AS safety_model,
             journal_safety_screenings.prompt_version AS safety_prompt_version,
-            journal_safety_screenings.error_code AS safety_error_code'
+            journal_safety_screenings.error_code AS safety_error_code,
+            journal_safety_human_reviews.review_id AS human_review_id,
+            journal_safety_human_reviews.status AS human_review_status,
+            journal_safety_human_reviews.version AS human_review_version'
         . $joinSql . $whereSql . $orderSql . ' LIMIT ? OFFSET ?';
     $listTypes = $types . 'ii';
     $listParameters = [...$parameters, $perPage, $offset];
@@ -655,6 +742,7 @@ function fetchAdminJournalList(
     $journals = [];
 
     while ($row = $result->fetch_assoc()) {
+        $safetyState = adminJournalSafetyState($row);
         $journals[] = [
             'id' => (int)$row['id'],
             'prompt' => $row['prompt'] === null ? null : (string)$row['prompt'],
@@ -663,7 +751,8 @@ function fetchAdminJournalList(
             'created_at' => (string)$row['created_at'],
             'full_name' => (string)$row['full_name'],
             'student_id' => (string)$row['student_id'],
-            'safety' => adminJournalSafetyState($row),
+            'safety' => $safetyState,
+            'human_follow_up' => adminJournalListHumanFollowUpState($row, $safetyState),
         ];
     }
     $listStatement->close();
