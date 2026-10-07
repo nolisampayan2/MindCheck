@@ -1,0 +1,34 @@
+Options -Indexes
+
+# Defense in depth for accidentally uploaded source/operator artifacts. These
+# rules affect HTTP requests only; PHP may still include runtime files normally.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule "(^|/)\.(?!well-known(?:/|$))" - [F,L,NC]
+    RewriteRule "(^|/)(?:dev|docs|private-config|private-media|database|deployment)(?:/|$)" - [F,L,NC]
+    RewriteRule "(^|/)includes(?:/|$)" - [F,L,NC]
+</IfModule>
+
+<IfModule mod_authz_core.c>
+    <FilesMatch "(?i)(?:^\.env(?:\..*)?$|^composer\.(?:json|lock)$|^railpack\.json$|^package(?:-lock)?\.json$|^README(?:\..*)?$|\.(?:sql|log|md|bak|dist|ini|ya?ml)$)">
+        Require all denied
+    </FilesMatch>
+</IfModule>
+
+<IfModule !mod_authz_core.c>
+    <FilesMatch "(?i)(?:^\.env(?:\..*)?$|^composer\.(?:json|lock)$|^railpack\.json$|^package(?:-lock)?\.json$|^README(?:\..*)?$|\.(?:sql|log|md|bak|dist|ini|ya?ml)$)">
+        Order Allow,Deny
+        Deny from all
+    </FilesMatch>
+</IfModule>
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set X-Frame-Options "DENY"
+</IfModule>
+
+# HTTPS is intentionally enforced by the production hosting control panel.
+# No redirect is defined here so localhost and subpath development remain safe.
+# CSP is intentionally deferred until external and inline resources can be
+# inventoried and tested under an enforcement policy.
