@@ -49,10 +49,29 @@ $allowedMoods = [
     "Angry",
     "Neutral"
 ];
-$allowedTypes = ["all", "text", "drawing"];
+
+$legacyDrawingStmt = $conn->prepare(
+    "SELECT 1
+     FROM journal_entries
+     WHERE user_id = ?
+       AND BINARY entry_type = 'drawing'
+     LIMIT 1"
+);
+$legacyDrawingStmt->bind_param("i", $user_id);
+$legacyDrawingStmt->execute();
+$hasLegacyDrawings = $legacyDrawingStmt->get_result()->num_rows === 1;
+$legacyDrawingStmt->close();
+
+$allowedTypes = $hasLegacyDrawings
+    ? ["all", "text", "drawing"]
+    : ["all"];
 
 if (!in_array($selectedMood, $allowedMoods, true)) {
     $selectedMood = "All";
+}
+
+if (!$hasLegacyDrawings && in_array($selectedType, ["text", "drawing"], true)) {
+    $selectedType = "all";
 }
 
 if (!in_array($selectedType, $allowedTypes, true)) {
@@ -320,29 +339,31 @@ require __DIR__ . "/includes/student_navbar.php";
 
     </div>
 
-    <section class="entry-type-filter" aria-labelledby="entry-type-filter-title">
-        <p id="entry-type-filter-title" class="filter-label">Entry type</p>
-        <div class="entry-type-options">
-            <a
-                href="<?= htmlspecialchars(historyPageUrl("all", $selectedMood, $search), ENT_QUOTES, "UTF-8") ?>"
-                class="<?= $selectedType === "all" ? "active-type" : "" ?>"
-                <?= $selectedType === "all" ? 'aria-current="true"' : "" ?>>
-                All Entries
-            </a>
-            <a
-                href="<?= htmlspecialchars(historyPageUrl("text", $selectedMood, $search), ENT_QUOTES, "UTF-8") ?>"
-                class="<?= $selectedType === "text" ? "active-type" : "" ?>"
-                <?= $selectedType === "text" ? 'aria-current="true"' : "" ?>>
-                📝 Text Journals
-            </a>
-            <a
-                href="<?= htmlspecialchars(historyPageUrl("drawing", "All", ""), ENT_QUOTES, "UTF-8") ?>"
-                class="<?= $selectedType === "drawing" ? "active-type" : "" ?>"
-                <?= $selectedType === "drawing" ? 'aria-current="true"' : "" ?>>
-                🎨 Drawings
-            </a>
-        </div>
-    </section>
+    <?php if ($hasLegacyDrawings): ?>
+        <section class="entry-type-filter" aria-labelledby="entry-type-filter-title">
+            <p id="entry-type-filter-title" class="filter-label">Entry type</p>
+            <div class="entry-type-options">
+                <a
+                    href="<?= htmlspecialchars(historyPageUrl("all", $selectedMood, $search), ENT_QUOTES, "UTF-8") ?>"
+                    class="<?= $selectedType === "all" ? "active-type" : "" ?>"
+                    <?= $selectedType === "all" ? 'aria-current="true"' : "" ?>>
+                    All Entries
+                </a>
+                <a
+                    href="<?= htmlspecialchars(historyPageUrl("text", $selectedMood, $search), ENT_QUOTES, "UTF-8") ?>"
+                    class="<?= $selectedType === "text" ? "active-type" : "" ?>"
+                    <?= $selectedType === "text" ? 'aria-current="true"' : "" ?>>
+                    📝 Text Journals
+                </a>
+                <a
+                    href="<?= htmlspecialchars(historyPageUrl("drawing", "All", ""), ENT_QUOTES, "UTF-8") ?>"
+                    class="<?= $selectedType === "drawing" ? "active-type" : "" ?>"
+                    <?= $selectedType === "drawing" ? 'aria-current="true"' : "" ?>>
+                    🎨 Drawings
+                </a>
+            </div>
+        </section>
+    <?php endif; ?>
 
     <!-- ==========================
      JOURNAL SEARCH
