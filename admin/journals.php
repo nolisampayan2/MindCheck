@@ -20,7 +20,8 @@ $journalList = fetchAdminJournalList(
     $parameters['emotion'],
     $parameters['status'],
     $parameters['sort'],
-    $parameters['page']
+    $parameters['page'],
+    $parameters['safety']
 );
 $adminName = (string)$_SESSION['admin_name'];
 $adminInitial = mb_strtoupper(mb_substr($adminName, 0, 1, 'UTF-8'), 'UTF-8');
@@ -32,6 +33,7 @@ function adminJournalListUrl(int $page, array $parameters): string
         'search' => $parameters['search'],
         'emotion' => $parameters['emotion'],
         'status' => $parameters['status'],
+        'safety' => $parameters['safety'],
         'sort' => $parameters['sort'],
         'page' => $page,
     ], '', '&', PHP_QUERY_RFC3986);
@@ -44,6 +46,7 @@ function adminJournalDetailUrl(int $journalId, array $parameters): string
         'search' => $parameters['search'],
         'emotion' => $parameters['emotion'],
         'status' => $parameters['status'],
+        'safety' => $parameters['safety'],
         'sort' => $parameters['sort'],
         'page' => $parameters['page'],
     ], '', '&', PHP_QUERY_RFC3986);
@@ -117,10 +120,12 @@ function adminJournalDetailUrl(int $journalId, array $parameters): string
                     <div class="journals-field journals-field--search"><label for="journal-search">Student name or ID</label><input id="journal-search" name="search" type="search" maxlength="<?= ADMIN_JOURNALS_MAX_SEARCH_LENGTH ?>" value="<?= htmlspecialchars($parameters['search'], ENT_QUOTES, 'UTF-8') ?>"></div>
                     <div class="journals-field"><label for="emotion-filter">Detected emotion</label><select id="emotion-filter" name="emotion"><?php foreach (adminJournalEmotionFilters() as $emotion): ?><option value="<?= htmlspecialchars($emotion, ENT_QUOTES, 'UTF-8') ?>" <?= $parameters['emotion'] === $emotion ? 'selected' : '' ?>><?= htmlspecialchars($emotion === 'All' ? 'All emotions' : $emotion, ENT_QUOTES, 'UTF-8') ?></option><?php endforeach; ?></select></div>
                     <div class="journals-field"><label for="status-filter">AI status</label><select id="status-filter" name="status"><?php foreach (adminJournalStatusFilters() as $value => $label): ?><option value="<?= htmlspecialchars($value, ENT_QUOTES, 'UTF-8') ?>" <?= $parameters['status'] === $value ? 'selected' : '' ?>><?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?></option><?php endforeach; ?></select></div>
+                    <div class="journals-field"><label for="safety-filter">Safety attention</label><select id="safety-filter" name="safety"><?php foreach (adminJournalSafetyFilters() as $value => $label): ?><option value="<?= htmlspecialchars($value, ENT_QUOTES, 'UTF-8') ?>" <?= $parameters['safety'] === $value ? 'selected' : '' ?>><?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?></option><?php endforeach; ?></select></div>
                     <div class="journals-field"><label for="sort-filter">Order</label><select id="sort-filter" name="sort"><?php foreach (adminJournalSortOptions() as $value => $label): ?><option value="<?= htmlspecialchars($value, ENT_QUOTES, 'UTF-8') ?>" <?= $parameters['sort'] === $value ? 'selected' : '' ?>><?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?></option><?php endforeach; ?></select></div>
                     <button class="journals-apply" type="submit">Apply</button>
-                    <?php if ($parameters['search'] !== '' || $parameters['emotion'] !== 'All' || $parameters['status'] !== 'all' || $parameters['sort'] !== 'newest'): ?><a class="journals-clear" href="<?= htmlspecialchars(adminUrl('journals.php'), ENT_QUOTES, 'UTF-8') ?>">Clear</a><?php endif; ?>
+                    <?php if ($parameters['search'] !== '' || $parameters['emotion'] !== 'All' || $parameters['status'] !== 'all' || $parameters['safety'] !== 'all' || $parameters['sort'] !== 'newest'): ?><a class="journals-clear" href="<?= htmlspecialchars(adminUrl('journals.php'), ENT_QUOTES, 'UTF-8') ?>">Clear</a><?php endif; ?>
                 </form>
+                <p class="journals-safety-note">Safety screening signals support human review and are not a diagnosis.</p>
             </section>
 
             <section class="dashboard-card admin-panel journals-list-card" aria-labelledby="journal-list-heading">
@@ -130,13 +135,20 @@ function adminJournalDetailUrl(int $journalId, array $parameters): string
                 <?php else: ?>
                     <p class="journals-summary">Showing <strong><?= (int)$journalList['first_result'] ?>&ndash;<?= (int)$journalList['last_result'] ?></strong> of <strong><?= (int)$journalList['total'] ?></strong> journals.</p>
                     <div class="journals-table-wrap" tabindex="0" aria-label="Scrollable journal monitoring table">
-                        <table class="journals-table"><thead><tr><th scope="col">Student</th><th scope="col">Prompt</th><th scope="col">Detected Emotion</th><th scope="col">AI Analysis Status</th><th scope="col">Submitted</th><th scope="col">View</th></tr></thead><tbody>
-                        <?php foreach ($journalList['journals'] as $journal): $detectedEmotion = adminJournalDetectedEmotion($journal['ai_analysis_status'], $journal['ai_emotion']); ?>
+                        <table class="journals-table"><thead><tr><th scope="col">Student</th><th scope="col">Prompt</th><th scope="col">Detected Emotion</th><th scope="col">AI Analysis Status</th><th scope="col">Safety attention</th><th scope="col">Submitted</th><th scope="col">View</th></tr></thead><tbody>
+                        <?php foreach ($journalList['journals'] as $journal):
+                            $detectedEmotion = adminJournalDetectedEmotion($journal['ai_analysis_status'], $journal['ai_emotion']);
+                            $safetyState = $journal['safety']['state'];
+                            $safetyLabel = $safetyState === 'no_attention'
+                                ? 'No attention indicated'
+                                : ($journal['safety']['label'] ?? 'Screening unavailable');
+                        ?>
                             <tr>
                                 <td data-label="Student"><strong><?= htmlspecialchars($journal['full_name'], ENT_QUOTES, 'UTF-8') ?></strong><small><?= htmlspecialchars($journal['student_id'], ENT_QUOTES, 'UTF-8') ?></small></td>
                                 <td data-label="Prompt"><?= htmlspecialchars(adminJournalPromptPreview($journal['prompt']), ENT_QUOTES, 'UTF-8') ?></td>
                                 <td data-label="Detected Emotion"><?= htmlspecialchars($detectedEmotion ?? '—', ENT_QUOTES, 'UTF-8') ?></td>
                                 <td data-label="AI Analysis Status"><span class="journal-status journal-status--<?= htmlspecialchars($journal['ai_analysis_status'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars(adminJournalStatusLabel($journal['ai_analysis_status'], $journal['ai_emotion']), ENT_QUOTES, 'UTF-8') ?></span></td>
+                                <td data-label="Safety attention"><span class="journal-attention journal-attention--<?= htmlspecialchars($safetyState, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($safetyLabel, ENT_QUOTES, 'UTF-8') ?></span></td>
                                 <td data-label="Submitted"><time datetime="<?= htmlspecialchars((new DateTimeImmutable($journal['created_at']))->format('c'), ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars((new DateTimeImmutable($journal['created_at']))->format('M j, Y g:i A'), ENT_QUOTES, 'UTF-8') ?></time></td>
                                 <td data-label="View"><a class="journal-view-link" href="<?= htmlspecialchars(adminJournalDetailUrl($journal['id'], $parameters), ENT_QUOTES, 'UTF-8') ?>" aria-label="View journal for <?= htmlspecialchars($journal['full_name'], ENT_QUOTES, 'UTF-8') ?>">View</a></td>
                             </tr>
