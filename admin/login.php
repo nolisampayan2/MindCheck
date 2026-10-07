@@ -140,7 +140,7 @@ $csrfToken = adminCsrfToken();
     <title>MindCheck Administration | Sign In</title>
     <link rel="stylesheet" href="<?= htmlspecialchars(adminApplicationBasePath() . '/assets/css/admin/login.css', ENT_QUOTES, 'UTF-8') ?>">
 </head>
-<body class="admin-login-page">
+<body class="admin-login-page admin-login-page--signin">
 <main class="admin-login-shell">
     <section class="admin-login-card" aria-labelledby="admin-login-heading">
         <div class="admin-brand" aria-label="MindCheck Administration">

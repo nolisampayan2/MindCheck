@@ -26,10 +26,7 @@ body {
     margin: 0;
     overflow-x: clip;
     color: var(--admin-login-text);
-    background:
-        linear-gradient(115deg, rgba(184, 121, 69, 0.06), transparent 42%),
-        radial-gradient(circle at 100% 0%, rgba(79, 133, 119, 0.1), transparent 29rem),
-        var(--admin-login-cream);
+    background: var(--admin-login-cream) url("../../images/admin/admin-login-bg.png") center / cover no-repeat;
     font-family: "Poppins", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
@@ -223,6 +220,8 @@ p.admin-login-link-row { margin-top: 0.8rem; text-align: center; }
 .login-decoration--top { top: -150px; right: -90px; background: rgba(228, 238, 232, 0.7); transform: rotate(28deg); }
 .login-decoration--bottom { bottom: -170px; left: -80px; width: 310px; height: 310px; background: rgba(243, 226, 213, 0.58); transform: rotate(-18deg); }
 
+.admin-login-page .login-decoration { display: none; }
+
 @keyframes admin-card-enter {
     from { opacity: 0; transform: translateY(10px); }
     to { opacity: 1; transform: translateY(0); }
@@ -253,6 +252,40 @@ p.admin-login-link-row { margin-top: 0.8rem; text-align: center; }
     .admin-login-header { margin-block: 1.35rem 1.1rem; }
     .admin-login-form { gap: 0.8rem; }
     .admin-login-footer { margin-top: 1.05rem; padding-top: 0.8rem; }
+}
+
+.admin-login-page--signin .admin-login-shell {
+    min-height: 100svh;
+    gap: 0.75rem;
+    padding: clamp(0.85rem, 2.5vh, 1.5rem) 1rem;
+}
+
+.admin-login-page--signin .admin-login-card {
+    width: min(100%, 440px);
+    padding: clamp(1.3rem, 2.5vw, 1.65rem);
+}
+
+.admin-login-page--signin .admin-login-header { margin: 1rem 0 0.85rem; }
+.admin-login-page--signin .admin-login-header > p:last-child { margin-top: 0.4rem; line-height: 1.5; }
+.admin-login-page--signin .admin-login-form { gap: 0.68rem; }
+.admin-login-page--signin .admin-login-field label { margin-bottom: 0.35rem; }
+.admin-login-page--signin .admin-input-wrap input { min-height: 46px; padding-block: 0.65rem; }
+.admin-login-page--signin .admin-login-button { min-height: 46px; padding-block: 0.65rem; }
+.admin-login-page--signin .admin-login-footer { margin-top: 0.95rem; padding-top: 0.75rem; }
+@media (max-width: 480px) {
+    .admin-login-page--signin .admin-login-shell { padding: 0.85rem 0.75rem; }
+    .admin-login-page--signin .admin-login-card { padding: 1.2rem; }
+    .admin-login-page--signin .admin-login-header { margin: 1rem 0 0.85rem; }
+    .admin-login-page--signin .admin-input-wrap input,
+    .admin-login-page--signin .admin-login-button { min-height: 48px; }
+}
+
+@media (min-width: 481px) and (max-height: 760px) {
+    .admin-login-page--signin .admin-login-shell { gap: 0.55rem; padding-block: 0.65rem; }
+    .admin-login-page--signin .admin-login-card { padding-block: 1.2rem; }
+    .admin-login-page--signin .admin-login-header { margin-block: 0.85rem 0.7rem; }
+    .admin-login-page--signin .admin-login-form { gap: 0.6rem; }
+    .admin-login-page--signin .admin-login-footer { margin-top: 0.8rem; padding-top: 0.65rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
