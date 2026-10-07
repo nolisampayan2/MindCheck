@@ -9,6 +9,7 @@ const STUDENT_ACCOUNT_CONTROL_DISABLE = 'disable';
 const STUDENT_ACCOUNT_CONTROL_REACTIVATE = 'reactivate';
 const STUDENT_ACCOUNT_CONTROL_REVOKE = 'revoke_sessions';
 const STUDENT_ACCOUNT_CONTROL_RECOVERY = 'initiate_recovery';
+const STUDENT_ACCOUNT_CONTROL_EMAIL = 'correct_email';
 
 const STUDENT_ACCOUNT_CONTROL_OK = 'success';
 const STUDENT_ACCOUNT_CONTROL_INVALID_REQUEST = 'invalid_request';
@@ -19,6 +20,9 @@ const STUDENT_ACCOUNT_CONTROL_INVALID_TRANSITION = 'invalid_transition';
 const STUDENT_ACCOUNT_CONTROL_FAILED = 'operation_failed';
 const STUDENT_ACCOUNT_CONTROL_RATE_LIMITED = 'rate_limited';
 const STUDENT_ACCOUNT_CONTROL_DELIVERY_FAILED = 'delivery_failed';
+const STUDENT_ACCOUNT_CONTROL_INVALID_EMAIL = 'invalid_email';
+const STUDENT_ACCOUNT_CONTROL_DUPLICATE_EMAIL = 'duplicate_email';
+const STUDENT_ACCOUNT_CONTROL_UNCHANGED = 'unchanged_email';
 
 /** @return list<string> */
 function studentAccountControlActions(): array
@@ -28,7 +32,151 @@ function studentAccountControlActions(): array
         STUDENT_ACCOUNT_CONTROL_REACTIVATE,
         STUDENT_ACCOUNT_CONTROL_REVOKE,
         STUDENT_ACCOUNT_CONTROL_RECOVERY,
+        STUDENT_ACCOUNT_CONTROL_EMAIL,
     ];
+}
+
+/**
+ * Corrects a registered Student email after institutional identity
+ * verification has occurred outside MindCheck. This function performs no
+ * identity verification and stores no evidence or details about that process.
+ *
+ * @return array{success:bool,code:string,action?:string}
+ */
+function correctStudentRegisteredEmail(
+    mysqli $conn,
+    int $actorAdminId,
+    int $targetUserId,
+    int $expectedControlVersion,
+    mixed $replacementEmail,
+    ?callable $auditWriter = null
+): array {
+    if ($actorAdminId < 1
+        || $targetUserId < 1
+        || studentAccountSecurityVersion($expectedControlVersion) === false) {
+        return studentAccountControlFailure(STUDENT_ACCOUNT_CONTROL_INVALID_REQUEST);
+    }
+
+    try {
+        $normalizedEmail = normalizePasswordRecoveryEmail($replacementEmail);
+    } catch (Throwable) {
+        return studentAccountControlFailure(STUDENT_ACCOUNT_CONTROL_INVALID_EMAIL);
+    }
+
+    try {
+        $conn->begin_transaction();
+        if (!lockStudentAccountControlSuperAdmin($conn, $actorAdminId)) {
+            $conn->rollback();
+            return studentAccountControlFailure(STUDENT_ACCOUNT_CONTROL_FORBIDDEN);
+        }
+
+        $locked = lockStudentAccountSecurityState($conn, $targetUserId);
+        if (!$locked['success']) {
+            $conn->rollback();
+            return studentAccountControlFailure(
+                $locked['code'] === STUDENT_ACCOUNT_SECURITY_NOT_FOUND
+                    ? STUDENT_ACCOUNT_CONTROL_NOT_FOUND
+                    : STUDENT_ACCOUNT_CONTROL_FAILED
+            );
+        }
+        $student = $locked['student'];
+        $versionCheck = validateStudentAccountControlVersion($student, $expectedControlVersion);
+        if (!$versionCheck['success']) {
+            $conn->rollback();
+            return studentAccountControlFailure(STUDENT_ACCOUNT_CONTROL_STALE);
+        }
+        if (!isStudentAccountStatus((string)$student['account_status'])) {
+            $conn->rollback();
+            return studentAccountControlFailure(STUDENT_ACCOUNT_CONTROL_INVALID_TRANSITION);
+        }
+
+        $emailStatement = $conn->prepare('SELECT email FROM users WHERE user_id = ? LIMIT 1');
+        $emailStatement->bind_param('i', $targetUserId);
+        $emailStatement->execute();
+        $emailRow = $emailStatement->get_result()->fetch_assoc();
+        $emailStatement->close();
+        $currentEmail = normalizePasswordRecoveryEmail($emailRow['email'] ?? null);
+        if (hash_equals($currentEmail, $normalizedEmail)) {
+            $conn->rollback();
+            return studentAccountControlFailure(STUDENT_ACCOUNT_CONTROL_UNCHANGED);
+        }
+
+        $duplicate = $conn->prepare(
+            'SELECT user_id FROM users WHERE email = ? AND user_id <> ? LIMIT 1'
+        );
+        $duplicate->bind_param('si', $normalizedEmail, $targetUserId);
+        $duplicate->execute();
+        $emailInUse = is_array($duplicate->get_result()->fetch_assoc());
+        $duplicate->close();
+        if ($emailInUse) {
+            $conn->rollback();
+            return studentAccountControlFailure(STUDENT_ACCOUNT_CONTROL_DUPLICATE_EMAIL);
+        }
+
+        // The users.email unique index remains authoritative for races.
+        $update = $conn->prepare('UPDATE users SET email = ? WHERE user_id = ?');
+        $update->bind_param('si', $normalizedEmail, $targetUserId);
+        $updated = $update->execute() && $update->affected_rows === 1;
+        $updateError = $update->errno;
+        $update->close();
+        if (!$updated) {
+            $conn->rollback();
+            return studentAccountControlFailure(
+                $updateError === 1062
+                    ? STUDENT_ACCOUNT_CONTROL_DUPLICATE_EMAIL
+                    : STUDENT_ACCOUNT_CONTROL_FAILED
+            );
+        }
+
+        // Preserve users -> recovery requests -> remember tokens -> audit.
+        $recovery = invalidateStudentPasswordRecoveryRequests($conn, $targetUserId);
+        if (!$recovery['success']) {
+            $conn->rollback();
+            return studentAccountControlFailure(STUDENT_ACCOUNT_CONTROL_FAILED);
+        }
+        $authentication = revokeStudentAuthentication(
+            $conn,
+            $targetUserId,
+            (int)$student['auth_version']
+        );
+        if (!$authentication['success']) {
+            $conn->rollback();
+            return studentAccountControlFailure(STUDENT_ACCOUNT_CONTROL_FAILED);
+        }
+        $controlVersion = incrementStudentAccountControlVersion(
+            $conn,
+            $targetUserId,
+            (int)$student['account_control_version']
+        );
+        if (!$controlVersion['success']) {
+            $conn->rollback();
+            return studentAccountControlFailure(STUDENT_ACCOUNT_CONTROL_FAILED);
+        }
+
+        $writeAudit = $auditWriter ?? 'recordAdminAuditEvent';
+        $audit = $writeAudit(
+            $conn,
+            $actorAdminId,
+            $targetUserId,
+            ADMIN_AUDIT_STUDENT_EMAIL_CHANGED
+        );
+        if (!$audit['success']) {
+            $conn->rollback();
+            return studentAccountControlFailure(STUDENT_ACCOUNT_CONTROL_FAILED);
+        }
+
+        if (!$conn->commit()) {
+            $conn->rollback();
+            return studentAccountControlFailure(STUDENT_ACCOUNT_CONTROL_FAILED);
+        }
+        return studentAccountControlSuccess(STUDENT_ACCOUNT_CONTROL_EMAIL);
+    } catch (Throwable) {
+        if (studentAccountSecurityHasActiveTransaction($conn)) {
+            $conn->rollback();
+        }
+        error_log('MindCheck Student registered-email correction failed.');
+        return studentAccountControlFailure(STUDENT_ACCOUNT_CONTROL_FAILED);
+    }
 }
 
 function isStudentAccountStateAction(mixed $action): bool

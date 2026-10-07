@@ -24,6 +24,10 @@ $controlNotice = match ($controlFlash) {
     'recovery_initiated' => ['tone' => 'success', 'message' => "Password recovery was initiated for the student's registered email."],
     'recovery_limited' => ['tone' => 'error', 'message' => 'Password recovery was requested too recently. Wait before trying again.'],
     'recovery_failed' => ['tone' => 'error', 'message' => 'Password recovery could not be initiated. No usable recovery request was left active.'],
+    'email_corrected' => ['tone' => 'success', 'message' => 'Student registered email updated. Existing sessions and recovery requests were invalidated.'],
+    'invalid_email' => ['tone' => 'error', 'message' => 'Enter a valid email address.'],
+    'duplicate_email' => ['tone' => 'error', 'message' => 'This email cannot be used for this Student account.'],
+    'unchanged_email' => ['tone' => 'error', 'message' => 'Enter a different registered email address.'],
     'stale' => ['tone' => 'error', 'message' => 'The account changed since this page was loaded. Review the current account state and try again.'],
     'not_found' => ['tone' => 'error', 'message' => 'The requested student account is unavailable.'],
     'failed' => ['tone' => 'error', 'message' => 'The account action could not be completed. No changes were saved.'],
@@ -217,6 +221,25 @@ $appBasePath = adminApplicationBasePath();
                                 </form>
                             <?php endif; ?>
                         </div>
+                        <details class="user-email-correction">
+                            <summary>Correct registered email</summary>
+                            <div class="user-email-correction-panel">
+                                <p><strong>Institutional verification required.</strong> Only correct a student's registered email after their identity has been verified through the institution's approved process.</p>
+                                <p>Changing the registered email changes where future password-recovery codes are sent. Existing Student sessions and outstanding recovery requests will be invalidated. No recovery email is sent automatically.</p>
+                                <p>Current registered email: <strong><?= htmlspecialchars($student['email'], ENT_QUOTES, 'UTF-8') ?></strong></p>
+                                <form method="POST" action="<?= htmlspecialchars(adminUrl('student_account_action.php'), ENT_QUOTES, 'UTF-8') ?>">
+                                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                                    <input type="hidden" name="target_user_id" value="<?= $student['user_id'] ?>">
+                                    <input type="hidden" name="account_control_version" value="<?= $student['account_control_version'] ?>">
+                                    <input type="hidden" name="search" value="<?= htmlspecialchars($directoryParameters['search'], ENT_QUOTES, 'UTF-8') ?>">
+                                    <input type="hidden" name="gender" value="<?= htmlspecialchars($directoryParameters['gender'], ENT_QUOTES, 'UTF-8') ?>">
+                                    <input type="hidden" name="page" value="<?= $directoryParameters['page'] ?>">
+                                    <label for="replacement-email">New registered email</label>
+                                    <input id="replacement-email" name="replacement_email" type="email" maxlength="100" autocomplete="off" required>
+                                    <button class="user-control-button user-control-button--warning" type="submit" name="action" value="correct_email" data-admin-confirm data-confirm-title="Correct this student's registered email?" data-confirm-description="Continue only after institutional identity verification. Existing sessions and recovery requests will be invalidated; the password and account status will not change." data-confirm-label="Update registered email">Update registered email</button>
+                                </form>
+                            </div>
+                        </details>
                     <?php else: ?>
                         <p class="user-control-readonly">Account controls are available to authorized Super Administrators.</p>
                     <?php endif; ?>

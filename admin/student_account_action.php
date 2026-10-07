@@ -33,21 +33,29 @@ $detailUrl = adminUrl('user.php') . '?' . http_build_query([
     'id' => $targetUserId,
 ] + $returnParameters);
 
-$result = $action === STUDENT_ACCOUNT_CONTROL_RECOVERY
-    ? initiateAdminStudentPasswordRecovery(
+$result = match ($action) {
+    STUDENT_ACCOUNT_CONTROL_RECOVERY => initiateAdminStudentPasswordRecovery(
         $conn,
         (int)$admin['admin_id'],
         $targetUserId,
         $controlVersion,
         $_SERVER
-    )
-    : performStudentAccountControl(
+    ),
+    STUDENT_ACCOUNT_CONTROL_EMAIL => correctStudentRegisteredEmail(
+        $conn,
+        (int)$admin['admin_id'],
+        $targetUserId,
+        $controlVersion,
+        $_POST['replacement_email'] ?? null
+    ),
+    default => performStudentAccountControl(
         $conn,
         (int)$admin['admin_id'],
         $targetUserId,
         $controlVersion,
         (string)$action
-    );
+    ),
+};
 
 if ($result['success']) {
     $_SESSION['student_account_control_flash'] = match ($action) {
@@ -55,6 +63,7 @@ if ($result['success']) {
         STUDENT_ACCOUNT_CONTROL_REACTIVATE => 'reactivated',
         STUDENT_ACCOUNT_CONTROL_REVOKE => 'revoked',
         STUDENT_ACCOUNT_CONTROL_RECOVERY => 'recovery_initiated',
+        STUDENT_ACCOUNT_CONTROL_EMAIL => 'email_corrected',
     };
 } else {
     $_SESSION['student_account_control_flash'] = match ($result['code']) {
@@ -63,6 +72,9 @@ if ($result['success']) {
         STUDENT_ACCOUNT_CONTROL_NOT_FOUND => 'not_found',
         STUDENT_ACCOUNT_CONTROL_RATE_LIMITED => 'recovery_limited',
         STUDENT_ACCOUNT_CONTROL_DELIVERY_FAILED => 'recovery_failed',
+        STUDENT_ACCOUNT_CONTROL_INVALID_EMAIL => 'invalid_email',
+        STUDENT_ACCOUNT_CONTROL_DUPLICATE_EMAIL => 'duplicate_email',
+        STUDENT_ACCOUNT_CONTROL_UNCHANGED => 'unchanged_email',
         default => 'failed',
     };
 }
