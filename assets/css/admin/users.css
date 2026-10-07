@@ -122,6 +122,26 @@
 .users-table tbody tr:hover { background: #faf6f0; }
 .users-table td:first-child { color: var(--admin-heading-text); font-weight: 800; }
 
+.users-account-action-cell { width: 1%; white-space: nowrap; }
+.users-account-link {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    padding: 0.58rem 0.82rem;
+    color: var(--users-green-dark);
+    background: var(--users-green-soft);
+    border: 1px solid var(--users-border);
+    border-radius: 11px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    line-height: 1.15;
+    text-decoration: none;
+    transition: background-color 180ms ease, border-color 180ms ease, transform 180ms ease;
+}
+.users-account-link:hover { background: #dce8d9; border-color: #c8d8c4; transform: translateY(-1px); }
+.users-account-link:focus-visible { outline: 3px solid var(--admin-focus); outline-offset: 2px; }
+
 .demographic-value { display: inline-flex; min-height: 28px; align-items: center; padding: 0.25rem 0.55rem; color: #405844; background: #e8efe5; border-radius: 999px; font-size: 0.7rem; font-weight: 700; white-space: nowrap; }
 .demographic-value.is-neutral { color: #74766d; background: #efede8; }
 
@@ -198,6 +218,7 @@
     .student-account-card dd { margin: 0; color: var(--admin-text); font-size: 0.78rem; font-weight: 700; overflow-wrap: anywhere; word-break: break-word; }
     .student-account-card dd.is-neutral { color: #85877f; font-weight: 600; }
     .student-email { grid-column: 1 / -1; }
+    .users-account-link--mobile { width: 100%; margin-top: 0.9rem; }
 }
 
 @media (max-width: 440px) {

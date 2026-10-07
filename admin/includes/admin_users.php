@@ -44,10 +44,10 @@ function adminEscapeLikeLiteral(string $value): string
 
 /**
  * Returns approved account metadata only. This function deliberately does not
- * select IDs, credentials, recovery data, sessions, journals, emotions, or AI data.
+ * select credentials, recovery secrets, sessions, journals, emotions, or AI data.
  *
  * @return array{
- *   users:list<array{full_name:string,student_id:string,email:string,gender:?string,birth_year:?int,created_at:string}>,
+ *   users:list<array{user_id:int,full_name:string,student_id:string,email:string,gender:?string,birth_year:?int,created_at:string}>,
  *   total:int,
  *   page:int,
  *   per_page:int,
@@ -113,6 +113,7 @@ function fetchAdminUsers(
     $offset = ($page - 1) * $perPage;
 
     $listSql = "SELECT
+            user_id,
             full_name,
             student_id,
             email,
@@ -133,6 +134,7 @@ function fetchAdminUsers(
 
     while ($row = $result->fetch_assoc()) {
         $users[] = [
+            'user_id' => (int)$row['user_id'],
             'full_name' => (string)$row['full_name'],
             'student_id' => (string)$row['student_id'],
             'email' => (string)$row['email'],
@@ -155,6 +157,91 @@ function fetchAdminUsers(
         'first_result' => $firstResult,
         'last_result' => $lastResult,
     ];
+}
+
+function parseAdminStudentUserId(mixed $value): ?int
+{
+    if (!is_string($value) || preg_match('/\A[1-9][0-9]*\z/D', $value) !== 1) {
+        return null;
+    }
+
+    $validated = filter_var($value, FILTER_VALIDATE_INT, [
+        'options' => ['min_range' => 1],
+    ]);
+
+    return $validated === false ? null : (int)$validated;
+}
+
+/**
+ * Returns only fields required by the read-only Admin account-detail page.
+ * Credential material, versions, recovery secrets, demographics, and Student
+ * content are deliberately excluded.
+ *
+ * @return array{user_id:int,full_name:string,student_id:string,email:string,created_at:string,account_status:string,security_recovery_status:string}|null
+ */
+function fetchAdminStudentAccountDetail(mysqli $conn, int $userId): ?array
+{
+    if ($userId < 1) {
+        return null;
+    }
+
+    $statement = $conn->prepare(
+        'SELECT user_id, full_name, student_id, email, created_at,
+                account_status, security_recovery_status
+         FROM users
+         WHERE user_id = ?
+         LIMIT 1'
+    );
+    $statement->bind_param('i', $userId);
+    $statement->execute();
+    $row = $statement->get_result()->fetch_assoc();
+    $statement->close();
+
+    if (!is_array($row)) {
+        return null;
+    }
+
+    return [
+        'user_id' => (int)$row['user_id'],
+        'full_name' => (string)$row['full_name'],
+        'student_id' => (string)$row['student_id'],
+        'email' => (string)$row['email'],
+        'created_at' => (string)$row['created_at'],
+        'account_status' => (string)$row['account_status'],
+        'security_recovery_status' => (string)$row['security_recovery_status'],
+    ];
+}
+
+/** @return array{label:string,tone:string,available:bool} */
+function adminStudentAccountStatusPresentation(mixed $status): array
+{
+    return match ($status) {
+        'active' => ['label' => 'Active', 'tone' => 'positive', 'available' => true],
+        'disabled' => ['label' => 'Disabled', 'tone' => 'warning', 'available' => true],
+        default => [
+            'label' => 'Account state unavailable',
+            'tone' => 'neutral',
+            'available' => false,
+        ],
+    };
+}
+
+/** @return array{label:string,tone:string,available:bool} */
+function adminStudentRecoveryStatusPresentation(mixed $status): array
+{
+    return match ($status) {
+        'configured' => ['label' => 'Configured', 'tone' => 'positive', 'available' => true],
+        'reset_required' => [
+            'label' => 'Reset required',
+            'tone' => 'warning',
+            'available' => true,
+        ],
+        default => [
+            'label' => 'Recovery state unavailable',
+            'tone' => 'neutral',
+            'available' => false,
+        ],
+    };
 }
 
 function adminUserGenderDisplay(?string $gender): string

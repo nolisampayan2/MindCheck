@@ -25,6 +25,16 @@ function adminUsersPageUrl(int $page, string $search, string $gender): string
         'page' => $page,
     ]);
 }
+
+function adminStudentDetailUrl(int $userId, array $parameters): string
+{
+    return adminUrl('user.php') . '?' . http_build_query([
+        'id' => $userId,
+        'search' => $parameters['search'],
+        'gender' => $parameters['gender'],
+        'page' => $parameters['page'],
+    ]);
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -185,6 +195,7 @@ function adminUsersPageUrl(int $page, string $search, string $gender): string
                                     <th scope="col">Gender</th>
                                     <th scope="col">Birth year</th>
                                     <th scope="col">Joined</th>
+                                    <th scope="col"><span class="sr-only">Account navigation</span></th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -196,6 +207,9 @@ function adminUsersPageUrl(int $page, string $search, string $gender): string
                                     <td><span class="demographic-value <?= $student['gender'] === null || $student['gender'] === 'Prefer not to say' ? 'is-neutral' : '' ?>"><?= htmlspecialchars(adminUserGenderDisplay($student['gender']), ENT_QUOTES, 'UTF-8') ?></span></td>
                                     <td><span class="demographic-value <?= $student['birth_year'] === null ? 'is-neutral' : '' ?>"><?= $student['birth_year'] === null ? 'Not provided' : (int)$student['birth_year'] ?></span></td>
                                     <td><?= htmlspecialchars((new DateTimeImmutable($student['created_at']))->format('M j, Y'), ENT_QUOTES, 'UTF-8') ?></td>
+                                    <td class="users-account-action-cell">
+                                        <a class="users-account-link" href="<?= htmlspecialchars(adminStudentDetailUrl($student['user_id'], $parameters), ENT_QUOTES, 'UTF-8') ?>">View account</a>
+                                    </td>
                                 </tr>
                             <?php endforeach; ?>
                             </tbody>
@@ -220,6 +234,7 @@ function adminUsersPageUrl(int $page, string $search, string $gender): string
                                     <div><dt>Birth Year</dt><dd class="<?= $student['birth_year'] === null ? 'is-neutral' : '' ?>"><?= $student['birth_year'] === null ? 'Not provided' : (int)$student['birth_year'] ?></dd></div>
                                     <div><dt>Joined</dt><dd><?= htmlspecialchars((new DateTimeImmutable($student['created_at']))->format('M j, Y'), ENT_QUOTES, 'UTF-8') ?></dd></div>
                                 </dl>
+                                <a class="users-account-link users-account-link--mobile" href="<?= htmlspecialchars(adminStudentDetailUrl($student['user_id'], $parameters), ENT_QUOTES, 'UTF-8') ?>">View account</a>
                             </article>
                         <?php endforeach; ?>
                     </div>
