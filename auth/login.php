@@ -362,10 +362,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                         </a>
                     </p>
 
-                    <!-- Back Home -->
-                    <a href="../index.php" class="back-home">
-                        ← Back to Home
-                    </a>
+                    <nav class="auth-page-links" aria-label="Login page links">
+                        <a href="../privacy.php">Privacy Policy</a>
+                        <span aria-hidden="true">•</span>
+                        <a href="../terms.php">Terms of Service</a>
+                        <span aria-hidden="true">•</span>
+                        <a href="../index.php">← Back to Home</a>
+                    </nav>
 
                 </form>
 

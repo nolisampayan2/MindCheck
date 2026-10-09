@@ -17,6 +17,63 @@ function registrationPostString(string $field, bool $trim = true): string
     return $trim ? trim($value) : $value;
 }
 
+const REGISTRATION_TERMS_IDENTIFIER = "terms_of_service";
+const REGISTRATION_TERMS_VERSION = "1.0";
+const REGISTRATION_TERMS_EFFECTIVE_DATE = "2026-10-09";
+const REGISTRATION_TERMS_ACTION = "accepted";
+const REGISTRATION_PRIVACY_IDENTIFIER = "privacy_policy";
+const REGISTRATION_PRIVACY_VERSION = "2.0";
+const REGISTRATION_PRIVACY_EFFECTIVE_DATE = "2026-10-09";
+const REGISTRATION_PRIVACY_ACTION = "acknowledged";
+const REGISTRATION_ACCEPTANCE_CONTEXT = "registration";
+
+/** @return array{student_id_exists: bool, email_exists: bool}|null */
+function registrationExistingAccountConflicts(
+    mysqli $conn,
+    string $studentId,
+    string $email
+): ?array {
+    $statement = $conn->prepare(
+        "SELECT student_id, email
+         FROM users
+         WHERE student_id = ? OR email = ?"
+    );
+
+    if (!$statement instanceof mysqli_stmt) {
+        return null;
+    }
+
+    try {
+        if (!$statement->bind_param("ss", $studentId, $email) || !$statement->execute()) {
+            return null;
+        }
+
+        $result = $statement->get_result();
+        if (!$result instanceof mysqli_result) {
+            return null;
+        }
+
+        $studentIdExists = false;
+        $emailExists = false;
+
+        while ($user = $result->fetch_assoc()) {
+            if ($user["student_id"] === $studentId) {
+                $studentIdExists = true;
+            }
+            if (strcasecmp($user["email"], $email) === 0) {
+                $emailExists = true;
+            }
+        }
+
+        return [
+            "student_id_exists" => $studentIdExists,
+            "email_exists" => $emailExists,
+        ];
+    } finally {
+        $statement->close();
+    }
+}
+
 if (
     !isset($_SESSION["registration_csrf_token"]) ||
     !is_string($_SESSION["registration_csrf_token"]) ||
@@ -41,6 +98,9 @@ $minimum_birth_year = $current_year - 100;
 $maximum_birth_year = $current_year - 10;
 $gender_input = "";
 $birth_year_input = "";
+$terms_accepted = false;
+$privacy_acknowledged = false;
+$acceptance_validation_failed = false;
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
@@ -62,12 +122,17 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $security_answer = registrationPostString("security_answer");
     $gender_input = registrationPostString("gender");
     $birth_year_input = registrationPostString("birth_year");
+    $terms_accepted = is_string($_POST["terms_accepted"] ?? null)
+        && $_POST["terms_accepted"] === "1";
+    $privacy_acknowledged = is_string($_POST["privacy_acknowledged"] ?? null)
+        && $_POST["privacy_acknowledged"] === "1";
 
     $gender = null;
     $birth_year = null;
     $demographic_error = "";
     $validation_error = "";
     $email_error = "";
+    $acceptance_error = "";
 
     if ($full_name === "") {
         $validation_error = "Please enter your full name.";
@@ -117,6 +182,14 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         }
     }
 
+    if (!$terms_accepted && !$privacy_acknowledged) {
+        $acceptance_error = "Please agree to the Terms of Service and acknowledge the Privacy Policy to create an account.";
+    } elseif (!$terms_accepted) {
+        $acceptance_error = "Please agree to the Terms of Service to create an account.";
+    } elseif (!$privacy_acknowledged) {
+        $acceptance_error = "Please acknowledge the Privacy Policy to create an account.";
+    }
+
 
     /* ==========================
        CHECK PASSWORD
@@ -133,6 +206,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     } elseif ($email_error !== "") {
 
         $message = $email_error;
+
+    } elseif ($acceptance_error !== "") {
+
+        $message = $acceptance_error;
+        $acceptance_validation_failed = true;
 
     } elseif ($password !== $confirm_password) {
 
@@ -153,41 +231,18 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
            CHECK STUDENT ID AND EMAIL
         ========================== */
 
-        $check_user = $conn->prepare(
-            "SELECT student_id, email
-             FROM users
-             WHERE student_id = ? OR email = ?"
-        );
-
-        $check_user->bind_param(
-            "ss",
+        $existing_account_conflicts = registrationExistingAccountConflicts(
+            $conn,
             $student_id,
             $email
         );
 
-        $check_user->execute();
-
-        $result = $check_user->get_result();
-
-        $student_id_exists = false;
-        $email_exists = false;
-
-
-        while ($user = $result->fetch_assoc()) {
-
-            if ($user["student_id"] === $student_id) {
-
-                $student_id_exists = true;
-
-            }
-
-            if (strcasecmp($user["email"], $email) === 0) {
-
-                $email_exists = true;
-
-            }
-
-        }
+        if ($existing_account_conflicts === null) {
+            $message = "Something went wrong while creating your account. Please try again.";
+            error_log("MindCheck registration duplicate check failed.");
+        } else {
+            $student_id_exists = $existing_account_conflicts["student_id_exists"];
+            $email_exists = $existing_account_conflicts["email_exists"];
 
 
         /* ==========================
@@ -225,43 +280,125 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
 
             /* ==========================
-               INSERT USER
+               INSERT USER AND ACCEPTANCES
             ========================== */
 
-            $sql = "INSERT INTO users
-            (full_name, student_id, email, password, security_question, security_answer, gender, birth_year)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
-
-            $stmt = $conn->prepare($sql);
-
-            $stmt->bind_param(
-                "sssssssi",
-                $full_name,
-                $student_id,
-                $email,
-                $hashed_password,
-                $security_question,
-                $hashed_security_answer,
-                $gender,
-                $birth_year
-            );
-
-
-            if ($stmt->execute()) {
-
-                $registration_success = true;
-
-            } else {
-
+            if (!is_string($hashed_password) || !is_string($hashed_security_answer)) {
                 $message = "Something went wrong while creating your account. Please try again.";
+                error_log("MindCheck registration credential hashing failed.");
+            } else {
+                $transaction_started = false;
+                $duplicate_registration = false;
+                $user_stmt = null;
+                $acceptance_stmt = null;
 
+                try {
+                    if (!$conn->begin_transaction()) {
+                        throw new RuntimeException("Registration transaction could not start.");
+                    }
+                    $transaction_started = true;
+
+                    $sql = "INSERT INTO users
+                    (full_name, student_id, email, password, security_question, security_answer, gender, birth_year)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+
+                    $user_stmt = $conn->prepare($sql);
+                    if (!$user_stmt instanceof mysqli_stmt) {
+                        throw new RuntimeException("Registration account statement could not be prepared.");
+                    }
+
+                    if (!$user_stmt->bind_param(
+                        "sssssssi",
+                        $full_name,
+                        $student_id,
+                        $email,
+                        $hashed_password,
+                        $security_question,
+                        $hashed_security_answer,
+                        $gender,
+                        $birth_year
+                    )) {
+                        throw new RuntimeException("Registration account values could not be bound.");
+                    }
+
+                    if (!$user_stmt->execute()) {
+                        $duplicate_registration = $user_stmt->errno === 1062;
+                        throw new RuntimeException("Registration account insert failed.");
+                    }
+
+                    $new_user_id = (int) $conn->insert_id;
+                    if ($new_user_id < 1) {
+                        throw new RuntimeException("Registration account identifier was unavailable.");
+                    }
+
+                    $acceptance_sql = "INSERT INTO policy_acceptances
+                    (user_id, policy_identifier, policy_version, policy_effective_date, acceptance_action, acceptance_context)
+                    VALUES (?, ?, ?, ?, ?, ?)";
+
+                    $acceptance_stmt = $conn->prepare($acceptance_sql);
+                    if (!$acceptance_stmt instanceof mysqli_stmt) {
+                        throw new RuntimeException("Registration acceptance statement could not be prepared.");
+                    }
+
+                    $policy_identifier = REGISTRATION_TERMS_IDENTIFIER;
+                    $policy_version = REGISTRATION_TERMS_VERSION;
+                    $policy_effective_date = REGISTRATION_TERMS_EFFECTIVE_DATE;
+                    $acceptance_action = REGISTRATION_TERMS_ACTION;
+                    $acceptance_context = REGISTRATION_ACCEPTANCE_CONTEXT;
+
+                    if (!$acceptance_stmt->bind_param(
+                        "isssss",
+                        $new_user_id,
+                        $policy_identifier,
+                        $policy_version,
+                        $policy_effective_date,
+                        $acceptance_action,
+                        $acceptance_context
+                    )) {
+                        throw new RuntimeException("Registration acceptance values could not be bound.");
+                    }
+
+                    if (!$acceptance_stmt->execute()) {
+                        throw new RuntimeException("Terms acceptance insert failed.");
+                    }
+
+                    $policy_identifier = REGISTRATION_PRIVACY_IDENTIFIER;
+                    $policy_version = REGISTRATION_PRIVACY_VERSION;
+                    $policy_effective_date = REGISTRATION_PRIVACY_EFFECTIVE_DATE;
+                    $acceptance_action = REGISTRATION_PRIVACY_ACTION;
+
+                    if (!$acceptance_stmt->execute()) {
+                        throw new RuntimeException("Privacy acknowledgment insert failed.");
+                    }
+
+                    if (!$conn->commit()) {
+                        throw new RuntimeException("Registration transaction could not commit.");
+                    }
+
+                    $transaction_started = false;
+                    $registration_success = true;
+                } catch (Throwable $exception) {
+                    if ($transaction_started && !$conn->rollback()) {
+                        error_log("MindCheck registration transaction rollback failed.");
+                    }
+
+                    $message = $duplicate_registration
+                        ? "This Student ID or email is already linked to a MindCheck account. Please check your details or log in to your existing account."
+                        : "Something went wrong while creating your account. Please try again.";
+                    error_log("MindCheck registration transaction failed.");
+                } finally {
+                    if ($acceptance_stmt instanceof mysqli_stmt) {
+                        $acceptance_stmt->close();
+                    }
+                    if ($user_stmt instanceof mysqli_stmt) {
+                        $user_stmt->close();
+                    }
+                }
             }
-
-            $stmt->close();
 
         }
 
-        $check_user->close();
+        }
 
     }
 
@@ -554,6 +691,48 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
 </div>
 
+                    <fieldset
+                        class="legal-acceptance"
+                        <?= $acceptance_validation_failed ? 'aria-invalid="true"' : '' ?>>
+                        <legend>Legal acknowledgments</legend>
+
+                        <div class="legal-acceptance__control">
+                            <input
+                                type="checkbox"
+                                id="terms-accepted"
+                                name="terms_accepted"
+                                value="1"
+                                aria-labelledby="terms-acceptance-label terms-policy-link"
+                                aria-describedby="legal-acceptance-help"
+                                <?= $terms_accepted ? 'checked' : '' ?>
+                                required>
+                            <div>
+                                <label id="terms-acceptance-label" for="terms-accepted">I have read and agree to the</label>
+                                <a id="terms-policy-link" href="../terms.php">Terms of Service</a><span aria-hidden="true">.</span>
+                            </div>
+                        </div>
+
+                        <div class="legal-acceptance__control">
+                            <input
+                                type="checkbox"
+                                id="privacy-acknowledged"
+                                name="privacy_acknowledged"
+                                value="1"
+                                aria-labelledby="privacy-acceptance-label privacy-policy-link privacy-acceptance-details"
+                                aria-describedby="legal-acceptance-help"
+                                <?= $privacy_acknowledged ? 'checked' : '' ?>
+                                required>
+                            <div>
+                                <label id="privacy-acceptance-label" for="privacy-acknowledged">I acknowledge that I have had the opportunity to review the</label>
+                                <a id="privacy-policy-link" href="../privacy.php">Privacy Policy</a><span id="privacy-acceptance-details">, including how MindCheck processes journal information and permits authorized administrator access.</span>
+                            </div>
+                        </div>
+
+                        <p id="legal-acceptance-help" class="legal-acceptance__help">
+                            These acknowledgments are separate from consent to participate in academic research.
+                        </p>
+                    </fieldset>
+
                     <!-- Register Button -->
                     <button
                         type="submit"
@@ -574,14 +753,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                     </p>
 
-                    <!-- Back Home -->
-                    <a
-                        href="../index.php"
-                        class="back-home">
-
-                        ← Back to Home
-
-                    </a>
+                    <nav class="auth-page-links" aria-label="Registration page links">
+                        <a href="../privacy.php">Privacy Policy</a>
+                        <span aria-hidden="true">•</span>
+                        <a href="../terms.php">Terms of Service</a>
+                        <span aria-hidden="true">•</span>
+                        <a href="../index.php">← Back to Home</a>
+                    </nav>
 
                 </form>
 

@@ -105,7 +105,7 @@ function adminJournalFormattedTimestamp(?string $value): ?string
     <div class="admin-workspace">
         <header class="admin-header">
             <button class="menu-toggle" type="button" data-sidebar-toggle aria-controls="admin-sidebar" aria-expanded="false"><span class="menu-lines" aria-hidden="true"></span><span class="sr-only">Open navigation</span></button>
-            <div class="header-title"><p>Administration</p><strong>Journal Monitoring</strong></div>
+            <div class="header-title"><p>Administration</p><strong>Research Journal Review</strong></div>
             <div class="admin-identity">
                 <span class="admin-avatar" aria-hidden="true"><?= htmlspecialchars($adminInitial, ENT_QUOTES, 'UTF-8') ?></span>
                 <span class="admin-details"><strong><?= htmlspecialchars($adminName, ENT_QUOTES, 'UTF-8') ?></strong><small>Administrator</small></span>
@@ -117,7 +117,7 @@ function adminJournalFormattedTimestamp(?string $value): ?string
         </header>
 
         <main class="dashboard-main journal-detail-main" id="main-content">
-            <a class="journal-back-link" href="<?= htmlspecialchars($backUrl, ENT_QUOTES, 'UTF-8') ?>">&larr; Back to Journal Monitoring</a>
+            <a class="journal-back-link" href="<?= htmlspecialchars($backUrl, ENT_QUOTES, 'UTF-8') ?>">&larr; Back to Research Journal Review</a>
             <?php if ($followUpNotice !== null): ?>
                 <div class="journal-follow-up-notice journal-follow-up-notice--<?= htmlspecialchars($followUpNotice['tone'], ENT_QUOTES, 'UTF-8') ?>" role="<?= $followUpNotice['tone'] === 'success' ? 'status' : 'alert' ?>"><?= htmlspecialchars($followUpNotice['message'], ENT_QUOTES, 'UTF-8') ?></div>
             <?php endif; ?>
@@ -125,11 +125,11 @@ function adminJournalFormattedTimestamp(?string $value): ?string
                 <section class="dashboard-card admin-panel journal-unavailable" aria-labelledby="journal-unavailable-heading">
                     <p class="eyebrow">Read-only journal review</p>
                     <h1 id="journal-unavailable-heading">Journal unavailable</h1>
-                    <p>The requested journal could not be found or is not available for monitoring.</p>
+                    <p>The requested journal could not be found or is not available for authorized project review.</p>
                 </section>
             <?php else: ?>
                 <section class="admin-page-header journal-detail-hero" aria-labelledby="journal-detail-heading">
-                    <div><p class="eyebrow">Read-only journal review</p><h1 id="journal-detail-heading">Journal Monitoring</h1><p>Compare the student’s original journal with the stored AI analysis.</p></div>
+                    <div><p class="eyebrow">Authorized project review</p><h1 id="journal-detail-heading">Research Journal Review</h1><p>Review the identifiable original journal with its stored AI analysis and safety results for project operation and research evaluation.</p></div>
                 </section>
 
                 <section class="dashboard-card admin-panel journal-detail-section" aria-labelledby="student-heading">
@@ -151,7 +151,7 @@ function adminJournalFormattedTimestamp(?string $value): ?string
                     </header>
 
                     <?php if ($safetyReviewRecommended): ?>
-                        <p class="journal-safety-guidance">Review the student's journal in context and follow the institution's approved student-support procedures. This screening signal is not a diagnosis.</p>
+                        <p class="journal-safety-guidance">Review the student's journal in context and follow the project's approved research and safety procedures. This automated indicator is not a diagnosis or a guaranteed emergency alert.</p>
                     <?php elseif ($safetyState === 'no_attention'): ?>
                         <p class="journal-safety-guidance">This refers only to the valid current stored Safety screening result and does not replace review of the journal in context.</p>
                     <?php else: ?>
@@ -164,7 +164,7 @@ function adminJournalFormattedTimestamp(?string $value): ?string
                         </dl>
                     <?php endif; ?>
 
-                    <p class="journal-safety-disclaimer">Safety screening signals support human review and are not a diagnosis.</p>
+                    <p class="journal-safety-disclaimer">Automated safety indicators support project review but are not diagnoses, continuous human monitoring, or guaranteed emergency alerts or interventions.</p>
                 </section>
 
                 <section class="dashboard-card admin-panel journal-detail-section journal-follow-up-panel" aria-labelledby="human-follow-up-heading">
@@ -178,7 +178,7 @@ function adminJournalFormattedTimestamp(?string $value): ?string
                     <?php elseif (!$humanFollowUpAvailable): ?>
                         <p class="journal-follow-up-guidance">Human Follow-up is unavailable for the current stored Safety state. No workflow action can be recorded.</p>
                     <?php else: ?>
-                        <p class="journal-follow-up-guidance">This status records authorized human follow-up only. It does not change or override the automated Safety screening result.</p>
+                        <p class="journal-follow-up-guidance">This status records an authorized project follow-up workflow only. It does not represent professional counseling or change or override the automated Safety screening result.</p>
 
                         <?php if ($humanFollowUpState !== 'needs_follow_up'): ?>
                             <dl class="journal-follow-up-meta">

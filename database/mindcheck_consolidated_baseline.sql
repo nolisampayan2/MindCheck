@@ -1,6 +1,6 @@
 -- MindCheck authoritative consolidated fresh-install baseline
 --
--- This file directly creates the frozen schema through the 24 historical
+-- This file directly creates the frozen schema through the 25 historical
 -- migrations documented in database/README.md. Apply it once, and only to an
 -- empty database. Do not replay database/baseline.sql or historical migrations
 -- after importing this file. No accounts, credentials, or private data are seeded.
@@ -40,6 +40,30 @@ CREATE TABLE users (
     CONSTRAINT chk_users_account_status CHECK (BINARY account_status IN ('active', 'disabled')),
     CONSTRAINT chk_users_security_recovery_status CHECK (BINARY security_recovery_status IN ('configured', 'reset_required')),
     CONSTRAINT chk_users_account_control_version CHECK (account_control_version >= 1)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE policy_acceptances (
+    acceptance_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    user_id INT NOT NULL,
+    policy_identifier VARCHAR(64) NOT NULL,
+    policy_version VARCHAR(32) NOT NULL,
+    policy_effective_date DATE NOT NULL,
+    acceptance_action VARCHAR(20) NOT NULL,
+    acceptance_context VARCHAR(32) NOT NULL,
+    accepted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (acceptance_id),
+    CONSTRAINT uq_policy_acceptances_user_policy_version UNIQUE (user_id, policy_identifier, policy_version),
+    KEY idx_policy_acceptances_user_accepted (user_id, accepted_at),
+    KEY idx_policy_acceptances_policy_version (policy_identifier, policy_version, accepted_at),
+    CONSTRAINT chk_policy_acceptances_identifier CHECK (BINARY policy_identifier IN ('terms_of_service', 'privacy_policy')),
+    CONSTRAINT chk_policy_acceptances_action CHECK (BINARY acceptance_action IN ('accepted', 'acknowledged')),
+    CONSTRAINT chk_policy_acceptances_identifier_action CHECK (
+        (BINARY policy_identifier = 'terms_of_service' AND BINARY acceptance_action = 'accepted')
+        OR
+        (BINARY policy_identifier = 'privacy_policy' AND BINARY acceptance_action = 'acknowledged')
+    ),
+    CONSTRAINT chk_policy_acceptances_context CHECK (BINARY acceptance_context = 'registration'),
+    CONSTRAINT fk_policy_acceptances_user FOREIGN KEY (user_id) REFERENCES users (user_id) ON UPDATE RESTRICT ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 CREATE TABLE journal_prompts (
@@ -401,4 +425,4 @@ VALUES
     ('Every journal entry matters.', 'Your thoughts today can help your future self.', 8, 'active');
 
 INSERT INTO schema_migrations (version)
-VALUES ('consolidated_baseline_through_20261007_24');
+VALUES ('consolidated_baseline_through_20261009_25');

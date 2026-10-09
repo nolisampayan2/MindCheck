@@ -28,10 +28,10 @@ in shell history, scripts, or repository files.
    ```
 
 2. Import `database/mindcheck_consolidated_baseline.sql` into the empty
-   database. This creates the final frozen schema directly: 19 application
+   database. This creates the final frozen schema directly: 20 application
    tables plus the `schema_migrations` metadata table.
 
-3. **Do not** import `database/baseline.sql` and **do not** replay any of the 24
+3. **Do not** import `database/baseline.sql` and **do not** replay any of the 25
    historical migrations. Their final effects are already incorporated. The
    `schema_migrations` marker records that fact for operators; the application
    does not depend on or modify this table.
@@ -81,6 +81,7 @@ only the remaining up migrations exactly once and in this order:
 22. `20261007_add_immutable_journal_safety_generations.up.sql`
 23. `20261007_create_journal_safety_human_reviews.up.sql`
 24. `20261007_create_supportive_quotes.up.sql`
+25. `20261009_create_policy_acceptances.up.sql`
 
 Example using the MySQL/MariaDB command-line client, with an interactive
 password prompt:

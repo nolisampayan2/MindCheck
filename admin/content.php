@@ -55,7 +55,7 @@ $appBasePath = adminApplicationBasePath();
         </header>
         <main class="dashboard-main content-main" id="main-content">
             <section class="admin-page-header content-hero" aria-labelledby="content-heading">
-                <div><p class="eyebrow">Student-facing resources</p><h1 id="content-heading">Content Management</h1><p>Manage guided journal prompts and supportive thoughts without accessing private reflections.</p></div>
+                <div><p class="eyebrow">Student-facing resources</p><h1 id="content-heading">Content Management</h1><p>Manage guided journal prompts and supportive thoughts. This page does not display participant journals; authorized identifiable journal review is available separately.</p></div>
             </section>
             <section class="dashboard-card admin-panel content-list-card" aria-labelledby="prompt-list-heading">
                 <header class="admin-section-header card-header content-card-header">

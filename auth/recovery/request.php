@@ -121,7 +121,7 @@ $csrfToken = $enabled ? passwordRecoveryCsrfToken('request') : '';
             <?php endif; ?>
             <a href="../login.php">Back to Login</a>
         </div>
-        <p class="recovery-privacy">🔒 Recovery details are used only to help secure your account.</p>
+        <p class="recovery-privacy">🔒 To send your verification code, MindCheck shares your email address and verification email content with Resend, our email delivery provider. Passwords, security answers, and journal entries are not included in this email request.</p>
     </section>
 </main>
 </body>

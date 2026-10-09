@@ -330,11 +330,11 @@ require __DIR__ . "/includes/student_navbar.php";
         </p>
 
         <h1>
-            Your Emotional Journey
+            Your Journal History
         </h1>
 
         <p class="history-description">
-            Look back on the thoughts and moments you've shared with yourself.
+            Review your saved entries and recorded emotion patterns. These patterns support reflection and are not clinical assessments.
         </p>
 
     </div>
@@ -532,7 +532,7 @@ require __DIR__ . "/includes/student_navbar.php";
                     <h2>Creative Journal</h2>
 
                     <p class="creative-preview">
-                        A private visual reflection created in MindCheck.
+                        An account-protected visual reflection created in MindCheck.
                     </p>
 
                 <?php else: ?>

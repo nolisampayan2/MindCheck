@@ -1084,7 +1084,7 @@ $moodTimeline = array_reverse($moodTimeline);
                 <section class="student-onboarding-step" data-onboarding-step>
                     <span class="student-onboarding-icon" aria-hidden="true">🌿</span>
                     <h2 id="student-onboarding-title" tabindex="-1" data-onboarding-heading>Welcome to MindCheck</h2>
-                    <p id="student-onboarding-description">Here is a short introduction to your private space for journaling and personal reflection.</p>
+                    <p id="student-onboarding-description">Here is a short introduction to your account-protected space for journaling and personal reflection. Other students cannot view your written entries, but authorized MindCheck Admin and Super Admin accounts can access them.</p>
                 </section>
 
                 <section class="student-onboarding-step" data-onboarding-step hidden>
@@ -1114,7 +1114,7 @@ $moodTimeline = array_reverse($moodTimeline);
                 <section class="student-onboarding-step" data-onboarding-step hidden>
                     <span class="student-onboarding-icon" aria-hidden="true">✨</span>
                     <h2 id="student-onboarding-ai-title" tabindex="-1" data-onboarding-heading>AI Reflection</h2>
-                    <p id="student-onboarding-ai-description">Eligible written entries may receive a supportive reflection. It is not clinical or diagnostic, is not guaranteed, and may not appear immediately.</p>
+                    <p id="student-onboarding-ai-description">Eligible written journal text is sent to Groq for AI emotional analysis and separate safety screening. Separate name, student ID, and email fields are not intentionally sent, but identifying details you write may be included. AI results may be inaccurate, are not clinical assessments, and do not provide continuous human monitoring or guaranteed emergency intervention.</p>
                 </section>
 
                 <section class="student-onboarding-step" data-onboarding-step hidden>

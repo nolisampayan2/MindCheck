@@ -8,7 +8,7 @@ $adminSidebarItems = [
     ],
     'student-management' => [
         ['key' => 'users', 'route' => 'users.php', 'icon' => '&#9817;', 'label' => 'Users'],
-        ['key' => 'journals', 'route' => 'journals.php', 'icon' => '&#9636;', 'label' => 'Journal Monitoring'],
+        ['key' => 'journals', 'route' => 'journals.php', 'icon' => '&#9636;', 'label' => 'Research Journal Review'],
         ['key' => 'analytics', 'route' => 'analytics.php', 'icon' => '&#8961;', 'label' => 'Analytics'],
         ['key' => 'feedback', 'route' => 'feedback.php', 'icon' => '&#9993;', 'label' => 'Feedback'],
         ['key' => 'reports', 'route' => 'reports.php', 'icon' => '&#9637;', 'label' => 'Reports'],
@@ -64,5 +64,5 @@ $adminSidebarLabels = [
             </div>
         <?php endforeach; ?>
     </nav>
-    <div class="sidebar-footer"><div class="privacy-note"><span aria-hidden="true">&#9678;</span><p><strong>Privacy protected</strong><small>Aggregate data only</small></p></div></div>
+    <div class="sidebar-footer"><div class="privacy-note"><span aria-hidden="true">&#9678;</span><p><strong>Authorized project access</strong><small>Handle participant data responsibly</small></p></div></div>
 </aside>

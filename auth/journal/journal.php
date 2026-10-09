@@ -505,7 +505,7 @@ $presentedTheme = isset($theme) && in_array($theme, $allowedThemes, true)
     value="<?= htmlspecialchars($presentedTheme, ENT_QUOTES, "UTF-8") ?>">
 
         <header class="writing-intro">
-            <p class="section-tag">🌿 Your private reflection space</p>
+            <p class="section-tag">🌿 Your account-protected reflection space</p>
             <h1 id="writingTitle" tabindex="-1">Let your thoughts unfold</h1>
             <p>Take your time. There is no perfect way to begin.</p>
         </header>
@@ -583,7 +583,7 @@ $presentedTheme = isset($theme) && in_array($theme, $allowedThemes, true)
             aria-describedby="writingPrivacyNote journalCharacterCount"
             placeholder="Begin wherever feels natural..."><?= htmlspecialchars($journal_text ?? '') ?></textarea>
         <div class="writing-status">
-            <p class="writing-note" id="writingPrivacyNote">Your reflection stays private to your MindCheck account.</p>
+            <p class="writing-note" id="writingPrivacyNote">Other students cannot view your written entry. Authorized MindCheck Admin and Super Admin accounts can access it. Eligible written journal text is sent to Groq for AI emotional analysis and separate safety screening.</p>
             <output
                 class="character-counter"
                 id="journalCharacterCount"
@@ -621,7 +621,7 @@ $presentedTheme = isset($theme) && in_array($theme, $allowedThemes, true)
                     <p class="student-feedback-dialog__eyebrow student-feedback-dialog__eyebrow--success">Reflection complete</p>
                     <h2 id="journal-saved-dialog-title">Journal Saved Successfully</h2>
                     <p id="journal-saved-dialog-description">
-                        Your reflection has been saved safely to your private journal.
+                        Your reflection has been saved to your journal history.
                     </p>
                 </div>
             </div>

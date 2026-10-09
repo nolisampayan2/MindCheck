@@ -815,6 +815,10 @@
   line-height: 1.7;
 }
 
+.contact-card a {
+  overflow-wrap: anywhere;
+}
+
 .contact-btn {
   display: inline-block;
   margin-top: 55px;

@@ -36,7 +36,7 @@ if ($LASTEXITCODE -ne 0) {
 
 function Test-PublicRuntimePath([string]$relativePath) {
     $path = $relativePath.Replace('\', '/')
-    if ($path -in @('.htaccess', 'index.php', 'database/connection.php')) {
+    if ($path -in @('.htaccess', 'index.php', 'privacy.php', 'terms.php', 'database/connection.php')) {
         return $true
     }
     if ($path -in @(
@@ -74,6 +74,7 @@ foreach ($relativePath in $publicFiles) {
 
 $operatorFiles = [ordered]@{
     'database/mindcheck_consolidated_baseline.sql' = 'mindcheck_consolidated_baseline.sql'
+    'database/migrations/20261009_create_policy_acceptances.up.sql' = '20261009_create_policy_acceptances.up.sql'
     'deployment/production-config.template.php' = 'production-config.template.php'
     'deployment/README.md' = 'DEPLOYMENT.md'
 }

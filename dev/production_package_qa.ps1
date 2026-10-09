@@ -56,6 +56,21 @@ try {
     Assert-Condition (Test-Path -LiteralPath (Join-Path $operatorRoot 'mindcheck_consolidated_baseline.sql') -PathType Leaf) 'Private baseline is missing from operator material.'
     Assert-Condition (!(Test-Path -LiteralPath (Join-Path $publicRoot 'mindcheck_consolidated_baseline.sql'))) 'Private baseline entered public_html.'
 
+    $policyMigrationName = '20261009_create_policy_acceptances.up.sql'
+    Assert-Condition (Test-Path -LiteralPath (Join-Path $operatorRoot $policyMigrationName) -PathType Leaf) 'Policy-acceptance migration is missing from operator material.'
+    $publicPolicyMigrations = @(Get-ChildItem -LiteralPath $publicRoot -File -Recurse -Force | Where-Object Name -eq $policyMigrationName)
+    Assert-Condition ($publicPolicyMigrations.Count -eq 0) 'Policy-acceptance migration entered public_html.'
+    $publicSqlFiles = @($publicFiles | Where-Object Extension -eq '.sql')
+    Assert-Condition ($publicSqlFiles.Count -eq 0) 'SQL content entered public_html.'
+
+    $manifestPath = Join-Path $artifactRoot 'PACKAGE-MANIFEST.txt'
+    Assert-Condition (Test-Path -LiteralPath $manifestPath -PathType Leaf) 'Package manifest is missing.'
+    $manifestLines = @(Get-Content -LiteralPath $manifestPath)
+    $operatorHeaderIndex = [Array]::IndexOf($manifestLines, '[operator]')
+    Assert-Condition ($operatorHeaderIndex -ge 0) 'Package manifest is missing its operator section.'
+    $operatorManifestEntries = @($manifestLines | Select-Object -Skip ($operatorHeaderIndex + 1) | Where-Object { $_ -ne '' })
+    Assert-Condition ($operatorManifestEntries -contains $policyMigrationName) 'Package manifest does not list the policy-acceptance migration under operator material.'
+
     $secretPatterns = [ordered]@{
         'private-key' = 'BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY'
         'resend-key' = '(?<![A-Za-z0-9_])re_[A-Za-z0-9_-]{20,}'

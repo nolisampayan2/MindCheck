@@ -512,7 +512,7 @@ switch ($journal["mood"]) {
             aria-describedby="editPrivacyNote editCharacterCount"><?php echo htmlspecialchars($journal["journal_text"]); ?></textarea>
 
         <div class="edit-paper-status">
-            <p class="edit-privacy-note" id="editPrivacyNote">Your reflection stays private to your MindCheck account.</p>
+            <p class="edit-privacy-note" id="editPrivacyNote">Other students cannot view your written entry. Authorized MindCheck Admin and Super Admin accounts can access it. Eligible written journal text is sent to Groq for AI emotional analysis and separate safety screening.</p>
             <output
                 class="edit-character-counter"
                 id="editCharacterCount"
@@ -551,7 +551,7 @@ switch ($journal["mood"]) {
                 <p class="student-feedback-dialog__eyebrow student-feedback-dialog__eyebrow--success">Reflection updated</p>
                 <h2 id="journal-updated-dialog-title">Journal Updated Successfully</h2>
                 <p id="journal-updated-dialog-description">
-                    Your changes have been saved safely to your private journal.
+                    Your changes have been saved to your journal history.
                 </p>
             </div>
         </div>

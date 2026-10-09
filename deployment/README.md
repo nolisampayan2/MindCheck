@@ -43,10 +43,29 @@ continue to take precedence.
 
 ## Database and launch
 
-Import only `operator/mindcheck_consolidated_baseline.sql` into a new empty
-database. Never replay `database/baseline.sql` or historical migrations after
-that import. Confirm 19 application tables plus `schema_migrations`, four journal
-prompts, eight supportive quotes, zero Students, and zero Admins.
+For a fresh deployment into a new empty database, import only
+`operator/mindcheck_consolidated_baseline.sql`. Never replay
+`database/baseline.sql` or historical migrations after that import. Confirm 20
+application tables plus the `schema_migrations` metadata table (21 tables in
+total), including `policy_acceptances`, four journal prompts, eight supportive
+quotes, zero Students, and zero Admins.
+
+For an existing database, never import the consolidated baseline over the
+existing schema. Take and verify a backup, confirm the current schema, and apply
+only the approved remaining forward migration documented in `database/README.md`.
+For the policy-acceptance integration, that migration is
+`operator/20261009_create_policy_acceptances.up.sql`. This SQL file is private
+operator material: never upload the `operator` directory or any SQL file into
+`public_html`. Confirm the correct production database, then create and verify a
+production database backup before executing only this approved forward migration
+when the existing database requires it. Verify that `policy_acceptances` exists
+before enabling the updated registration code. Uploading or Git-deploying PHP
+files does not automatically execute SQL migrations.
+
+A migrated historical database has 20 application tables and may have no
+`schema_migrations` metadata table; do not expect the fresh-install total of 21
+tables on that path. Never import the consolidated baseline over an existing
+production database.
 
 Use Hostinger hPanel to force HTTPS. Configure a temporary high-entropy
 `MINDCHECK_ADMIN_BOOTSTRAP_TOKEN`, create the first Super Admin through Initial

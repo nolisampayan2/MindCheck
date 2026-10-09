@@ -83,14 +83,14 @@ try {
         <span class="hero-tag"> 🌿 Welcome to MindCheck </span>
 
         <h1>
-          A Safe Space
+          A Guided Space
           <br />
           for Every Thought.
         </h1>
 
         <p>
           Write your thoughts through guided journaling, reflect on your
-          emotions, and build healthier habits in a calm and supportive
+          emotions, and build regular reflection habits in a calm and supportive
           environment.
         </p>
 
@@ -114,11 +114,11 @@ try {
         <div class="section-title">
           <span>🌿 Why Choose MindCheck?</span>
 
-          <h2>Supporting Your Mental Wellness Journey</h2>
+          <h2>Supporting Guided Reflection and Emotional Awareness</h2>
 
           <p>
             MindCheck helps students express their thoughts, understand their
-            emotions, and develop healthier reflection habits through guided
+            emotions, and develop regular reflection habits through guided
             journaling.
           </p>
         </div>
@@ -149,11 +149,11 @@ try {
           <div class="feature-card">
             <div class="feature-icon">📈</div>
 
-            <h3>Personal Growth</h3>
+            <h3>Recorded Patterns</h3>
 
             <p>
-              View your emotional progress through interactive weekly insights
-              and trends.
+              Review recorded emotion patterns through interactive weekly
+              insights and trends.
             </p>
           </div>
         </div>
@@ -166,7 +166,7 @@ try {
         <h2>Your Journey in Three Simple Steps</h2>
 
         <p>
-          MindCheck makes journaling simple, supportive, and meaningful from
+          MindCheck makes guided reflection simple and supportive from
           start to finish.
         </p>
       </div>
@@ -201,10 +201,10 @@ try {
         <div class="step-card">
           <div class="step-icon">📈</div>
 
-          <h3>Grow</h3>
+          <h3>Review</h3>
 
           <p>
-            View your emotional progress and build healthier habits over time.
+            Review your journal history and recorded emotion patterns over time.
           </p>
         </div>
       </div>
@@ -229,9 +229,9 @@ try {
           <p>
             MindCheck is a web-based guided journaling platform designed for
             first-year college students of Pateros Technological College. It
-            provides a safe and supportive space where students can express
-            their thoughts, reflect on emotions, and build healthier habits
-            through guided journaling.
+            is operated by its student development group as an academic capstone
+            project, not as an official PTC service. It supports guided
+            reflection and emotional awareness through journaling.
           </p>
 
           <div class="about-list">
@@ -239,9 +239,9 @@ try {
 
             <div class="about-item">✔ Emotional Awareness</div>
 
-            <div class="about-item">✔ Secure Journal Entries</div>
+            <div class="about-item">✔ Account-Protected Journal Entries</div>
 
-            <div class="about-item">✔ Progress Tracking</div>
+            <div class="about-item">✔ Recorded Emotion Patterns</div>
 
             <div class="about-item">✔ Student-Friendly Interface</div>
           </div>
@@ -326,7 +326,7 @@ try {
 
       <div class="faq-container">
         <div class="faq-item">
-          <button class="faq-question">
+          <button class="faq-question" type="button">
             Is MindCheck free to use?
 
             <span class="faq-icon">&#9654;</span>
@@ -334,14 +334,14 @@ try {
 
           <div class="faq-answer">
             <p>
-              Yes. MindCheck is designed for educational purposes and can be
-              used by first-year college students without additional cost.
+              MindCheck is available without additional cost to invited
+              participants during the academic capstone evaluation period.
             </p>
           </div>
         </div>
 
         <div class="faq-item">
-          <button class="faq-question">
+          <button class="faq-question" type="button">
             Are my journal entries private?
 
             <span class="faq-icon">&#9654;</span>
@@ -349,14 +349,17 @@ try {
 
           <div class="faq-answer">
             <p>
-              Yes. Your journal entries are securely stored and can only be
-              accessed through your personal account.
+              Journal entries are linked to your account and are not visible to
+              other students. Authorized Admin and Super Admin accounts can
+              access identifiable written journal entries for project operation
+              and safety-related review. Full written journal text is also sent
+              to Groq for AI emotional analysis and a separate safety screening.
             </p>
           </div>
         </div>
 
         <div class="faq-item">
-          <button class="faq-question">
+          <button class="faq-question" type="button">
             Can I view my previous journal entries?
 
             <span class="faq-icon">&#9654;</span>
@@ -364,14 +367,15 @@ try {
 
           <div class="faq-answer">
             <p>
-              Absolutely. MindCheck allows students to review previous journal
-              entries and monitor emotional progress over time.
+              Yes. MindCheck allows you to review previous journal entries and
+              view recorded emotion patterns over time. These patterns are for
+              reflection and are not a clinical assessment of progress.
             </p>
           </div>
         </div>
 
         <div class="faq-item">
-          <button class="faq-question">
+          <button class="faq-question" type="button">
             Does MindCheck replace professional counseling?
 
             <span class="faq-icon">&#9654;</span>
@@ -379,9 +383,45 @@ try {
 
           <div class="faq-answer">
             <p>
-              No. MindCheck is intended to support self-reflection and emotional
-              awareness. It is not a substitute for professional mental health
-              services.
+              No. MindCheck supports guided reflection and emotional awareness.
+              It does not provide counseling, diagnosis, continuous human
+              monitoring, crisis intervention, or emergency response, and it is
+              not a substitute for professional mental-health services.
+            </p>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-question" type="button">
+            Who operates MindCheck?
+
+            <span class="faq-icon">&#9654;</span>
+          </button>
+
+          <div class="faq-answer">
+            <p>
+              MindCheck is operated by its student development group as an
+              academic capstone research project. It is not an official service
+              of Pateros Technological College, and PTC personnel do not operate
+              its journal-monitoring features.
+            </p>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-question" type="button">
+            How is AI used?
+
+            <span class="faq-icon">&#9654;</span>
+          </button>
+
+          <div class="faq-answer">
+            <p>
+              MindCheck sends the full text of written journal entries to Groq
+              for AI-assisted emotional analysis and, in a separate request,
+              safety screening. AI output supports reflection and project safety
+              review; it is not a diagnosis or a guarantee that risk will be
+              detected or that someone will intervene.
             </p>
           </div>
         </div>
@@ -394,11 +434,12 @@ try {
       <div class="section-header">
         <span class="section-tag"> 📩 Contact Us </span>
 
-        <h2>We're Here to Help</h2>
+        <h2>Project Contact and Support</h2>
 
         <p>
-          Have questions about MindCheck? We'd love to hear from you. Feel free
-          to reach out using the information below.
+          Contact the student development group for project, privacy, or account
+          inquiries. This contact does not provide emergency or counseling
+          services.
         </p>
       </div>
 
@@ -408,26 +449,29 @@ try {
 
           <h3>Email</h3>
 
-          <p>mindcheck@ptc.edu.ph</p>
+          <p><a href="mailto:mindcheck.support@gmail.com">mindcheck.support@gmail.com</a></p>
         </div>
 
         <div class="contact-card">
           <div class="contact-icon">📍</div>
 
-          <h3>Location</h3>
+          <h3>Academic Context</h3>
 
           <p>
-            Pateros Technological College<br />
-            Pateros, Metro Manila
+            Student-operated capstone research project involving first-year
+            students of Pateros Technological College.
           </p>
         </div>
 
         <div class="contact-card">
-          <div class="contact-icon">📱</div>
+          <div class="contact-icon">🛡️</div>
 
-          <h3>Facebook</h3>
+          <h3>Privacy &amp; Support</h3>
 
-          <p>MindCheck PTC</p>
+          <p>
+            For privacy, account, or project inquiries, contact the MindCheck
+            student team. This is not an emergency support service.
+          </p>
         </div>
       </div>
 
@@ -442,14 +486,21 @@ try {
       <div class="footer-content">
         <h2>MindCheck</h2>
 
-        <p>Supporting Student Well-Being Through Guided Reflection.</p>
+        <p>Supporting Guided Reflection and Emotional Awareness.</p>
 
         <p class="footer-copy">
           © 2026 MindCheck
 
           <br />
 
-          Pateros Technological College
+          Student-operated academic capstone project<br />
+          Not an official Pateros Technological College service
+        </p>
+
+        <p class="footer-copy">
+          <a href="privacy.php"><u>Privacy Policy</u></a>
+          <span aria-hidden="true"> · </span>
+          <a href="terms.php"><u>Terms of Service</u></a>
         </p>
       </div>
     </footer>

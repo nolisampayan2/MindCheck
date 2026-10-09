@@ -83,7 +83,7 @@ function adminStudentDetailUrl(int $userId, array $parameters): string
                 <div>
                     <p class="eyebrow">Account directory</p>
                     <h1 id="users-heading">Student Accounts</h1>
-                    <p>View and search registered student account information. Journals and emotional history are not available here.</p>
+                    <p>View and search authorized identifiable participant account records. This directory does not display passwords, security-answer values, journal text, or emotional history; authorized journal review is available separately.</p>
                 </div>
             </section>
 
@@ -93,7 +93,7 @@ function adminStudentDetailUrl(int $userId, array $parameters): string
                         <p class="eyebrow">Directory tools</p>
                         <h2 id="user-search-heading">Find students</h2>
                     </div>
-                    <p>Search account information without accessing private journals.</p>
+                    <p>Search identifiable account information. Journal text and AI or safety results are not displayed in this directory.</p>
                 </div>
                 <form class="users-search-form" method="GET" action="<?= htmlspecialchars(adminUrl('users.php'), ENT_QUOTES, 'UTF-8') ?>">
                     <div class="users-field users-field--search">

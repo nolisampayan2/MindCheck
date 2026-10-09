@@ -64,12 +64,12 @@ function adminJournalDetailUrl(int $journalId, array $parameters): string
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light">
-    <title>Journal Monitoring | MindCheck Admin</title>
+    <title>Research Journal Review | MindCheck Admin</title>
     <link rel="stylesheet" href="<?= htmlspecialchars($appBasePath . '/assets/css/admin/dashboard.css', ENT_QUOTES, 'UTF-8') ?>">
     <link rel="stylesheet" href="<?= htmlspecialchars($appBasePath . '/assets/css/admin/journals.css', ENT_QUOTES, 'UTF-8') ?>">
 </head>
 <body class="admin-journals-page">
-<a class="skip-link" href="#main-content">Skip to journal monitoring</a>
+<a class="skip-link" href="#main-content">Skip to research journal review</a>
 <div class="admin-shell">
     <div class="sidebar-backdrop" data-sidebar-backdrop hidden></div>
     <?php
@@ -80,7 +80,7 @@ function adminJournalDetailUrl(int $journalId, array $parameters): string
     <div class="admin-workspace">
         <header class="admin-header">
             <button class="menu-toggle" type="button" data-sidebar-toggle aria-controls="admin-sidebar" aria-expanded="false"><span class="menu-lines" aria-hidden="true"></span><span class="sr-only">Open navigation</span></button>
-            <div class="header-title"><p>Administration</p><strong>Journal Monitoring</strong></div>
+            <div class="header-title"><p>Administration</p><strong>Research Journal Review</strong></div>
             <div class="admin-identity">
                 <span class="admin-avatar" aria-hidden="true"><?= htmlspecialchars($adminInitial, ENT_QUOTES, 'UTF-8') ?></span>
                 <span class="admin-details"><strong><?= htmlspecialchars($adminName, ENT_QUOTES, 'UTF-8') ?></strong><small>Administrator</small></span>
@@ -93,7 +93,7 @@ function adminJournalDetailUrl(int $journalId, array $parameters): string
 
         <main class="dashboard-main journals-main" id="main-content">
             <section class="admin-page-header journals-hero" aria-labelledby="journals-heading">
-                <div><p class="eyebrow">Authorized student support</p><h1 id="journals-heading">Journal Monitoring</h1><p>Review student journal activity and stored AI analysis. Monitoring is read-only.</p></div>
+                <div><p class="eyebrow">Authorized project review</p><h1 id="journals-heading">Research Journal Review</h1><p>Authorized administrators may review identifiable written journals and associated AI and safety results for project operation and research evaluation. Journal content is read-only.</p></div>
             </section>
 
             <section class="admin-toolbar journals-toolbar" aria-labelledby="journal-filters-heading">
@@ -108,7 +108,7 @@ function adminJournalDetailUrl(int $journalId, array $parameters): string
                     <button class="journals-apply" type="submit">Apply</button>
                     <?php if ($parameters['search'] !== '' || $parameters['emotion'] !== 'All' || $parameters['status'] !== 'all' || $parameters['safety'] !== 'all' || $parameters['follow_up'] !== 'all' || $parameters['sort'] !== 'newest'): ?><a class="journals-clear" href="<?= htmlspecialchars(adminUrl('journals.php'), ENT_QUOTES, 'UTF-8') ?>">Clear</a><?php endif; ?>
                 </form>
-                <p class="journals-safety-note">Safety screening signals support human review and are not a diagnosis.</p>
+                <p class="journals-safety-note">Automated safety indicators support project review but are not diagnoses or guaranteed emergency alerts. MindCheck does not provide continuous human monitoring or guaranteed intervention.</p>
             </section>
 
             <section class="dashboard-card admin-panel journals-list-card" aria-labelledby="journal-list-heading">
@@ -117,7 +117,7 @@ function adminJournalDetailUrl(int $journalId, array $parameters): string
                     <div class="journals-empty" role="status"><h3>No matching journals</h3><p>No production text journals match the current search and filters.</p></div>
                 <?php else: ?>
                     <p class="journals-summary">Showing <strong><?= (int)$journalList['first_result'] ?>&ndash;<?= (int)$journalList['last_result'] ?></strong> of <strong><?= (int)$journalList['total'] ?></strong> journals.</p>
-                    <div class="journals-table-wrap" tabindex="0" aria-label="Scrollable journal monitoring table">
+                    <div class="journals-table-wrap" tabindex="0" aria-label="Scrollable research journal review table">
                         <table class="journals-table"><thead><tr><th scope="col">Student</th><th scope="col">Prompt</th><th scope="col">Detected Emotion</th><th scope="col">AI Analysis Status</th><th scope="col">Safety attention</th><th scope="col">Human Follow-up</th><th scope="col">Submitted</th><th scope="col">View</th></tr></thead><tbody>
                         <?php foreach ($journalList['journals'] as $journal):
                             $detectedEmotion = adminJournalDetectedEmotion($journal['ai_analysis_status'], $journal['ai_emotion']);
@@ -140,14 +140,14 @@ function adminJournalDetailUrl(int $journalId, array $parameters): string
                         <?php endforeach; ?>
                         </tbody></table>
                     </div>
-                    <?php if ($journalList['total_pages'] > 1): ?><nav class="journals-pagination" aria-label="Journal monitoring pages">
+                    <?php if ($journalList['total_pages'] > 1): ?><nav class="journals-pagination" aria-label="Research journal review pages">
                         <?php if ($journalList['page'] > 1): ?><a href="<?= htmlspecialchars(adminJournalListUrl($journalList['page'] - 1, $parameters), ENT_QUOTES, 'UTF-8') ?>">Previous</a><?php endif; ?>
                         <span>Page <?= (int)$journalList['page'] ?> of <?= (int)$journalList['total_pages'] ?></span>
                         <?php if ($journalList['page'] < $journalList['total_pages']): ?><a href="<?= htmlspecialchars(adminJournalListUrl($journalList['page'] + 1, $parameters), ENT_QUOTES, 'UTF-8') ?>">Next</a><?php endif; ?>
                     </nav><?php endif; ?>
                 <?php endif; ?>
             </section>
-            <footer class="dashboard-footer"><p>MindCheck Admin &middot; Sensitive journal access is read-only.</p></footer>
+            <footer class="dashboard-footer"><p>MindCheck Admin &middot; Identifiable journal review is separate from aggregate analytics and must be handled responsibly.</p></footer>
         </main>
     </div>
 </div>
