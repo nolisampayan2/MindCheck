@@ -12,3 +12,6 @@
 !/private-media/avatars/.htaccess
 /private-media/drawings/*
 !/private-media/drawings/.htaccess
+
+# Local presentation-only interface previews must never be committed or deployed.
+/local-preview/
