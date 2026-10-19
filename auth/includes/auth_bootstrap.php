@@ -126,7 +126,7 @@ if (!isset($_SESSION["user_id"]) && isset($_COOKIE[REMEMBER_TOKEN_COOKIE])) {
                             $conn->commit();
                             setRememberTokenCookie($replacementToken, $expiresTimestamp);
 
-                            session_regenerate_id(true);
+                            regenerateMindcheckSessionId();
 
                             $_SESSION["user_id"] = $user["user_id"];
                             $_SESSION["full_name"] = $user["full_name"];
@@ -168,7 +168,7 @@ function redirectToStudentLogin(mysqli $conn): never
 
     clearRememberTokenCookie();
     $_SESSION = [];
-    session_regenerate_id(true);
+    regenerateMindcheckSessionId();
 
     $scriptName = str_replace("\\", "/", $_SERVER["SCRIPT_NAME"] ?? "");
     $authPosition = strpos($scriptName, "/auth/");

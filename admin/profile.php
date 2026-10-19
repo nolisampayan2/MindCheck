@@ -49,7 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($result['success']) {
             $emailChanged = $result['code'] === 'EMAIL_UPDATED';
             if ($emailChanged) {
-                session_regenerate_id(true);
+                regenerateMindcheckSessionId();
                 $_SESSION['admin_auth_version'] = $result['auth_version'];
                 $_SESSION['admin_email'] = $email;
                 rotateAdminCsrfToken();

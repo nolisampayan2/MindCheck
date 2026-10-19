@@ -20,7 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Your verification request could not be verified. Please try again.';
     } elseif (isset($_POST['cancel_recovery'])) {
         clearAdminPasswordRecoverySessionState();
-        session_regenerate_id(true);
+        regenerateMindcheckSessionId();
         header('Location: ' . adminUrl('login.php'), true, 303);
         exit;
     } else {

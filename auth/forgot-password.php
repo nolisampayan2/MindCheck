@@ -80,7 +80,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         if ($authorization === null) {
             clearPasswordResetAuthorization();
-            session_regenerate_id(true);
+            regenerateMindcheckSessionId();
             header("Location: login.php");
             exit;
         }
@@ -94,7 +94,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         }
 
         clearPasswordResetAuthorization();
-        session_regenerate_id(true);
+        regenerateMindcheckSessionId();
         header("Location: login.php");
         exit;
     }
@@ -172,7 +172,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 $security_answer_hash
             )) {
 
-                session_regenerate_id(true);
+                regenerateMindcheckSessionId();
 
                 $_SESSION["password_reset"] = [
                     "user_id" => (int)$user["user_id"],
@@ -322,7 +322,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     $conn->commit();
 
                     clearPasswordResetAuthorization();
-                    session_regenerate_id(true);
+                    regenerateMindcheckSessionId();
 
                     clearRememberTokenCookie();
 

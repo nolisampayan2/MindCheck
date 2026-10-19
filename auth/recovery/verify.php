@@ -25,7 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Your verification request could not be verified. Please try again.';
     } elseif (isset($_POST['cancel_recovery'])) {
         clearPasswordRecoverySessionState();
-        session_regenerate_id(true);
+        regenerateMindcheckSessionId();
         header('Location: ../login.php', true, 303);
         exit;
     } else {
@@ -71,7 +71,7 @@ $csrfToken = passwordRecoveryCsrfToken('verify');
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Verify Recovery Code | MindCheck</title>
-    <link rel="stylesheet" href="../../assets/css/recovery.css">
+    <link rel="stylesheet" href="../../assets/css/recovery.css?v=20261015-1">
 </head>
 <body>
 <main class="recovery-page">

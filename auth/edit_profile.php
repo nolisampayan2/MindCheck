@@ -2,6 +2,7 @@
 
 require_once __DIR__ . "/includes/auth_bootstrap.php";
 require_once __DIR__ . "/includes/avatar_storage.php";
+require_once __DIR__ . "/includes/contact_number.php";
 require_once __DIR__ . "/../includes/mindcheck_toast.php";
 
 $user_id = $_SESSION["user_id"];
@@ -25,6 +26,7 @@ $stmt = $conn->prepare(
         full_name,
         student_id,
         email,
+        contact_number,
         created_at,
         profile_image,
         gender,
@@ -52,6 +54,7 @@ $allowed_profile_success_categories = [
     "picture",
     "full_name",
     "email",
+    "contact_number",
     "student_id",
     "gender",
     "birth_year",
@@ -94,6 +97,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $full_name = trim($_POST["full_name"] ?? "");
     $student_id = trim($_POST["student_id"] ?? "");
     $email = trim($_POST["email"] ?? "");
+    $contact_number_input = is_string($_POST["contact_number"] ?? null)
+        ? $_POST["contact_number"]
+        : null;
     $current_password = is_string($_POST["current_password"] ?? null)
         ? $_POST["current_password"]
         : "";
@@ -106,6 +112,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     $gender = null;
     $birth_year = null;
+    $contact_number_result = normalizeStudentContactNumber($contact_number_input);
+    if (!$contact_number_result["valid"]) {
+        throw new InvalidArgumentException(
+            "Enter a valid Philippine mobile number in 09XXXXXXXXX or +639XXXXXXXXX format."
+        );
+    }
+    $contact_number = $contact_number_result["value"];
 
     // ==========================
     // BASIC VALIDATION
@@ -188,7 +201,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $transaction_active = true;
 
         $stmt = $conn->prepare(
-            "SELECT user_id, full_name, student_id, email, password,
+            "SELECT user_id, full_name, student_id, email, contact_number, password,
                     auth_version, profile_image, gender, birth_year
              FROM users
              WHERE user_id = ?
@@ -208,15 +221,19 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $normalized_current_email = strtolower(trim((string) $locked_user["email"]));
         $email_changed = $normalized_email !== $normalized_current_email;
         $email_to_store = $email_changed ? $email : (string) $locked_user["email"];
+        $current_contact_number = is_string($locked_user["contact_number"] ?? null)
+            ? $locked_user["contact_number"]
+            : null;
+        $contact_number_changed = $contact_number !== $current_contact_number;
 
-        if ($email_changed && $current_password === "") {
+        if (($email_changed || $contact_number_changed) && $current_password === "") {
             throw new InvalidArgumentException(
-                "Enter your current password to change your email address."
+                "Enter your current password to change your email address or contact number."
             );
         }
 
         if (
-            $email_changed &&
+            ($email_changed || $contact_number_changed) &&
             (!is_string($locked_user["password"] ?? null) ||
                 !password_verify($current_password, $locked_user["password"]))
         ) {
@@ -268,16 +285,17 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         if ($image_path !== null) {
             $stmt = $conn->prepare(
                 "UPDATE users
-                 SET full_name = ?, student_id = ?, email = ?,
+                 SET full_name = ?, student_id = ?, email = ?, contact_number = ?,
                      profile_image = ?, gender = ?, birth_year = ?
                      {$auth_version_update}
                  WHERE user_id = ?"
             );
             $stmt->bind_param(
-                "sssssii",
+                "ssssssii",
                 $full_name,
                 $student_id,
                 $email_to_store,
+                $contact_number,
                 $image_path,
                 $gender,
                 $birth_year,
@@ -286,16 +304,17 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         } else {
             $stmt = $conn->prepare(
                 "UPDATE users
-                 SET full_name = ?, student_id = ?, email = ?,
+                 SET full_name = ?, student_id = ?, email = ?, contact_number = ?,
                      gender = ?, birth_year = ?
                      {$auth_version_update}
                  WHERE user_id = ?"
             );
             $stmt->bind_param(
-                "ssssii",
+                "sssssii",
                 $full_name,
                 $student_id,
                 $email_to_store,
+                $contact_number,
                 $gender,
                 $birth_year,
                 $user_id
@@ -378,7 +397,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     if ($email_changed) {
         clearRememberTokenCookie();
-        session_regenerate_id(true);
+        regenerateMindcheckSessionId();
         $_SESSION["user_id"] = (int) $user_id;
         $_SESSION["full_name"] = $full_name;
         $_SESSION["email"] = $email_to_store;
@@ -395,6 +414,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
     if ($email_changed) {
         $updated_profile_fields[] = "email";
+    }
+    if ($contact_number_changed) {
+        $updated_profile_fields[] = "contact_number";
     }
     if ($gender !== ($locked_user["gender"] ?? null)) {
         $updated_profile_fields[] = "gender";
@@ -440,6 +462,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         if (isset($email) && is_string($email)) {
             $user["email"] = $email;
         }
+        if (isset($contact_number_input) && is_string($contact_number_input)) {
+            $user["contact_number"] = $contact_number_input;
+        }
         if (isset($gender_input) && is_string($gender_input)) {
             $user["gender"] = $gender_input === "" ? null : $gender_input;
         }
@@ -453,6 +478,7 @@ $profile_success_message = match ($profile_success_category) {
     "picture" => "Profile picture updated successfully.",
     "full_name" => "Full name updated successfully.",
     "email" => "Email updated successfully.",
+    "contact_number" => "Contact number updated successfully.",
     "student_id" => "Student ID updated successfully.",
     "gender" => "Gender updated successfully.",
     "birth_year" => "Birth year updated successfully.",
@@ -677,6 +703,31 @@ require __DIR__ . "/includes/student_navbar.php";
         </div>
 
 
+        <div class="profile-form-group">
+
+            <label for="contact_number">
+                Contact Number <span class="optional-label">Optional</span>
+            </label>
+
+            <input
+                type="text"
+                id="contact_number"
+                name="contact_number"
+                value="<?php echo htmlspecialchars((string) ($user["contact_number"] ?? ""), ENT_QUOTES, 'UTF-8'); ?>"
+                inputmode="tel"
+                autocomplete="tel"
+                maxlength="13"
+                pattern="(?:09[0-9]{9}|\+639[0-9]{9})"
+                placeholder="09XXXXXXXXX or +639XXXXXXXXX"
+                aria-describedby="contact-number-help">
+
+            <small id="contact-number-help">
+                Optional. Enter 09XXXXXXXXX or +639XXXXXXXXX. Clear this field to remove your number.
+            </small>
+
+        </div>
+
+
         <!-- ==========================
              EMAIL
         ========================== -->
@@ -714,7 +765,7 @@ require __DIR__ . "/includes/student_navbar.php";
                 autocomplete="current-password">
 
             <small>
-                Required only when changing your email address.
+                Required when changing your email address or contact number.
             </small>
 
         </div>

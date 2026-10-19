@@ -568,7 +568,7 @@ function verifyPasswordRecoveryAttempt(mysqli $conn, mixed $submittedCode): arra
 
         $resetAuthorized = $row['user_id'] !== null;
         if ($resetAuthorized) {
-            session_regenerate_id(true);
+            regenerateMindcheckSessionId();
             $_SESSION[PASSWORD_RECOVERY_SESSION_AUTH_KEY] = [
                 'recovery_id' => $recoveryId,
                 'expires_at' => time() + PASSWORD_RECOVERY_RESET_AUTH_LIFETIME_SECONDS,
@@ -861,7 +861,7 @@ function resetPasswordWithRecoveryAuthorization(
         $transactionStarted = false;
         clearPasswordRecoverySessionState();
         clearRememberTokenCookie();
-        session_regenerate_id(true);
+        regenerateMindcheckSessionId();
         return true;
     } catch (Throwable $exception) {
         if ($transactionStarted) {

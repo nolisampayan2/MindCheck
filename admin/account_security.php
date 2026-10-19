@@ -33,7 +33,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         );
 
         if ($result['success']) {
-            session_regenerate_id(true);
+            regenerateMindcheckSessionId();
             $_SESSION['admin_auth_version'] = $result['auth_version'];
             rotateAdminCsrfToken();
             $_SESSION['admin_password_flash'] = 'Your password has been updated. Other active Admin sessions have been signed out.';

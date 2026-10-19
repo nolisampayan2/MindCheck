@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__, 2) . '/includes/config.php';
+require_once dirname(__DIR__, 2) . '/includes/session_runtime.php';
 
 const ADMIN_SESSION_NAME = 'MINDCHECK_ADMIN_SESSION';
 const ADMIN_IDLE_TIMEOUT_SECONDS = 30 * 60;
@@ -60,21 +61,25 @@ function adminCookieSecure(): bool
 
 function startAdminSession(): void
 {
-    if (session_status() === PHP_SESSION_ACTIVE) {
-        return;
-    }
-
-    ini_set('session.use_strict_mode', '1');
-    ini_set('session.use_only_cookies', '1');
-    session_name(ADMIN_SESSION_NAME);
-    session_set_cookie_params([
+    $cookieParams = [
         'lifetime' => 0,
         'path' => adminBasePath() . '/',
         'secure' => adminCookieSecure(),
         'httponly' => true,
         'samesite' => 'Lax',
-    ]);
-    session_start();
+    ];
+
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        mindcheckVerifyEffectiveSessionRuntime(ADMIN_SESSION_NAME, $cookieParams);
+        return;
+    }
+
+    configureMindcheckSessionRuntime(ADMIN_SESSION_NAME);
+    configureMindcheckSessionSecurity($cookieParams);
+    if (!@session_start()) {
+        mindcheckSessionRuntimeFailure();
+    }
+    mindcheckVerifyEffectiveSessionRuntime(ADMIN_SESSION_NAME, $cookieParams);
 }
 
 function clearAdminSession(): void
@@ -93,7 +98,9 @@ function clearAdminSession(): void
         ]);
     }
 
-    session_destroy();
+    if (!session_destroy()) {
+        mindcheckSessionRuntimeFailure();
+    }
 }
 
 function rotateAdminCsrfToken(): string

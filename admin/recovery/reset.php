@@ -15,7 +15,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         http_response_code(403);
         $error = 'Your password reset request could not be verified. Please try again.';
     } elseif (isset($_POST['cancel_recovery'])) {
-        clearAdminPasswordRecoverySessionState(); session_regenerate_id(true);
+        clearAdminPasswordRecoverySessionState(); regenerateMindcheckSessionId();
         header('Location: ' . adminUrl('login.php'), true, 303); exit;
     } else {
         $newPassword = $_POST['new_password'] ?? null; $confirmation = $_POST['confirm_password'] ?? null;

@@ -103,7 +103,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 } else {
                     clearAdminLoginEmailFailures($conn, $fingerprints['email']);
                     $now = time();
-                    session_regenerate_id(true);
+                    regenerateMindcheckSessionId();
                     $_SESSION['admin_id'] = (int)$admin['admin_id'];
                     $_SESSION['admin_name'] = $admin['full_name'];
                     $_SESSION['admin_email'] = $admin['email'];

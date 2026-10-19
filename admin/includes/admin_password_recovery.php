@@ -500,7 +500,7 @@ function verifyAdminPasswordRecoveryAttempt(mysqli $conn, mixed $submittedCode):
         $conn->commit();
         $transactionActive = false;
         unset($_SESSION[ADMIN_PASSWORD_RECOVERY_SESSION_ATTEMPT_KEY]);
-        session_regenerate_id(true);
+        regenerateMindcheckSessionId();
         storeAdminPasswordRecoveryAuthorization((int) $row['recovery_id']);
         return ['verified' => true, 'reset_authorized' => true,
             'attempts_remaining' => ADMIN_PASSWORD_RECOVERY_MAX_CODE_FAILURES];
@@ -630,7 +630,7 @@ function resetAdminPasswordWithRecoveryAuthorization(mysqli $conn, mixed $newPas
         $conn->commit();
         $transactionActive = false;
         clearAdminPasswordRecoverySessionState();
-        session_regenerate_id(true);
+        regenerateMindcheckSessionId();
         return ['success' => true, 'code' => 'RESET', 'auth_version' => (int) $authVersion];
     } catch (Throwable $exception) {
         if ($transactionActive) {

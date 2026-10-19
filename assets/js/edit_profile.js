@@ -17,7 +17,8 @@ if (editProfileForm && profileReviewDialog && profileNoChangesStatus) {
         { id: "gender", label: "Gender", normalize: value => value },
         { id: "birth_year", label: "Birth Year", normalize: value => value.trim() },
         { id: "student_id", label: "Student ID", normalize: value => value.trim() },
-        { id: "email", label: "Email", normalize: value => value.trim() }
+        { id: "email", label: "Email", normalize: value => value.trim() },
+        { id: "contact_number", label: "Contact Number", normalize: value => value.trim() }
     ].map(field => {
         const control = document.getElementById(field.id);
 

@@ -252,7 +252,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     // ==========================
 
                     unset($_SESSION["change_password_csrf_token"]);
-                    session_regenerate_id(true);
+                    regenerateMindcheckSessionId();
                     $_SESSION["auth_version"] = (int)$newAuthVersion;
 
                     $_SESSION["change_password_flash"] = [

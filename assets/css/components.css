@@ -815,6 +815,33 @@
   line-height: 1.7;
 }
 
+.contact-card p + p {
+  margin-top: 12px;
+}
+
+.contact-link {
+  color: var(--primary-dark);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+  transition:
+    color var(--transition),
+    text-decoration-color var(--transition);
+}
+
+.contact-link:hover {
+  color: var(--primary);
+  text-decoration-color: currentColor;
+}
+
+.contact-link:focus-visible {
+  outline: 3px solid rgba(53, 89, 77, 0.3);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
 .contact-btn {
   display: inline-block;
   margin-top: 55px;

@@ -11,6 +11,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
 
 require_once __DIR__ . '/includes/admin_csrf.php';
 require_once __DIR__ . '/includes/admin_journals.php';
+require_once __DIR__ . '/includes/contact_information_access.php';
 
 $followUpFlash = $_SESSION['journal_safety_follow_up_flash'] ?? null;
 unset($_SESSION['journal_safety_follow_up_flash']);
@@ -65,6 +66,24 @@ $humanFollowUpState = $humanFollowUpAvailable
     : 'unavailable';
 $humanFollowUpCanMutate = $journal !== null
     && adminJournalCanMutateHumanFollowUp($admin, $humanFollowUp);
+$studentContactInformation = null;
+$studentContactInformationUnavailable = false;
+if ($journal !== null
+    && $humanFollowUpAvailable
+    && in_array($humanFollowUpState, ['needs_follow_up', 'ongoing', 'closed'], true)
+    && adminIsSuperAdmin($admin)) {
+    $contactAccess = fetchAuditedStudentContactForEligibleFollowUp($conn, (int)$journal['id']);
+    if (($contactAccess['success'] ?? false) === true) {
+        $studentContactInformation = [
+            'email' => (string)$contactAccess['email'],
+            'contact_number' => $contactAccess['contact_number'] === null
+                ? null
+                : (string)$contactAccess['contact_number'],
+        ];
+    } else {
+        $studentContactInformationUnavailable = true;
+    }
+}
 
 function adminJournalFormattedTimestamp(?string $value): ?string
 {
@@ -187,6 +206,18 @@ function adminJournalFormattedTimestamp(?string $value): ?string
                                 <div><dt>Last updated by</dt><dd><?= htmlspecialchars((string)$humanFollowUp['updated_by_name'], ENT_QUOTES, 'UTF-8') ?></dd></div>
                                 <div><dt>Last updated</dt><dd><?= htmlspecialchars(adminJournalFormattedTimestamp($humanFollowUp['updated_at']) ?? 'Unavailable', ENT_QUOTES, 'UTF-8') ?></dd></div>
                             </dl>
+                        <?php endif; ?>
+
+                        <?php if ($studentContactInformation !== null): ?>
+                            <section class="journal-follow-up-contact" aria-labelledby="student-contact-heading">
+                                <h3 id="student-contact-heading">Student Contact Information</h3>
+                                <dl class="journal-follow-up-contact-grid">
+                                    <div><dt>Email Address</dt><dd><?= htmlspecialchars($studentContactInformation['email'], ENT_QUOTES, 'UTF-8') ?></dd></div>
+                                    <div><dt>Contact Number</dt><dd><?= htmlspecialchars($studentContactInformation['contact_number'] ?? 'Not provided', ENT_QUOTES, 'UTF-8') ?></dd></div>
+                                </dl>
+                            </section>
+                        <?php elseif ($studentContactInformationUnavailable): ?>
+                            <p class="journal-follow-up-contact-unavailable">Student contact information is unavailable.</p>
                         <?php endif; ?>
 
                         <?php if ($humanFollowUpCanMutate): ?>

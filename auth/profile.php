@@ -5,7 +5,7 @@ require_once __DIR__ . "/includes/auth_bootstrap.php";
 $user_id = $_SESSION["user_id"];
 
 $stmt = $conn->prepare(
-    "SELECT full_name, student_id, email, profile_image, created_at, gender, birth_year
+    "SELECT full_name, student_id, email, contact_number, profile_image, created_at, gender, birth_year
      FROM users
      WHERE user_id = ?"
 );
@@ -241,6 +241,18 @@ require __DIR__ . "/includes/student_navbar.php";
 
                     <strong>
                         <?php echo htmlspecialchars($user["email"]); ?>
+                    </strong>
+
+                </div>
+
+                <div class="info-item">
+
+                    <span>Contact Number</span>
+
+                    <strong>
+                        <?php echo $user["contact_number"] === null
+                            ? "Not provided"
+                            : htmlspecialchars((string) $user["contact_number"], ENT_QUOTES, 'UTF-8'); ?>
                     </strong>
 
                 </div>

@@ -404,30 +404,45 @@ try {
 
       <div class="contact-container">
         <div class="contact-card">
-          <div class="contact-icon">📧</div>
+          <div class="contact-icon" aria-hidden="true">📧</div>
 
           <h3>Email</h3>
 
-          <p>mindcheck@ptc.edu.ph</p>
-        </div>
-
-        <div class="contact-card">
-          <div class="contact-icon">📍</div>
-
-          <h3>Location</h3>
-
           <p>
-            Pateros Technological College<br />
-            Pateros, Metro Manila
+            <a class="contact-link" href="mailto:mindcheck.support@gmail.com">
+              mindcheck.support@gmail.com
+            </a>
           </p>
+
+          <p>Send us your questions, feedback, or technical concerns.</p>
         </div>
 
         <div class="contact-card">
-          <div class="contact-icon">📱</div>
+          <div class="contact-icon" aria-hidden="true">💬</div>
+
+          <h3>Questions &amp; Inquiries</h3>
+
+          <p>Have questions about MindCheck or need assistance using the platform?</p>
+
+          <p>Reach out through our official email or Facebook page.</p>
+        </div>
+
+        <div class="contact-card">
+          <div class="contact-icon" aria-hidden="true">📱</div>
 
           <h3>Facebook</h3>
 
-          <p>MindCheck PTC</p>
+          <p>
+            <a
+              class="contact-link"
+              href="https://www.facebook.com/people/MindCheck-Support/61595377830961/"
+              target="_blank"
+              rel="noopener noreferrer">
+              MindCheck Support
+            </a>
+          </p>
+
+          <p>Follow our page for MindCheck updates and announcements.</p>
         </div>
       </div>
 

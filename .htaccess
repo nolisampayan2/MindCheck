@@ -1,3 +1,5 @@
+SetEnv MINDCHECK_PRIVATE_CONFIG_PATH "/home/u741526196/mindcheck-private/config-v2.php"
+
 Options -Indexes
 
 # Defense in depth for accidentally uploaded source/operator artifacts. These

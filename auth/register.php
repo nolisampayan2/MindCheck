@@ -2,6 +2,7 @@
 
 require_once __DIR__ . "/includes/student_session.php";
 require_once __DIR__ . "/includes/password_policy.php";
+require_once __DIR__ . "/includes/contact_number.php";
 startStudentSession();
 
 require_once "../database/connection.php";
@@ -41,6 +42,7 @@ $minimum_birth_year = $current_year - 100;
 $maximum_birth_year = $current_year - 10;
 $gender_input = "";
 $birth_year_input = "";
+$contact_number_input = "";
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
@@ -56,6 +58,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $full_name = registrationPostString("full_name");
     $student_id = registrationPostString("student_id");
     $email = registrationPostString("email");
+    $contact_number_input = registrationPostString("contact_number");
     $password = registrationPostString("password", false);
     $confirm_password = registrationPostString("confirm_password", false);
     $security_question = registrationPostString("security_question");
@@ -68,6 +71,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $demographic_error = "";
     $validation_error = "";
     $email_error = "";
+    $contact_number_error = "";
+    $contact_number = null;
 
     if ($full_name === "") {
         $validation_error = "Please enter your full name.";
@@ -95,6 +100,14 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         filter_var($email, FILTER_VALIDATE_EMAIL) === false
     ) {
         $email_error = "Please enter a valid email address.";
+    }
+
+    $contact_number_result = normalizeStudentContactNumber($contact_number_input);
+    if (!$contact_number_result["valid"]) {
+        $contact_number_error =
+            "Enter a valid Philippine mobile number in 09XXXXXXXXX or +639XXXXXXXXX format.";
+    } else {
+        $contact_number = $contact_number_result["value"];
     }
 
     if ($gender_input !== "") {
@@ -133,6 +146,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     } elseif ($email_error !== "") {
 
         $message = $email_error;
+
+    } elseif ($contact_number_error !== "") {
+
+        $message = $contact_number_error;
 
     } elseif ($password !== $confirm_password) {
 
@@ -229,16 +246,17 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             ========================== */
 
             $sql = "INSERT INTO users
-            (full_name, student_id, email, password, security_question, security_answer, gender, birth_year)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+            (full_name, student_id, email, contact_number, password, security_question, security_answer, gender, birth_year)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
             $stmt = $conn->prepare($sql);
 
             $stmt->bind_param(
-                "sssssssi",
+                "ssssssssi",
                 $full_name,
                 $student_id,
                 $email,
+                $contact_number,
                 $hashed_password,
                 $security_question,
                 $hashed_security_answer,
@@ -409,6 +427,31 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                             name="email"
                             placeholder="Enter your email"
                             required>
+
+                    </div>
+
+                    <!-- Contact Number -->
+                    <div class="input-group">
+
+                        <label for="contact-number">
+                            Contact Number <span class="optional-label">Optional</span>
+                        </label>
+
+                        <input
+                            type="text"
+                            id="contact-number"
+                            name="contact_number"
+                            value="<?= htmlspecialchars($contact_number_input, ENT_QUOTES, 'UTF-8') ?>"
+                            inputmode="tel"
+                            autocomplete="tel"
+                            maxlength="13"
+                            pattern="(?:09[0-9]{9}|\+639[0-9]{9})"
+                            placeholder="09XXXXXXXXX or +639XXXXXXXXX"
+                            aria-describedby="contact-number-help">
+
+                        <small id="contact-number-help">
+                            Optional. Enter a Philippine mobile number without spaces or punctuation.
+                        </small>
 
                     </div>
 

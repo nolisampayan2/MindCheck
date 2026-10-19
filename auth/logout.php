@@ -63,9 +63,7 @@ clearRememberTokenCookie();
 // LOG OUT CURRENT SESSION
 // ==========================
 
-$_SESSION = [];
-
-session_destroy();
+clearStudentSession();
 
 
 // ==========================

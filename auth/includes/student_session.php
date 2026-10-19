@@ -2,8 +2,10 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__, 2) . '/includes/config.php';
+require_once dirname(__DIR__, 2) . '/includes/session_runtime.php';
 
 const STUDENT_LOGOUT_CSRF_SESSION_KEY = 'student_logout_csrf_token';
+const STUDENT_SESSION_NAME = 'MINDCHECK_V2SESSID';
 
 function mindCheckEnvironment(): string
 {
@@ -58,7 +60,16 @@ function studentPersistentCookieOptions(int $expires, bool $httpOnly = true): ar
 
 function startStudentSession(): void
 {
+    $cookieParams = [
+        'lifetime' => 0,
+        'path' => '/',
+        'secure' => studentCookieSecure(),
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ];
+
     if (session_status() === PHP_SESSION_ACTIVE) {
+        mindcheckVerifyEffectiveSessionRuntime(STUDENT_SESSION_NAME, $cookieParams);
         return;
     }
 
@@ -68,20 +79,37 @@ function startStudentSession(): void
         exit('MindCheck is temporarily unavailable.');
     }
 
-    ini_set('session.use_strict_mode', '1');
-    ini_set('session.use_only_cookies', '1');
-    session_set_cookie_params([
-        'lifetime' => 0,
-        'path' => '/',
-        'secure' => studentCookieSecure(),
-        'httponly' => true,
-        'samesite' => 'Lax',
-    ]);
+    configureMindcheckSessionRuntime(STUDENT_SESSION_NAME);
+    configureMindcheckSessionSecurity($cookieParams);
 
     if (!@session_start()) {
         error_log('MindCheck Student session failed to start.');
         http_response_code(503);
         exit('MindCheck is temporarily unavailable.');
+    }
+
+    mindcheckVerifyEffectiveSessionRuntime(STUDENT_SESSION_NAME, $cookieParams);
+}
+
+function clearStudentSession(): void
+{
+    if (session_status() !== PHP_SESSION_ACTIVE || session_name() !== STUDENT_SESSION_NAME) {
+        mindcheckSessionRuntimeFailure();
+    }
+
+    $_SESSION = [];
+    $params = session_get_cookie_params();
+    $cookieCleared = setcookie(session_name(), '', [
+        'expires' => time() - 3600,
+        'path' => $params['path'],
+        'domain' => $params['domain'],
+        'secure' => (bool)$params['secure'],
+        'httponly' => (bool)$params['httponly'],
+        'samesite' => $params['samesite'] ?? 'Lax',
+    ]);
+
+    if (!$cookieCleared || !session_destroy()) {
+        mindcheckSessionRuntimeFailure();
     }
 }
 

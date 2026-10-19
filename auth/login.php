@@ -93,7 +93,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             // ==========================
 
             unset($_SESSION[LOGIN_CSRF_SESSION_KEY]);
-            session_regenerate_id(true);
+            regenerateMindcheckSessionId();
 
 
             $_SESSION["user_id"] = $user["user_id"];
